@@ -22,14 +22,21 @@
 .stove-sulog-head { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-family: var(--font-body); font-size: var(--fs-xs); letter-spacing: 3px; color: var(--text-dim); }
 .stove-sulog-line { margin: 0 0 10px; }
 
-.stove-dropdown { position: absolute; top: 0; right: 0; left: 0; z-index: 5; max-height: 80%; overflow-y: auto; border-bottom: 1px solid var(--border); background: var(--bg-panel); animation: stove-drop 160ms ease-out; }
+.stove-dropdown { position: absolute; top: 0; right: 0; left: 0; z-index: 5; display: flex; flex-direction: column; max-height: 100%; overflow: hidden; border-bottom: 1px solid var(--border); background: var(--bg-panel); animation: stove-drop 160ms ease-out; }
 .stove-dropdown-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; padding: 10px 24px; border-bottom: 1px solid var(--hairline); background: var(--bg-panel); }
 .stove-dropdown-title { font-size: var(--fs-base); letter-spacing: var(--ls-wider); color: var(--text); }
-.stove-dropdown-body { max-width: 760px; padding: 12px 24px 20px; }
+.stove-dropdown-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 24px 20px; }
 @keyframes stove-drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .stove-dropdown { animation: none; } }
 
-.stove-mobile-bar { display: flex; flex-shrink: 0; border-top: 1px solid var(--hairline); background: var(--bg-panel); }
+.stove-mobile-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex-shrink: 0; border-top: 1px solid var(--hairline); background: var(--bg-panel); }
 .stove-mobile-btn { flex: 1; min-height: 44px; border: 0; border-right: 1px solid var(--hairline); background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); }
 .stove-mobile-btn:last-child { border-right: 0; }
 .stove-mobile-btn:disabled { color: var(--text-dim); }
+.stove-mobile-btn[aria-pressed="true"] { color: var(--accent); background: var(--bg-item); }
+.stove-mobile-btn small { display: block; padding: 2px 4px; font-size: var(--fs-2xs); }
+@media (max-width: 640px) {
+  .stove-dropdown-head { padding: 6px 14px; }
+  .stove-dropdown-head .km-link { min-width: 44px; min-height: 44px; margin-top: 0; }
+  .stove-dropdown-body { padding: 10px 14px 20px; }
+}

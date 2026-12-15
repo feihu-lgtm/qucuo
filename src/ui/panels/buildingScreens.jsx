@@ -310,7 +310,7 @@ export const BUILDING_SCREENS = {
     <AuctionScreen building={c.building} char={c.char} inv={c.inv} inline onClose={c.closeBuilding} onWin={c.handleAuctionWin} onExtraWin={c.handleAuctionExtraWin} />
   ),
   [BUILDING_TYPE.KITCHEN]: (c) => (
-    <KitchenDoorScreen building={c.building} inline onClose={c.closeBuilding} onEnterKitchen={c.handleKitchenEnter}
+    <KitchenDoorScreen building={c.building} inline onClose={c.closeBuilding}
       lead={<LaosunTutorialLead building={c.building} handlers={c.kitchenHandlers} />} />
   ),
   [BUILDING_TYPE.CHEST]: (c) => (

@@ -4,6 +4,8 @@
 import React, { useMemo, useState } from "react";
 import { campStoveEntryView } from "../../../store/kitchen/campView.js";
 import { useKitchenState } from "./useKitchenMode.js";
+import KitchenEntryBar from "./KitchenEntryBar.jsx";
+import { openStovePanel } from "./stove/stoveUi.js";
 import "./kitchenMode.css";
 
 /** 起灶条本体（纯展示）：entry 来自 campStoveEntryView，null 时不出条 */
@@ -34,5 +36,9 @@ export function CampStoveBarView({ entry, onLight }) {
 export function CampStoveBar({ onLight }) {
   const state = useKitchenState();
   const entry = useMemo(() => campStoveEntryView(state), [state]);
-  return <CampStoveBarView entry={entry} onLight={onLight} />;
+  const light = (payload) => {
+    const result = onLight?.(payload);
+    if (result && !result.refused && !result.refuse) openStovePanel("cook");
+  };
+  return <><KitchenEntryBar /><CampStoveBarView entry={entry} onLight={typeof onLight === "function" ? light : undefined} /></>;
 }

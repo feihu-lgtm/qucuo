@@ -131,9 +131,9 @@ export async function narrateCookFire({
       narrate: async () => {
         const note = String(draft?.intent || "").trim().slice(0, INTAKE_NOTE_MAX);
         const intake = await intakeOf({ state: gameStore.getState(), plan, note, ai, apiCfg, epoch });
+        if (isGameEpochStale(epoch) || roomKeyOf(gameStore.getState()) !== roomKey) return { drop: true };
         if (intake) {
           // 前哨回来后先复验存档与房间，再按合并后的练功键重算预裁（外功评分与仙品判定随之对齐）
-          if (isGameEpochStale(epoch) || roomKeyOf(gameStore.getState()) !== roomKey) return { drop: true };
           const replanned = cookFirePlan(gameStore.getState(), draft, { practiceKeys: intake.keys });
           if (!replanned.ok) return { drop: true };
           plan = replanned;
@@ -207,10 +207,16 @@ export function applyStoredDishUse(seq, use, { target = null } = {}) {
 
 export function useCookLineHandlers() {
   const handleCookFire = useCallback((draft) => {
+    if (firing) return { ok: false, refuse: "灶上这一锅还没出锅。" };
     const plan = cookFirePlan(gameStore.getState(), draft);
     if (!plan.ok) return { ok: false, refuse: plan.refuse };
-    narrateCookFire({ draft }).catch(() => logTo(null)([{ t: "sys", text: COOK_FAIL_TEXT }]));
-    return { ok: true };
+    const epoch = getGameEpoch();
+    const roomKey = roomKeyOf(gameStore.getState());
+    const completion = narrateCookFire({ draft }).catch(() => {
+      if (!isGameEpochStale(epoch) && roomKeyOf(gameStore.getState()) === roomKey) logTo(null)([{ t: "sys", text: COOK_FAIL_TEXT }]);
+      return { ok: false };
+    });
+    return { ok: true, completion };
   }, []);
   const handleCookDishUse = useCallback((seq, use, opts) => applyStoredDishUse(seq, use, opts), []);
   return useMemo(() => ({ handleCookFire, handleCookDishUse }), [handleCookFire, handleCookDishUse]);

@@ -8,10 +8,13 @@ export const cookDraft = createStore((set) => ({
   ...emptyCookDraft(),
   tag: null,
   warn: "",
+  pending: false,
+  request: null,
+  result: "",
   set: (patch) => set(patch),
   // 开火成功后只清料槽与打算，技法、锅、味型留着接着做下一道（西蜀 openCook 同口径）
-  clearSlots: () => set({ slots: emptyCookDraft().slots, intent: "", warn: "" }),
-  reset: () => set({ ...emptyCookDraft(), tag: null, warn: "" }),
+  clearSlots: () => set({ slots: emptyCookDraft().slots, intent: "", warn: "", result: "" }),
+  reset: () => set({ ...emptyCookDraft(), tag: null, warn: "", pending: false, request: null, result: "" }),
 }));
 
 export const useCookDraft = (selector) => useStore(cookDraft, selector);

@@ -2,7 +2,7 @@
 //   左栏「灶房 | 天地」：灶房、客人、菜库、家什、手艺；
 //   中栏：顶条沿用驻灶条；正文与苏唐栏并排（苏唐在队时）；面板从中栏顶部下拉，盖住正文、不盖左右栏；
 //   右栏「灶务 | 侠客」：登记表里的菜单项（单键快捷）与苏唐卡；
-//   手机：菜单前四项放到正文下方的行动条。
+//   手机：全部灶务放到正文下方的行动条。
 // 外壳不认识任何一条线的面板，只读 stoveRegistry 的三张表；人一离开灶前，三栏全部还原。
 import React, { useEffect, useMemo, useState } from "react";
 import { setActiveBuilding } from "../../../../store/sessionUiStore.js";

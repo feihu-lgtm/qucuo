@@ -22,6 +22,7 @@ describe("自动发现", () => {
       "useCookLineHandlers",
       "useErrandLineHandlers",
       "useFestivalServeLineHandlers",
+      "useKitchenEntryLineHandlers",
       "useLaosunTutorialLineHandlers",
       "useServeLineHandlers",
       "useShareKitchenLineHandlers",

@@ -3,7 +3,7 @@
 //   StoveMenu     右栏「灶务」面：登记表里的菜单项，带单键快捷；下面是苏唐卡（西蜀 renderSide）
 //   StoveDropdown 中栏顶部下拉：开着的那个面板位，盖住正文，选完即收
 //   SuTangLog     正文旁并排的苏唐栏：只收 channel 为 sutang 的日志
-//   StoveMobileBar 手机端正文下方的行动条：菜单前四项
+//   StoveMobileBar 手机端正文下方的行动条：全部灶务与禁用原因
 // 零内联样式、零 emoji，颜色只取 tokens。
 import React from "react";
 import { useGameStore } from "../../../../store/gameStore.js";
@@ -137,15 +137,20 @@ export function SuTangLog() {
 }
 
 export function StoveMobileBar({ items, ctx }) {
-  const shown = items.slice(0, 4);
+  const shown = items;
+  const openSlot = useStoveUi((s) => s.openSlot);
   if (shown.length === 0) return null;
   return (
     <div className="stove-mobile-bar" role="toolbar" aria-label="灶务">
-      {shown.map((item) => (
-        <button type="button" key={item.key} className="stove-mobile-btn" disabled={!menuItemState(item, ctx).enabled} onClick={() => runMenuItem(item, ctx)}>
-          {item.label}
-        </button>
-      ))}
+      {shown.map((item) => {
+        const { enabled, reason } = menuItemState(item, ctx);
+        return (
+          <button type="button" key={item.key} className="stove-mobile-btn" disabled={!enabled}
+            aria-pressed={Boolean(item.panel) && item.panel === openSlot} title={reason || undefined} onClick={() => runMenuItem(item, ctx)}>
+            {item.label}{!enabled && reason && <small>{reason}</small>}
+          </button>
+        );
+      })}
     </div>
   );
 }

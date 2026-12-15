@@ -63,7 +63,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  kitchenSelection.setState({ guest: null, dish: 0, cookwareId: null, flavorId: null });
+  kitchenSelection.getState().reset();
   seedStore();
 });
 
@@ -97,6 +97,17 @@ describe("stoveRegistry 登记契约", () => {
 });
 
 describe("备餐面板：选菜、配酒、去处校验与反馈", () => {
+  it("从菜库直达带上选中的菜；库存换掉后仍可选择现有菜", () => {
+    kitchenSelection.getState().set({ serveSeq: 2 });
+    render(<ServePanel ctx={{ handlers: {} }} />);
+    expect(host.querySelector('.km-cell[aria-pressed="true"]').textContent).toContain("松茸鸡汤");
+    act(() => seedStore({ dishStore: [{ seq: 4, name: "热豆腐", materials: ["雅江嫩豆腐"], techniqueId: "炖", base: 80, portions: 1 }] }));
+    click(host.querySelector(".km-cell"));
+    expect(host.querySelector('.km-cell[aria-pressed="true"]').textContent).toContain("热豆腐");
+    const submit = [...host.querySelectorAll("button")].find((b) => b.textContent === "端菜上席");
+    click(submit);
+    expect(host.querySelector('[role="status"]').textContent).toContain("接不上备餐");
+  });
   it("展示客人 ⟦心愿⟧、菜库选菜与可选酒水，点击端菜上席走 handleServeDishes 并显示结算反馈", () => {
     const handleServeDishes = vi.fn(() => ({
       served: [{ guest: "才旦", dish: "红烧牦牛", score: 100, band: "绝品", pay: 12, favor: 4 }],
@@ -146,7 +157,10 @@ describe("备餐面板：选菜、配酒、去处校验与反馈", () => {
     render(<ServePanel ctx={{ handlers: {} }} destination={reqDest} />);
     const cells = [...host.querySelectorAll(".km-cell")];
     click(cells[0]);
-    expect(cells[1].disabled).toBe(true);
+    expect(cells[1].disabled).toBe(false);
+    click(cells[1]);
+    expect(cells[0].getAttribute("aria-pressed")).toBe("false");
+    expect(cells[1].getAttribute("aria-pressed")).toBe("true");
     const submit = [...host.querySelectorAll("button")].find((b) => b.textContent === "端菜上席");
     expect(submit.disabled).toBe(true);
     expect(host.textContent).toContain("须配一壶酒水");
@@ -171,6 +185,15 @@ describe("备餐面板：选菜、配酒、去处校验与反馈", () => {
 });
 
 describe("余味 3+1 开席与鱼尾银簪交互", () => {
+  it("已选三菜被打包或吃完后可直接重新备席，不被旧选项占满", () => {
+    render(<ServePanel ctx={{ handlers: {} }} />);
+    click([...host.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes("余味 3+1")));
+    for (const cell of [...host.querySelectorAll(".km-cell")]) click(cell);
+    act(() => seedStore({ dishStore: [{ seq: 4, name: "热豆腐", materials: ["雅江嫩豆腐"], techniqueId: "炖", base: 80, portions: 1 }] }));
+    click(host.querySelector(".km-cell"));
+    expect(host.querySelector('.km-cell[aria-pressed="true"]').textContent).toContain("热豆腐");
+    expect(host.textContent).toContain("已选 1 / 3");
+  });
   it("切到余味分栏：展示当前银簪与历次记录，凑齐 3+1 后预览米酒配甜 +10 并调用 handleYuweiGrandServe", () => {
     const handleYuweiGrandServe = vi.fn(() => ({
       verdict: { tier: 2, avg: 90, bonusApplied: 10 },

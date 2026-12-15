@@ -397,7 +397,7 @@ export function useTurn({
     }),
     applySquareOps,
   }), [addLog, jotNote, setVarTree, act, noteAction]);
-  registerRuntime(featureCtx); // 模块级 runtime 注册：hook 可经 gameRuntime.featureCtx() 取，不再收 featureCtxRef
+  registerRuntime({ ...featureCtx, captureUndo }); // 模块级 runtime 注册：hook 可经 gameRuntime.featureCtx() 取，不再收 featureCtxRef
 
   return { act };
 }
