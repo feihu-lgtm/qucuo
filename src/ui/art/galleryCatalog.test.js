@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import {
   GALLERY_CATEGORIES, GALLERY_CATEGORY, GALLERY_ENTRIES, filterGallery, galleryCounts, npcTierVariants, entryUrlForTier,
 } from "./galleryCatalog.js";
-import { FORM_ART, NPC_ART, NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, QUEST_ART } from "../../domain/data/art/artManifest.js";
+import { FORM_ART, ITEM_FALLBACK_ART, NPC_ART, NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, QUEST_ART } from "../../domain/data/art/artManifest.js";
 
 const fileOf = (url) => `public/${decodeURIComponent(url.replace(/^\//, ""))}`;
 
@@ -39,6 +39,7 @@ describe("galleryCatalog", () => {
 
   it("形制登记表里的每张通用物品图都能在图鉴找到", () => {
     const urls = new Set(GALLERY_ENTRIES.map((e) => e.url));
+    for (const file of Object.values(ITEM_FALLBACK_ART)) expect(urls.has(`/art/item/${encodeURIComponent(file)}.webp`), file).toBe(true);
     for (const tiers of Object.values(FORM_ART)) {
       for (const files of Object.values(tiers)) {
         for (const file of files) expect(urls.has(`/art/item/${encodeURIComponent(file)}.webp`), file).toBe(true);
