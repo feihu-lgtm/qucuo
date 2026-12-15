@@ -135,6 +135,9 @@ export const residentNpcRule = {
     const { room, time, questProgress = {}, flags = [], char } = state;
     if (!room?.name) return null;
     const dayIdx = Math.floor(time / 24);
+    // 游走册即 OC 冒险者位置真源：有人挪窝/进出本据点都要触发重建
+    const varTree = state.varTree || {};
+    const wanderPositions = positionsWithFallback(state.varTree?.世界?.游走册, time);
     const luck = char?.special?.气运 ?? 5;
     const parkedByName = room.parkedDungeonNpcs && typeof room.parkedDungeonNpcs === "object"
       ? room.parkedDungeonNpcs
@@ -301,12 +304,10 @@ export const residentNpcRule = {
       .flat()
       .filter((npc) => npc?.randomPasser === dayIdx)
       .map((npc) => npc.name));
-    const varTree = state.varTree || {};
     // 已入队/留守的冒险者不再刷世界版（跟 importedNpcs 同一道闸）：
     // 招募后房间里会同时存在"世界版陌生人"和"留守队友"两个同名身。
     // 名册归一（大肥鱼跑路案）：游走 OC 位置以持久游走册为唯一真源，
     // 不再按日种子重掷——子夜更替不会让人凭空蒸发。
-    const wanderPositions = positionsWithFallback(state.varTree?.世界?.游走册, time);
     const worldAdventurers = ADVENTURER_POOL
       .filter((adv) => !adv.homeResident && wanderPositions[adv.name]?.at === room.name)
       .map((adv) => ({ ...adv, adventurer: true, adventurerDay: dayIdx }))

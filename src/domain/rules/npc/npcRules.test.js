@@ -6,6 +6,8 @@ import { getScheduledNpcs } from "../../data/npc/npcPool.js";
 import { travelByCarriage } from "../../../features/buildings/logic.js";
 import { timeAdvanceRule } from "../time/rules.js";
 import { residentNpcRule } from "./rules.js";
+import { hydrateRoomNpcs } from "./cacheRef.js";
+import { buildInitialGameState } from "../../../engine/newGame.js";
 
 const importedRegistry = {
   getImportedForDistrict: () => [],
@@ -332,5 +334,17 @@ describe("P2-8 初五擂台注入", () => {
       const npcs = result.changes.room(state.room).npcs;
       expect(npcs.some((n) => n.arenaBout)).toBe(false);
     }
+  });
+});
+
+describe("新开局首回合 TDZ 回归", () => {
+  it("首轮写回经 hydrateRoomNpcs 补全 homeResident 后，二轮重建不触发游走册绑定 TDZ", () => {
+    const initial = buildInitialGameState(null, 1);
+    const state = { ...initial, importedVer: 0, roomCache: {} };
+    const first = residentNpcRule.run(state, { importedRegistry });
+    const room = hydrateRoomNpcs(first.changes.room(state.room));
+    expect(room.npcs.some((n) => n.homeResident)).toBe(true);
+    const next = { ...state, room };
+    expect(() => residentNpcRule.run(next, { importedRegistry })).not.toThrow();
   });
 });
