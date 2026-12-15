@@ -16,7 +16,7 @@ describe("ItemThumb 物品缩略图", () => {
     const out = html(ItemThumb, { item: sword, size: "sm" });
     expect(out).toContain('class="item-thumb item-thumb--sm is-high"');
     expect(out).toContain('data-quality="橙"');
-    expect(out).toContain("item/form-weapon-dart-jing-1.webp");
+    expect(out).toContain(encodeURIComponent("青鸢尾") + ".webp");
   });
 
   it("低品不加外沿微光；没有物品对象时不渲染", () => {

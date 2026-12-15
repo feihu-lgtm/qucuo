@@ -3,7 +3,7 @@ import PENDING from "./itemArtPending.json" with { type: "json" };
 import { missingRequiredItemArt, requiredItemArt } from "./itemArtRequired.mjs";
 
 // 待出专图清单的上限：只许往下改。出完一批图、跑 scripts/art/writeItemArtPending.mjs 后把它改成新长度。
-const PENDING_CAP = 737;
+const PENDING_CAP = 0;
 
 describe("必须有专图的物品", () => {
   const missing = missingRequiredItemArt();
