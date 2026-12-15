@@ -1,4 +1,4 @@
-// 物品图出图工单的单一数据源：形制图（L1）与专图（L0）的九宫格排版和每格英文提示词。
+// 物品图出图工单的单一数据源：形制图（L1）与专图（L0）的 4×6（24 宫格）排版和每格英文提示词。
 // docs/美术_物品图工单与提示词.md 与 scripts/art/itemArtWorkOrders.json 由
 // scripts/art/buildItemArtWorkOrders.mjs 从这里生成；改提示词只改这里，再跑一次生成脚本。
 // 出图、切图、登记的流程见生成出来的文档第一节。
@@ -12,11 +12,11 @@ import PENDING from "./itemArtPending.json" with { type: "json" };
 // 与 docs/美术_天烹录锅具坐骑与食酒补图提示词.md 同一套物品画风锚与版式，保证新旧物品图一个味道。
 export const ITEM_STYLE_ANCHOR = `[STYLE ANCHOR · QUCUO INK-NIGHT v1]
 Art for a quiet Chinese wuxia text adventure set in the Sichuan–Tibetan highlands.
-Medium: hand-painted Chinese ink wash blended with dark mineral gouache on rough dark paper; visible dry-brush textures, soft edges, never glossy, never 3D, never photorealistic.
+Medium: hand-painted Chinese ink wash blended with dark mineral gouache on rough dark paper; strictly matte finish, dry matte mineral pigment, zero gloss, zero wet shine, zero specular highlights, visible dry-brush textures, soft edges, never glossy, never 3D, never photorealistic. Every vessel, metal, jade and cooked dish stays dry-painted and strictly matte with zero shiny reflection or oily sheen.
 Palette: near-black ink (#0c0b09), charcoal (#1c1a16), weathered parchment (#d6ceb8), aged brass (#c9a96e), warm highlight (#d99b52), muted cinnabar red (#b23a32) and subtle jade green.
 Always: no text, no letters, no calligraphy, no seal stamps, no watermark, no border.`;
-export const ITEM_SHEET_FORMAT = "[FORMAT] One square sheet, 1024x1024, divided into a 3x3 grid of nine equal square cells with thin near-black gutters. Each cell is a single wuxia object shown as a still life from the front, centered, filling about 60% of the cell, lit by soft light from the upper left. Every cell's background is flat near-black #0c0b09 and the object's edges fade into it. Cells are numbered left to right, top to bottom.";
-export const ITEM_SHEET_AVOID = "[AVOID] no hands or people, no text, no readable characters, no seal stamps, no glowing magic effects, no frames around cells, no shadows cast onto a floor.";
+export const ITEM_SHEET_FORMAT = "[FORMAT] One landscape sheet in strict 3:2 aspect ratio, strictly divided into a 4x6 grid (4 rows by 6 columns) of 24 equal square cells separated only by thin #0c0b09 gutters (Row 1: Cells 1-6, Row 2: Cells 7-12, Row 3: Cells 13-18, Row 4: Cells 19-24). Each cell is a single wuxia object shown as a still life from the front, centered, filling about 60% of the cell, lit by soft matte light from the upper left. Every cell's background is flat near-black #0c0b09 and the object's edges fade into it. Strictly no drawn grid lines, no cell borders, no cell numbers, and no text anywhere.";
+export const ITEM_SHEET_AVOID = "[AVOID] no hands or people, no text, no readable characters, no numbers, no seal stamps, no glowing magic effects, no frames or border lines around cells, no grid lines, no shadows cast onto a floor, no gloss, no wet shine, no specular highlights, no shiny metal, glazed sheen, or oily highlights on vessels, jade, or dishes.";
 export const ITEM_REFERENCE_LINE = "Match the painting style of the attached reference image exactly.";
 const CHINESE_NOTE_LINE = "Each cell names one object in Chinese and adds a Chinese note about it. Paint only what can be seen in the note — shape, material, size, wear, small marks — and ignore any story or feeling in it.";
 
@@ -144,7 +144,9 @@ export const FALLBACK_EN = {
   food: "a closed bamboo food box with a woven lid",
 };
 
-const CHUNK = 9;
+const COLS = 6;
+const ROWS = 4;
+const CHUNK = COLS * ROWS;
 const chunk = (arr, n = CHUNK) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -252,14 +254,14 @@ export function buildItemArtSheets() {
   const L1_SLUG = { weapon: "W", armor: "A", accessory: "J", misc: "M", food: "F", ingredient: "G", fallback: "X" };
   for (const cat of L1_ORDER) {
     chunk(byCat[cat] || []).forEach((cells, i) => {
-      sheets.push({ id: `IF-${L1_SLUG[cat]}${pad2(i + 1)}`, layer: "L1", phase: "L1", title: `形制图·${cat}`, cells, prompt: sheetPrompt(cells, { chineseNotes: false }) });
+      sheets.push({ id: `IF-${L1_SLUG[cat]}${pad2(i + 1)}`, layer: "L1", phase: "L1", title: `形制图·${cat}`, cols: COLS, rows: ROWS, cells, prompt: sheetPrompt(cells, { chineseNotes: false }) });
     });
   }
   const l0 = namedCells();
   for (const phase of ["P1", "P2", "P3"]) {
     const rows = l0.filter((c) => c.phase === phase);
     chunk(rows).forEach((cells, i) => {
-      sheets.push({ id: `IN-${phase}-${pad2(i + 1)}`, layer: "L0", phase, title: PHASE_TITLE[phase], cells, prompt: sheetPrompt(cells, { chineseNotes: true }) });
+      sheets.push({ id: `IN-${phase}-${pad2(i + 1)}`, layer: "L0", phase, title: PHASE_TITLE[phase], cols: COLS, rows: ROWS, cells, prompt: sheetPrompt(cells, { chineseNotes: true }) });
     });
   }
   return sheets;

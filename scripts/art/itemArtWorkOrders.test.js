@@ -12,21 +12,30 @@ describe("物品图工单", () => {
     expect(missing).toEqual([]);
   });
 
-  it("待出专图清单里的每件物品恰好排进一格，九宫格不超过九格", () => {
+  it("待出专图清单里的每件物品恰好排进一格，4×6 宫格每张记录 cols=6, rows=4 且不超过 24 格", () => {
     const named = sheets.filter((s) => s.layer === "L0").flatMap((s) => s.cells.map((c) => c.key));
     expect(named.sort()).toEqual(Object.keys(PENDING).sort());
-    for (const s of sheets) expect(s.cells.length, s.id).toBeLessThanOrEqual(9);
+    for (const s of sheets) {
+      expect(s.cols, s.id).toBe(6);
+      expect(s.rows, s.id).toBe(4);
+      expect(s.cells.length, s.id).toBeGreaterThan(0);
+      expect(s.cells.length, s.id).toBeLessThanOrEqual(24);
+    }
   });
 
-  it("提示词不出现会被画成字的要求，每格一行", () => {
+  it("提示词强化严格哑光与 4×6 等分无边框要求，且每格一行共 24 格", () => {
     for (const s of sheets) {
+      expect(s.prompt).toContain("strictly matte finish, dry matte mineral pigment, zero gloss, zero wet shine, zero specular highlights");
+      expect(s.prompt).toContain("4x6 grid");
       expect(s.prompt).toContain("[AVOID] no hands or people, no text");
-      expect(s.prompt.match(/^Cell \d+/gm)).toHaveLength(9);
+      expect(s.prompt.match(/^Cell \d+/gm)).toHaveLength(24);
     }
   });
 
   it("工单 JSON 与当前数据一致（登记一批图后要重跑 buildItemArtWorkOrders.mjs）", () => {
     const json = JSON.parse(readFileSync("scripts/art/itemArtWorkOrders.json", "utf8"));
-    expect(json.map((s) => [s.id, s.cells.map((c) => c.key)])).toEqual(sheets.map((s) => [s.id, s.cells.map((c) => c.key)]));
+    expect(json.map((s) => [s.id, s.cols, s.rows, s.cells.map((c) => c.key)])).toEqual(
+      sheets.map((s) => [s.id, s.cols, s.rows, s.cells.map((c) => c.key)]),
+    );
   });
 });
