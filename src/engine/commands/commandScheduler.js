@@ -1,4 +1,4 @@
-import { CATEGORY, SYSTEM_COMMANDS, getCommand } from "../../infra/commands.js";
+import { CATEGORY, COMMANDS, SYSTEM_COMMANDS, getCommand } from "../../infra/commands.js";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 
 const WHISPER_IDS = new Set(["privateWhisper", "actWhisper"]);
@@ -40,7 +40,10 @@ export function decide(cmd, running) {
   return "run";
 }
 
-export function createScheduler({ onReject = () => {}, onQueue = () => {}, onChange = () => {} } = {}) {
+// 漏登记的命令名（如 rdvMeet）：以前 getCommand 直接抛错，从界面副作用里冒到顶层出错页，整页掀翻。
+// 现在只拒这一步：在回合轨迹里记一条 ERROR（调试包可见），交 onUnregistered 写一行带报错原文的说明，
+// 返回 { status: "unregistered" }，游戏照常继续。源码里写死的命令名另由 commands.test.js 静态硬拦。
+export function createScheduler({ onReject = () => {}, onQueue = () => {}, onChange = () => {}, onUnregistered = () => "" } = {}) {
   const queue = [];
   const active = new Map();
   const listeners = new Set();
@@ -78,7 +81,19 @@ export function createScheduler({ onReject = () => {}, onQueue = () => {}, onCha
       || tasks[0]
       || null;
   };
+  const refuseUnregistered = (id, meta = {}) => {
+    if (COMMANDS[id]) return null;
+    const error = new Error(`Unregistered command: ${id}`);
+    const label = meta.displayText || `未登记命令 ${id}`;
+    const trace = turnMonitor.start(label, { raw: label, passive: true, parentId: getTurnContext()?.id });
+    turnMonitor.transition(trace, PHASE.ERROR, error.message);
+    let message = "";
+    try { message = onUnregistered(id, error) || ""; } catch { /* 说明行写失败不再连带掀桌 */ }
+    return Promise.resolve({ status: "unregistered", id, message, error });
+  };
+
   const canRun = (id) => {
+    if (!COMMANDS[id]) return false;
     const command = getCommand(id);
     return decide(command, runningFor(command)) === "run";
   };
@@ -218,6 +233,8 @@ export function createScheduler({ onReject = () => {}, onQueue = () => {}, onCha
   };
 
   const enqueue = (id, fn, meta = {}) => {
+    const refused = refuseUnregistered(id, meta);
+    if (refused) return refused;
     const entry = makeEntry(id, fn, meta);
     queue.push(entry);
     turnMonitor.queue(entry.trace);
@@ -250,6 +267,8 @@ export function createScheduler({ onReject = () => {}, onQueue = () => {}, onCha
   }
 
   const dispatch = (id, fn, meta = {}) => {
+    const refused = refuseUnregistered(id, meta);
+    if (refused) return refused;
     const entry = makeEntry(id, fn, meta);
     const parent = executionStack.at(-1);
     if (parent && entry.category !== CATEGORY.SYSTEM) {
