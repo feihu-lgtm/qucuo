@@ -593,4 +593,40 @@ describe("房间 NPC 机制通路（Review 0001/0002）", () => {
       }
     }
   });
+
+  it("Devin Review：苏酥四件珍藏保留档案 slot/cherish/sellable，货架与成交按高钟爱度报价（且薇薇随从可下场）", async () => {
+    const { buildCarryShelf, buyFromNpcCarry, quoteBuy } = await import("../../rules/npc/npcTradeFlow.js");
+    const { foeFollowerUnits } = await import("../../rules/follower/followerDuel.js");
+    const susu = ALL.find(({ npc }) => npc.name === "苏酥").npc;
+    const built = buildRoomNpcWithCombat(susu, { luck: 5 });
+
+    // 随从薇薇通过 NPC_FIELDS 进房间并走 human 分型下场
+    expect(built.follower?.name).toBe("薇薇");
+    expect(built.follower?.type).toBe("人");
+    expect(foeFollowerUnits(built).map((u) => u.name)).toEqual(["薇薇"]);
+
+    const sword = built.carriedItems.find((it) => it.name === "金面苗家剑");
+    const plug = built.carriedItems.find((it) => it.name === "温玉藏银后庭塞");
+    expect(sword?.cherish).toBe(95);
+    expect(sword?.slot).toBe("equipment");
+    expect(sword?.sellable).toBe(false);
+    expect(plug?.cherish).toBe(95);
+    expect(plug?.slot).toBe("bag");
+    expect(plug?.sellable).toBe(false);
+
+    const shelf = buildCarryShelf(built, 0);
+    const shelfPlug = shelf.bag.find((e) => e.name === "温玉藏银后庭塞");
+    const shelfSword = shelf.equipment.find((e) => e.name === "金面苗家剑");
+    expect(shelfPlug?.quoteMode).toBe("beloved");
+    expect(shelfPlug?.buyPrice).toBe(300);
+    expect(shelfSword?.quoteMode).toBe("beloved");
+    expect(shelfSword?.buyPrice).toBe(1650);
+    expect(quoteBuy(plug, 0)).toEqual({ mode: "beloved", price: 300 });
+
+    const bought = buyFromNpcCarry(built, shelfPlug, { affection: 0, money: 500 });
+    expect(bought.ok).toBe(true);
+    expect(bought.price).toBe(300);
+    expect(bought.entry?.name).toBe("温玉藏银后庭塞");
+    expect(bought.nextCarriedItems.some((it) => it.name === "温玉藏银后庭塞")).toBe(false);
+  });
 });

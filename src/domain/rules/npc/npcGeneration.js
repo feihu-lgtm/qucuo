@@ -30,6 +30,15 @@ export { SKILL_EFFECT_KEYS, deriveMoveFromSkill, deriveMovesetFromSkills } from 
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
+const pickCarryMeta = (src) => {
+  const out = {};
+  if (src?.slot !== undefined) out.slot = src.slot;
+  if (src?.cherish !== undefined) out.cherish = src.cherish;
+  if (src?.sellable !== undefined) out.sellable = src.sellable;
+  if (src?.price !== undefined) out.price = src.price;
+  return out;
+};
+
 // 一次性完整初始化：给一个刚出现在场景里、还没有 moveset/carriedItems 字段的NPC
 // 补全这两块数据。已经有这两个字段的NPC（说明之前生成过）直接跳过，不重新随机，
 // 这是"固定不变"这条核心原则的落地保证。
@@ -64,6 +73,7 @@ export function ensureNpcCombatData(npc, options = {}) {
   } else if (Array.isArray(npc.carry)) {
     carriedItems = npc.carry.map((c, i) => ({
       ...makeGameItem({ name: c.name, category: c.category || ITEM_CATEGORY.MISC, quality: c.quality || "白" }),
+      ...pickCarryMeta(c),
       id: `${npc.id}_ci${i}`,
       stolen: false,
     }));
@@ -86,6 +96,7 @@ export function ensureNpcCombatData(npc, options = {}) {
             category: catEntry?.category || ITEM_CATEGORY.MISC,
             quality: catEntry?.quality || spec.quality || qualityFallback,
           }),
+          ...pickCarryMeta(spec),
           ...(spec.desc ? { desc: spec.desc } : {}),
           id: `${npc.id}_st${extra++}`,
           stolen: false,
