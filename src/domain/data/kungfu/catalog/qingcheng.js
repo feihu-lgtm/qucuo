@@ -77,7 +77,7 @@ export const qingcheng = [
     },
     {
       id: "kf_qingling", name: "青灵功", type: SKILL_TYPE.NEIGONG, quality: "绿", price: 60,
-      moveType: "回气",
+      moveType: "防御",
       desc: "辅修内功，与紫阳神功一刚一柔。不增气血只理气机，呼吸间自行归拢散逸的内力，久战不虚。玉真子拿它比作药圃的水渠——「渠通了，水自己会流到该去的地方，不必你一瓢一瓢舀」。",
       passiveBonus: { maxHp: 8 },
     },

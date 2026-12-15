@@ -90,7 +90,7 @@ export function deriveMoveFromSkill(skill) {
   }
   if (moveType === MOVE_TYPE.DEFENSE) {
     // 防御类倍率反过来：练得越深，受到的伤害越低（0.6基准往下降，不是往上乘）
-    return { ...base, baseDamageMultiplier: Math.max(0.05, 0.65 - (power - 1) * 0.5) };
+    return { ...base, baseDamageMultiplier: Math.max(0.05, 0.6 - (power - 1) * 0.5) };
   }
   // 状态类：练得越深，附加效果的触发几率/强度越高。
   // 注意这两项要让位给武学自己写的值——它们在 base 的 ...carried 里已经带过来了，

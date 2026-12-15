@@ -77,12 +77,17 @@ export function defenseValueV2(side, defenseMove, defFromNeigong) {
 }
 
 // 眼功·看破：回合开始每个出攻招的 v2 单位至多掷一次；forceCrit 必暴不掷骰，倍率取大不叠乘。返回暴击倍率，0 为不暴
+export function forceCritMultiplier(fc) {
+  if (typeof fc === "number" && Number.isFinite(fc)) return fc;
+  if (fc && typeof fc === "object" && Number.isFinite(Number(fc.multiplier))) return Number(fc.multiplier);
+  return 1.8;
+}
 export function rollCrit(side) {
   const md = v2Of(side);
   if (!md || side?.move?.type !== MOVE_TYPE.ATTACK) return 0;
   const critDamage = manual(side, "critDamage");
   const fc = side.move.forceCrit;
-  if (fc) return Math.max((typeof fc === "object" ? fc.multiplier : undefined) ?? 1.8, 1.5 + critDamage);
+  if (fc) return Math.max(forceCritMultiplier(fc), 1.5 + critDamage);
   const chance = Math.min(CRIT_CAP, dim(md, "眼功") / 1000 + manual(side, "crit"));
   return chance > 0 && random() < chance ? 1.5 + critDamage : 0;
 }

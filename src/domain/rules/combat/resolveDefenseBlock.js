@@ -15,12 +15,15 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
   const markCrit = (dmg) => { if (attackerCrit > 0 && dmg > 0) result[`crit${attackerTag}`] = true; };
   const partialImmune = winnerMove.ignoreDefensePartialImmune ?? winnerSide.ignoreDefensePartialImmune ?? 0;
   const idRatio = Math.max(0, Math.min(1, loserMove.ignoreDefenseRatio ?? loserSide.ignoreDefenseRatio ?? 0));
+  const winnerTag = winnerIsA ? "A" : "B";
   if (!loserMove.ignoreDefense && idRatio > 0) {
     const pierced = Math.round(rawDmg * idRatio);
     const immuned = partialImmune > 0 ? Math.round(pierced * partialImmune) : 0;
     const blockedPart = rawDmg - pierced;
     const reducedBlocked = Math.round(blockedPart * (loserMove.defenseDiscount ?? 0.35));
     const dmg = Math.max(1, pierced - immuned + reducedBlocked);
+    // 部分破防：未穿透的余力仍走了格挡减伤，记录本手确实架住
+    if (blockedPart > 0) result[`blockGuard${winnerTag}`] = true;
     if (winnerIsA) result.damageToA = dmg; else result.damageToB = dmg;
     markCrit(dmg);
     result.notes.push(`${loserMove.name}专挑劲力薄处扎，${winnerMove.name}挡住了大半，仍被透进去几分`);
@@ -72,6 +75,9 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
         result.notes.push(`${winnerMove.name}顺势卸开来劲，反手还了一记`);
       }
     }
+    if (baseCounter > 0) result[`blockCounter${winnerTag}`] = baseCounter;
+    // 本手确实架住来招（未被完全破防/无视防御），防御招附带的施毒等才具备触发条件
+    result[`blockGuard${winnerTag}`] = true;
     if (winnerIsA) {
       result.damageToB += counterDmg;
       result.damageToA = preemptiveKill ? 0 : finalReduced;
@@ -85,6 +91,7 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
       ? `${winnerMove.name}稳稳架住来招，反手一击${preemptiveKill ? "抢先制敌，对方再无还手" : "凌厉奉还"}`
       : `${winnerMove.name}架住来招，${loserMove.name}力道去了大半`);
     if (winnerMove.onCounterSuccessEnergyGain) {
+      result[`blockEnergy${winnerTag}`] = (result[`blockEnergy${winnerTag}`] || 0) + winnerMove.onCounterSuccessEnergyGain;
       if (winnerIsA) result.energyDeltaA += winnerMove.onCounterSuccessEnergyGain;
       else result.energyDeltaB += winnerMove.onCounterSuccessEnergyGain;
     }

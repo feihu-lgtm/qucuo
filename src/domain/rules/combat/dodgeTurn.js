@@ -30,6 +30,22 @@ export function applyDodgeResult(result, defender, defenderTag, attacker, attack
     result[`damageTo${attackerTag}`] = Math.max(0, (result[`damageTo${attackerTag}`] || 0) - ownSoft);
     result[`softCounter${defenderTag}`] = 0;
   }
+  // 闪身方架招的反打（招式自带反击比率 / 二倍反弹）随未架住一并撤销，回气也不该到账
+  const ownBlockCounter = result[`blockCounter${defenderTag}`] || 0;
+  if (ownBlockCounter) {
+    result[`damageTo${attackerTag}`] = Math.max(0, (result[`damageTo${attackerTag}`] || 0) - ownBlockCounter);
+    result[`blockCounter${defenderTag}`] = 0;
+    result.counterTriggered = false;
+  }
+  const ownBlockEnergy = result[`blockEnergy${defenderTag}`] || 0;
+  if (ownBlockEnergy) {
+    result[`energyDelta${defenderTag}`] -= ownBlockEnergy;
+    result[`blockEnergy${defenderTag}`] = 0;
+  }
+  if (result[`counterSuccess${defenderTag}`]) {
+    result[`counterSuccess${defenderTag}`] = false;
+    result.counterTriggered = false;
+  }
   result[`dodgeSuccess${defenderTag}`] = true;
   result[`damageTo${defenderTag}`] = 0;
   result[`statusAppliedTo${defenderTag}`] = null;
@@ -45,7 +61,11 @@ export function applyDodgeResult(result, defender, defenderTag, attacker, attack
   if (result[`counterSuccess${attackerTag}`]) {
     result[`counterSuccess${attackerTag}`] = false;
     result.counterTriggered = false;
-    result[`energyDelta${attackerTag}`] -= attacker.move.onCounterSuccessEnergyGain ?? 0;
+    const attackerBlockEnergy = result[`blockEnergy${attackerTag}`] || 0;
+    if (attackerBlockEnergy) {
+      result[`energyDelta${attackerTag}`] -= attackerBlockEnergy;
+      result[`blockEnergy${attackerTag}`] = 0;
+    }
   }
   result.notes.push("闪身避开");
 }

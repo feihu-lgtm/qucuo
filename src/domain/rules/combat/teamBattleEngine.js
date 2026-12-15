@@ -51,7 +51,7 @@ import { MOVE_TYPE } from "./moveTypes.js";
 // 空转状态招：没有任何实际效果的占位招，用于"裸奔挨打"场景（见文件头说明）。
 // energyCost:0——不消耗这个单位自己的能量，因为它本来就没把这一招真的用在
 // 这次交锋上，不该为此付出代价。
-const IDLE_STATUS_MOVE = { id: "idle_no_defense", type: MOVE_TYPE.STATUS, name: "无暇他顾", energyCost: 0, baseDamageMultiplier: 0 };
+const IDLE_STATUS_MOVE = { id: "idle_no_defense", type: MOVE_TYPE.STATUS, name: "无暇他顾", energyCost: 0, baseDamageMultiplier: 0, noEquipEffects: true };
 
 // 把装备特效叠进本回合招式（与 DuelScreen.jsx 共用本份实现：
 // 招式自带的标志位优先，装备只补招式没有的字段）。

@@ -12,7 +12,7 @@ export const xuedao = [
     {
       id: "kf_rec_daoxiu", name: "刀锈入喉", type: SKILL_TYPE.MOVE, quality: "紫", price: 180,
       moveType: "状态",
-      energyRestore: 8, forceCrit: { multiplier: 1.35 },
+      energyRestore: 8, nextAttackBonus: 0.35,
       desc: "舔一下刀背。铁锈味混着别人的血腥味压在舌根，恶心，但眼睛会红。红了之后下一刀的分量不一样——这门功夫从不解释为什么。",
       unlock: { faction: "天龙教", rep: 15, member: false, note: "天龙教声誉 ≥ 15（厉天行另眼相看者亦可求教）" },
     },
