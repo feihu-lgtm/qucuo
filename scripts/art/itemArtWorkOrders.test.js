@@ -41,7 +41,8 @@ describe("物品图工单", () => {
 
   it("版式校验码随有序格位映射变化，登记后重编号不会复用旧版式", () => {
     for (const s of sheets) expect(s.layoutVersion, s.id).toMatch(/^[0-9a-f]{10}$/);
-    const first = sheets[0];
+    const base = { id: "IF-T01", cols: 6, rows: 4, cells: [{ key: "a", register: "FORM_ART", form: "x", band: "凡" }, { key: "b", register: "FORM_ART", form: "y", band: "凡" }] };
+    const first = { ...base, layoutVersion: layoutVersionOf(base) };
     const shifted = { ...first, cells: first.cells.slice(1) };
     expect(layoutVersionOf(shifted)).not.toBe(first.layoutVersion);
     const same = { ...first, cells: first.cells.map((c) => ({ ...c })) };

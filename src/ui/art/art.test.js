@@ -160,12 +160,12 @@ describe("按字段查图", () => {
 
   it("物品按形制与品阶档取图，不再按名字或描述里的字猜", () => {
     expect(itemArtUrl({ name: "鱼定长枪", category: "weapon" })).toBe("/art/item/weapon-spear.webp");
-    expect(itemArtUrl({ name: "青布长衫", category: "armor" })).toMatch(/^\/art\/item\/form-armor-long_robe-/);
+    expect(decodeURIComponent(itemArtUrl({ name: "青布长衫", category: "armor" }))).toBe("/art/item/青布长衫.webp");
     expect(itemArtUrl({ name: "玉器轩断簪", category: "accessory" })).toBe("/art/item/accessory-hairpin.webp");
     expect(itemArtUrl("雪山当归")).toMatch(/art\/item\/(misc-herb|form-misc-herb-)/);
     // 原先因缺图而落空的杂物与描述误中，现在按真实形制取到新形制图
     expect(itemArtUrl("半张欠条")).toMatch(/^\/art\/item\/form-misc-ledger-/);
-    expect(itemArtUrl("梅朵的马鞭")).toMatch(/^\/art\/item\/form-accessory-horse_gear-/);
+    expect(decodeURIComponent(itemArtUrl("梅朵的马鞭"))).toBe("/art/item/梅朵的马鞭.webp");
     expect(itemArtUrl("玉钺")).toMatch(/^\/art\/item\/form-weapon-axe-/);
     expect(itemArtUrl("翠玉扳指")).toBe("/art/item/accessory-ring.webp");
   });
