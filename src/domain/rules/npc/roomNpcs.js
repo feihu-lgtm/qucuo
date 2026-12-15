@@ -98,6 +98,17 @@ export function patchCombatData(npcs, freshByName) {
 // 合并会让「偷过的东西在切磋里又掉一次」这类事重新可能。
 // match 支持按 id 或按 name（不同调用方手上的信息不一样：切磋掉落只有 name，
 // 清剿 loot 有 id）。
+// 切磋赢来能掉的随身物：已被偷走或已掉落的不再掉（以前一个只看偷、一个只看掉，
+// 同一人连打两场同一件东西能拿两次——存档实录冬至的随身符）；随从、坐骑（slot: mount）
+// 是人或活物，不是物件，任何一条掉落路径都不掉（存档实录薇霓的哑奴被当物件缴走）。
+export function isLootableCarried(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.stolen || item.dropped) return false;
+  if (item.slot === "mount") return false;
+  if (item.noRandomDrop || item.uniqueArtifact || item.scrollId) return false;
+  return true;
+}
+
 export function markCarriedLost(npcs, npcName, match, reason = "stolen") {
   const list = Array.isArray(npcs) ? npcs : [];
   if (!npcName || !match) return list;

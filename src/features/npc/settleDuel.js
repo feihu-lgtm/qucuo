@@ -3,7 +3,7 @@ import { tierNameOf } from "../../domain/data/items/tierNames.js";
 import { makeItem } from "../../domain/rules/economy/equipment.js";
 import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { markNpcAsKnown as markNpcKnown } from "../../domain/rules/npc/npcAwareness.js";
-import { markCarriedLost, respawnNpc } from "../../domain/rules/npc/roomNpcs.js";
+import { isLootableCarried, markCarriedLost, respawnNpc } from "../../domain/rules/npc/roomNpcs.js";
 import { duelAffGain, duelDropChance, duelPotGain, TEAMWORK_GAIN } from "../../domain/rules/combat/duelSettleMath.js";
 import { random } from "../../utils/rng.js";
 import { buildDuelReportRounds } from "../../domain/rules/combat/duelReport.js";
@@ -575,7 +575,7 @@ export function settleNpcDuel(state, npc, {
 
   if (outcome === "win" && npc.name && !npc.tag && spoilsOk) {
     const villainLootFoe = Boolean(npc.villain || npc.outlawGroup || npc.transientOutlaw || isOutlawName(npc.name) || (lethal && npc.hostile));
-    const pool = (npc.carriedItems || []).filter((item) => !item.stolen && !item.dropped && !(dodgeStolenItems || []).some((stolen) => stolen.id ? item.id === stolen.id || (!item.id && item.name === stolen.name) : item.name === stolen.name));
+    const pool = (npc.carriedItems || []).filter((item) => isLootableCarried(item) && !(dodgeStolenItems || []).some((stolen) => stolen.id ? item.id === stolen.id || (!item.id && item.name === stolen.name) : item.name === stolen.name));
     if (pool.length) {
       const dropChance = duelDropChance(working.char.special?.气运 ?? 5);
       if (rng() < dropChance) {
