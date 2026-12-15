@@ -9,12 +9,12 @@ export default { district: {
       },
       官道: {
         x: 1, y: 0,
-        desc: "单纯的乡外道路，与狼曲无关，欢喜教任务四\"锦官城的暗线\"等镖师/密信类任务的路途场景。",
+        desc: "出城往东的官道，两旁是收过的稻田，路面压满车辙。镖车和送信的快马多从这里来去。",
         exits: { w: "城门", e: "锦官大车店", n: "聚宝当铺" },
       },
       锦官大车店: {
         x: 2, y: 0,
-        desc: "锦官城的客栈。",
+        desc: "大车店前院停满骡车，伙计吆喝着卸货，楼上客房的窗子一排开着，晾着行脚人的布衫。",
         exits: { d: "大车店·灶房",  w: "官道", e: "马行" },
         buildingId: "inn_jingguan",
       },
@@ -27,13 +27,13 @@ export default { district: {
 
       天下商行: {
         x: 0, y: -1,
-        desc: "锦官城的正经商号。",
+        desc: "三开间的门面，柜台后挂着各地货牌，账房的算盘从早响到晚，川西的茶、盐、皮货都在这里过秤。",
         exits: { s: "城门", n: "永盛钱庄", e: "都事府" },
         buildingId: "shop_jingguan",
       },
       永盛钱庄: {
         x: 0, y: -2,
-        desc: "存钱取钱的地方，附带利息。",
+        desc: "钱庄柜台隔着一道木栅，掌柜验银子要先掂一掂再上秤，存进去的银子按月起息。",
         exits: { s: "天下商行", n: "蜀王庄" },
         buildingId: "bank_jingguan",
       },
@@ -69,7 +69,7 @@ export default { district: {
       },
       锦官武馆: {
         x: -1, y: 0,
-        desc: "锦官城的武馆。",
+        desc: "武馆前院铺着黄沙，兵器架上的刀枪棍棒擦得发亮，几个后生对着木人桩练拳，馆主坐在廊下喝茶看着。",
         exits: { e: "城门", w: "锦官镖局", s: "官府告示栏", n: "文渊书肆", nw: "巡检校场·锦官武馆后院" },
         buildingId: "wuguan_jingguan",
       },
@@ -80,7 +80,7 @@ export default { district: {
       },
       锦官镖局: {
         x: -2, y: 0,
-        desc: "锦官城的镖局，接押送任务。",
+        desc: "镖局门口插着一杆镖旗，院里的镖车刚上过油，镖师蹲在台阶上擦刀，柜上接押货送人的买卖。",
         exits: { e: "锦官武馆", w: "锦华戏楼" },
         buildingId: "escort_jingguan",
       },
@@ -146,19 +146,19 @@ export default { district: {
       },
       官府告示栏: {
         x: -1, y: 1,
-        desc: "张贴悬赏的告示栏。",
+        desc: "衙门口一面木板墙，新旧告示糊了好几层，悬赏画像被雨打得发白，总有几个闲人围着念。",
         exits: { n: "锦官武馆", w: "锦官赌坊", s: "峨眉剑庐" },
         buildingId: "bounty_jingguan",
       },
       清风茶馆: {
         x: 0, y: 1,
-        desc: "茶馆消息最灵通，花点银两听掌柜说故事，任务7线索来源。",
+        desc: "茶馆里八仙桌坐得满满当当，茶博士提着长嘴铜壶在桌间穿行。掌柜消息最灵通，肯花几两银子，就能听他讲一段城里的新鲜事。",
         exits: { n: "城门", s: "杏林医馆", e: "暗巷入口" },
         buildingId: "teahouse_jingguan",
       },
       杏林医馆: {
         x: 0, y: 2,
-        desc: "锦官城的医馆。",
+        desc: "医馆里药柜顶到房梁，一格一格写着药名，坐堂大夫正给人号脉，后堂飘出煎药的苦味。",
         exits: { n: "清风茶馆", e: "城南贫民棚" },
         buildingId: "hospital_jingguan",
       },
@@ -169,7 +169,7 @@ export default { district: {
       },
       聚宝当铺: {
         x: 1, y: -1,
-        desc: "任务9核心场景，可质押/赎回物品。",
+        desc: "当铺柜台比人还高，朝奉隔着栅栏收货，东西押在这里换银子，到期拿当票来赎。",
         exits: { s: "官道", w: "金玉行", e: "宝丰拍卖行" },
         buildingId: "pawn_jingguan",
       },
@@ -181,13 +181,13 @@ export default { district: {
       },
       金玉行: {
         x: -2, y: -1,
-        desc: "经营金玉珠宝的行铺。",
+        desc: "柜面铺着黑绒，玉镯、金簪、翡翠珠串一排排摆着，伙计拿着放大镜给客人看成色。",
         exits: { e: "聚宝当铺", s: "铸剑坊" },
         buildingId: "jewelry_jingguan",
       },
       铸剑坊: {
         x: -2, y: 2,
-        desc: "打造武器的铸剑坊，可委托订制。",
+        desc: "炉火通红，铁锤一下下砸在砧上，墙上挂着等人来取的刀剑，柜上也接订打兵器的活。",
         exits: { d: "铸剑坊·叠锻剑炉", n: "金玉行" },
         buildingId: "forge_jingguan",
       },
@@ -203,19 +203,19 @@ export default { district: {
       },
       文渊书肆: {
         x: -1, y: -1,
-        desc: "欢喜教任务四核心场景，也是各类古籍线索来源。",
+        desc: "书架一排挨着一排，经史、医书、地方志都有。老掌柜眯着眼在柜后修补旧书，有些古籍要熟客开口他才肯拿出来。",
         exits: { s: "锦官武馆", w: "云锦成衣铺" },
         buildingId: "library_jingguan",
       },
       云锦成衣铺: {
         x: -3, y: -1,
-        desc: "经营成衣布料的铺子。",
+        desc: "铺里挂满各色绫罗与蜀锦，裁缝在长案上划粉裁布，里间隔着一道帘子供客人试衣。",
         exits: { e: "文渊书肆" },
         buildingId: "cloth_jingguan",
       },
       都事府: {
         x: 2, y: -1,
-        desc: "都事柳青鸢的府邸，锦官城任务线核心场景，老兵退伍汉作为随从常驻此处伺候。前院值房收投效当差的帖子，公事公办。",
+        desc: "都事柳青鸢的府邸，门口两个差役按刀站着。前院值房收投效当差的帖子，公事公办。一个退伍的老兵在院里扫地，顺手照应往来的人。",
         exits: { w: "天下商行", s: "醉仙楼", ne: "刑名东厢·卷宗库房", e: "府衙花厅·青鸢书房" },
         buildingId: "sect_entry_guan",
         residentNpcName: "柳青鸢",
@@ -277,7 +277,7 @@ export default { district: {
       },
       暗巷入口: {
         x: 1, y: 1,
-        desc: "锦官城的暗巷入口，隐秘交易在此进行。",
+        desc: "巷口窄得只容两人错身，墙上贴着撕了一半的告示，几个人倚墙站着不说话，眼睛一直跟着过路的人。",
         exits: { w: "清风茶馆", e: "永丰粮行", n: "唐门暗巷", se: "锦官鬼市入口" },
         buildingId: "blackmarket_jingguan",
       },
@@ -302,13 +302,13 @@ export default { district: {
       },
       永丰粮行: {
         x: 3, y: 1,
-        desc: "经营粮食杂货的行铺。",
+        desc: "粮行门前堆着成垛的米袋，伙计扛着麻包进进出出，柜上也卖油盐和杂货。",
         exits: { w: "暗巷入口", s: "王府枯井" },
         buildingId: "grocery2_jingguan",
       },
       锦华戏楼: {
         x: -3, y: 0,
-        desc: "锦官城的戏楼，也兼营餐饮。",
+        desc: "台上锣鼓正响，台下摆着茶桌，跑堂端着点心在桌间穿行，看客一边吃一边叫好。",
         exits: { e: "锦官镖局", w: "城西破庙", s: "浣花舫·迎客花厅" },
         buildingId: "theater_jingguan",
       },
@@ -319,7 +319,7 @@ export default { district: {
       },
       醉仙楼: {
         x: 2, y: 1,
-        desc: "锦官城的酒楼饭馆。",
+        desc: "醉仙楼上下两层坐满食客，跑堂唱着菜名一路小跑，后厨的油香飘到街上。",
         exits: { n: "都事府", se: "醉仙楼·后厨" },
         buildingId: "restaurant_jingguan",
       },
@@ -374,13 +374,13 @@ export default { district: {
       },
       锦官赌坊: {
         x: -2, y: 1,
-        desc: "锦官城的赌坊。",
+        desc: "赌坊里人挤着人，骰盅摇得哗哗响，庄家吆喝着开大开小，角落里有人输红了眼。",
         exits: { e: "官府告示栏", w: "浣花舫·迎客花厅" },
         buildingId: "gambling_jingguan",
       },
       马行: {
         x: 3, y: 0,
-        desc: "备着脚力和驾车人，可直接抵达已探索的其他据点。",
+        desc: "院里拴着一排骡马，车把式蹲在墙根抽旱烟，付了车钱就能套车，送你去走过的地方。",
         exits: { w: "锦官大车店", e: "城东营房" },
         buildingId: "transport_jingguan",
       },

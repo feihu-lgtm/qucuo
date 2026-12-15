@@ -27,7 +27,7 @@ export default { district: {
       },
       "扎西/卓玛家": {
         x: -1, y: 1,
-        desc: "扎西与卓玛父女同住的家，卓玛支线核心场景。",
+        desc: "扎西与卓玛父女同住的石屋，火塘边挂着风干的牛肉，墙角码着卓玛晒好的药草。",
         exits: { e: "寨门" },
         residentNpcName: "扎西",
       },

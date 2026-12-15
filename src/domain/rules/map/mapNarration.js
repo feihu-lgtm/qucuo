@@ -10,9 +10,10 @@
 import { QUCUO_MAP } from "../../data/map/qucuoMap.js";
 import { getInnerRoom, visibleInnerExits } from "./innerMap.js";
 
-// 方向键 → 中文方位词。与 MudRPG.jsx 的同名表刻意保持一致（七个固定罗盘
-// 方向，不会变动，这点重复无碍，反而让本模块自洽、能脱离 MudRPG 独立测试）。
-export const DIRS = { n: "北", s: "南", e: "东", w: "西", u: "上", d: "下", sw: "西南" };
+// 方向键 → 中文方位词：唯一出处 utils/mudHelpers 的十向表。此前这里抄了一份只有七向的，
+// 缺东北/西北/东南，锦官城出口显示成「nw·巡检校场」「你自…向nw，来到此处」（存档实录）。
+export { DIRS } from "../../../utils/mudHelpers.js";
+import { DIRS } from "../../../utils/mudHelpers.js";
 
 // 把 { 方向: 目标名 } 出口表拼成 "东·马车行　西·村口" 这样的可读串。
 function formatExits(exitsObj) {
