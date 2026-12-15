@@ -160,13 +160,13 @@ describe("按字段查图", () => {
 
   it("物品按形制与品阶档取图，不再按名字或描述里的字猜", () => {
     expect(itemArtUrl({ name: "鱼定长枪", category: "weapon" })).toBe("/art/item/weapon-spear.webp");
-    expect(itemArtUrl({ name: "青布长衫", category: "armor" })).toBeNull(); // 长衫形制尚未出图，不再冒充短打
+    expect(itemArtUrl({ name: "青布长衫", category: "armor" })).toMatch(/^\/art\/item\/form-armor-long_robe-/);
     expect(itemArtUrl({ name: "玉器轩断簪", category: "accessory" })).toBe("/art/item/accessory-hairpin.webp");
-    expect(itemArtUrl("雪山当归")).toMatch(/art\/item\/misc-herb\.webp$/);
-    // 旧规则的三类错配：杂物兜底成草药、描述误中、形制缺图落成剑
-    expect(itemArtUrl("半张欠条")).toBeNull();
-    expect(itemArtUrl("梅朵的马鞭")).toBeNull();
-    expect(itemArtUrl("玉钺")).toBeNull();
+    expect(itemArtUrl("雪山当归")).toMatch(/art\/item\/(misc-herb|form-misc-herb-)/);
+    // 原先因缺图而落空的杂物与描述误中，现在按真实形制取到新形制图
+    expect(itemArtUrl("半张欠条")).toMatch(/^\/art\/item\/form-misc-ledger-/);
+    expect(itemArtUrl("梅朵的马鞭")).toMatch(/^\/art\/item\/form-accessory-horse_gear-/);
+    expect(itemArtUrl("玉钺")).toMatch(/^\/art\/item\/form-weapon-axe-/);
     expect(itemArtUrl("翠玉扳指")).toBe("/art/item/accessory-ring.webp");
   });
 
@@ -179,9 +179,9 @@ describe("按字段查图", () => {
 
   it("形制图按档取，本档缺图向邻档取", () => {
     expect(formArtKey("weapon.sword", "红")).toBe("form-weapon-sword-zhen-1");
-    expect(formArtKey("weapon.spear", "红")).toBe("weapon-spear");
+    expect(formArtKey("weapon.spear", "红")).toBe("form-weapon-spear-zhen-1");
     expect(formArtKey("weapon.sword", "白")).toBe("weapon-sword");
-    expect(formArtKey("weapon.axe", "白")).toBeNull();
+    expect(formArtKey("weapon.axe", "白")).toBe("form-weapon-axe-fan-1");
     expect(formArtKey(null, "白")).toBeNull();
   });
 
@@ -194,7 +194,7 @@ describe("按字段查图", () => {
   it("具名物品优先显示专图，同名不同品质未匹配时走形制图", () => {
     expect(decodeURIComponent(itemArtUrl("康巴厚背重刀"))).toBe("/art/item/康巴厚背重刀.webp");
     expect(decodeURIComponent(itemArtUrl({ name: "九眼天珠", quality: "紫" }))).toBe("/art/item/九眼天珠.webp");
-    expect(itemArtUrl({ name: "九眼天珠", quality: "橙" })).toBe("/art/item/accessory-beads.webp");
+    expect(itemArtUrl({ name: "九眼天珠", quality: "橙" })).toBe("/art/item/form-accessory-beads-zhen-1.webp");
   });
 
   it("任务插图与旁白立绘按 ID 和好感档查图", () => {
