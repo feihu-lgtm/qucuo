@@ -191,6 +191,14 @@ describe("防御招附毒须实际架住且未被闪开", () => {
     expect(r.statusSuccessA || false).toBe(false);
   });
 
+  it("部分破防时剩余伤害仍被格挡，照常判定施毒", () => {
+    setSeed(1);
+    const r = resolveTurn(side(guard), side({ name: "大雪金刚掌", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2, ignoreDefenseRatio: 0.2 }));
+    expect(r.dodgeSuccessB || false).toBe(false);
+    expect(r.statusAppliedToB).toBe("淬毒");
+    expect(r.statusSuccessA).toBe(true);
+  });
+
   it("攻方闪开架招反击时不触发施毒", () => {
     setSeed(1);
     const r = resolveTurn(
