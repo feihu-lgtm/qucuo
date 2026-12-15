@@ -451,8 +451,19 @@ export function resolveTurn(sideA, sideB) {
     if (st) { result[`statusAppliedTo${otherTag}`] = st; result[`statusSuccess${tag}`] = true; }
     guardStatusMoves.push([tag, otherTag]);
   }
-  applyDodgeResult(result, sideA, "A", sideB, "B", markSources, preDodge.A);
-  applyDodgeResult(result, sideB, "B", sideA, "A", markSources, preDodge.B);
+  // 先判防方是否闪开来招：防方闪开后其附毒作废，不应再作为攻方闪身的来袭依据。
+  const dodgeOrder = guardStatusMoves.length && guardStatusMoves[0][0] === "B"
+    ? [["B", sideB, "A", sideA], ["A", sideA, "B", sideB]]
+    : [["A", sideA, "B", sideB], ["B", sideB, "A", sideA]];
+  for (const [tag, side, otherTag, other] of dodgeOrder) {
+    applyDodgeResult(result, side, tag, other, otherTag, markSources, preDodge[tag]);
+    for (const [guardTag, otherTag2] of guardStatusMoves) {
+      if (guardTag === tag && result[`dodgeSuccess${tag}`]) {
+        result[`statusAppliedTo${otherTag2}`] = null;
+        result[`statusSuccess${tag}`] = false;
+      }
+    }
+  }
   for (const [tag, otherTag] of guardStatusMoves) {
     if (result[`dodgeSuccess${tag}`] || result[`dodgeSuccess${otherTag}`]) {
       result[`statusAppliedTo${otherTag}`] = null;

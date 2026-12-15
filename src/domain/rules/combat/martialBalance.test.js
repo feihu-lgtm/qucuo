@@ -214,6 +214,24 @@ describe("防御招附毒须实际架住且未被闪开", () => {
     expect(r.statusSuccessA || false).toBe(false);
   });
 
+  it("防方闪开使附毒作废后，攻方不因已作废的附毒记闪身（A/B 互换）", () => {
+    const v2 = { version: 2, dims: { 内功: 50, 硬功: 50, 耳功: 90 }, arts: {}, carry: {} };
+    const atkMove = { name: "大雪金刚掌", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2, ignoreDefenseRatio: 0.2 };
+    const dodgingGuard = { ...guard, dodgeChance: 1 };
+
+    setSeed(7);
+    const r1 = resolveTurn(side(dodgingGuard), side(atkMove, { martialDims: v2 }));
+    expect(r1.dodgeSuccessA).toBe(true);
+    expect(r1.dodgeSuccessB || false).toBe(false);
+    expect(r1.statusAppliedToB ?? null).toBeNull();
+
+    setSeed(7);
+    const r2 = resolveTurn(side(atkMove, { martialDims: v2 }), side(dodgingGuard));
+    expect(r2.dodgeSuccessB).toBe(true);
+    expect(r2.dodgeSuccessA || false).toBe(false);
+    expect(r2.statusAppliedToA ?? null).toBeNull();
+  });
+
   it("攻方闪开架招反击时不触发施毒", () => {
     setSeed(1);
     const r = resolveTurn(
