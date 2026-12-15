@@ -18,7 +18,7 @@ import { askStoryteller, hasApiKey } from "../../engine/ports/storyteller.js";
 import { createTurnStaleCheck } from "./useUndo.js";
 import { setFactSummary } from "../../domain/rules/prompt/knowledge.js";
 import { useNemesisEpithet } from "./useNemesisEpithet.js";
-import { ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
+import { humanizedAllyPersonas, ownTeamSparBlock } from "../../domain/rules/companion/companion.js";
 import {
   activeCrimeById, activeCrimeOf, borrowMarkResult, borrowPersuadeSpec, closeCrime, CRIME_CHOICES, crimeScene, settleAftermath,
   parleyFailedResult, parleyTerms, proxyBout, rollBorrow, rollParley,
@@ -339,7 +339,7 @@ export function useDuel({
         place: [gameStore.getState().room?.name, gameStore.getState().innerRoomName].filter(Boolean).join("·"),
         lethal: !!finishedNpc?.lethal,
         fightKind,
-        personas: [persona],
+        personas: [persona, ...humanizedAllyPersonas(gameStore.getState().companionState, gameStore.getState().flags, finishedNpc)],
         resultFact,
         aftermath: questBranch && (outcome === "win" || questBranch.loseFlag)
           ? (outcome === "win"
