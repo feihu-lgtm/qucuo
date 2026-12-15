@@ -492,6 +492,33 @@ describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 /
     expect(privSeen.size).toBeGreaterThan(1);
   });
 
+  it("猫儿姑娘：生辰字段到日自动切生辰装；私密池随机覆盖 11 张且不分档位", () => {
+    expect(npcArtVariantKey("猫儿姑娘", ctx({ dayOfYear: 9, term: "春分", birthdayDoy: 9 }))).toBe("生辰");
+    expect(npcArtVariantKey("猫儿姑娘", ctx({ dayOfYear: 10, term: "春分", birthdayDoy: 9 }))).not.toBe("生辰");
+    expect(NPC_ART_PRIVATE_VARIANTS["猫儿姑娘"]).toHaveLength(11);
+    const seen = new Set();
+    for (let s = 1; s <= 60; s += 1) {
+      const k = npcArtVariantKey("猫儿姑娘", ctx({ privateNow: true, privateSeed: `m${s}` }));
+      expect(NPC_ART_PRIVATE_VARIANTS["猫儿姑娘"]).toContain(k);
+      expect(npcArtVariantKey("猫儿姑娘", ctx({ artTier: "v3", privateNow: true, privateSeed: `m${s}` }))).toBe(k);
+      seen.add(k);
+    }
+    expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it("同一时辰连续亲密（时间不推进、心账追新一条）也会换私密 seed 重新抽图", () => {
+    const base = (entries) => state({
+      time: 300, room: { name: "鱼定村" },
+      varTree: { 角色: { 苏唐: { 好感度: 80, 心账: entries } } },
+    });
+    const entry = { tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" };
+    const one = npcArtVariantContext("苏唐", base([entry]));
+    const two = npcArtVariantContext("苏唐", base([entry, { ...entry }]));
+    expect(one.privateSeed).not.toBe(two.privateSeed);
+    expect(NPC_ART_PRIVATE_VARIANTS["苏唐"]).toContain(npcArtVariantKey("苏唐", one));
+    expect(NPC_ART_PRIVATE_VARIANTS["苏唐"]).toContain(npcArtVariantKey("苏唐", two));
+  });
+
   it("苏唐/呼延雪/白栖雪各自 7 张私密立绘在非私密场景（含高好感/深夜/v3/显式override）一律拦截", () => {
     for (const npc of ["苏唐", "呼延雪", "白栖雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
       const privKeys = NPC_ART_PRIVATE_VARIANTS[npc];

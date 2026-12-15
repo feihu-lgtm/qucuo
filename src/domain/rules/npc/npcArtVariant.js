@@ -86,9 +86,11 @@ function privateSceneOf(name, state = {}) {
   }
   // 旧档（尚无现场标记、还没提交过新回合）：沿用心账 + 游戏时间判据
   const roles = state?.varTree?.角色;
-  const direct = latestHeartEntry(roles?.[name]?.心账);
+  const directEntries = Array.isArray(roles?.[name]?.心账) ? roles[name].心账 : [];
   const ledgerKey = companionLedgerName(name, state?.companionState);
-  const companion = ledgerKey ? latestHeartEntry(roles?.[ledgerKey]?.心账) : null;
+  const companionEntries = ledgerKey && Array.isArray(roles?.[ledgerKey]?.心账) ? roles[ledgerKey].心账 : [];
+  const direct = latestHeartEntry(directEntries);
+  const companion = latestHeartEntry(companionEntries);
   const e = (direct && companion)
     ? (Number(companion.turn) > Number(direct.turn) ? companion : direct)
     : (direct || companion);
@@ -97,7 +99,8 @@ function privateSceneOf(name, state = {}) {
   if (!Number.isFinite(time)) return closed;
   const hereNow = String(state?.room?.name || "");
   if (!/^闺房/.test(String(e.summary || ""))) return closed; // 只认最新一条
-  const seed = `heart:${name}|${e.turn ?? ""}|${e.summary || ""}|${e.place || ""}`;
+  // seed 带两本心账的条数：同一时辰连续亲密（时间不推进、新心账追加）也会换 seed 重新抽图。
+  const seed = `heart:${name}|${e.turn ?? ""}|${e.summary || ""}|${e.place || ""}|${directEntries.length}|${companionEntries.length}`;
   if (Number(e.turn) === time) return { private: true, seed }; // 本小时现场
   if (Number(e.turn) === time - 1) {
     // 行动轮余温：事实记的据点与当前一致（无记录按在场处理）才算仍在现场
@@ -291,6 +294,8 @@ export function npcArtVariantKey(name, ctx = {}) {
   if (name === "元朵朵" && ctx.dayOfYear === DUODUO_BIRTHDAY_DOY) return "生辰";
   const sutangBirthdayDoy = Number.isInteger(ctx.birthdayDoy) ? ctx.birthdayDoy : SUTANG_BIRTHDAY_DOY;
   if (name === "苏唐" && ctx.dayOfYear === sutangBirthdayDoy && has("生辰")) return "生辰";
+  // 其余登记了生辰变体的 NPC（如猫儿姑娘）：按角色实际生辰日自动切生辰装。
+  if (Number.isInteger(ctx.birthdayDoy) && ctx.dayOfYear === ctx.birthdayDoy && has("生辰")) return "生辰";
   const aff = Number(ctx.affection) || 0;
   const hour = Number(ctx.hour) || 0;
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";
