@@ -201,4 +201,59 @@ describe("PR #933 随行队友交易落账与远地留守拦截", () => {
     expect(settledConflict?.changes?.inv).toHaveLength(2);
     expect(settledConflict.changes.inv[1].id).not.toBe("awaken_sword_01");
   });
+
+  it("Devin Review：模型生成 NPC 携带非数字报价时，fixateNpcs 剥离且口述购买绝不把银两写成 NaN", async () => {
+    const { fixateNpcs } = await import("../../engine/act/postCommit/npcFixation.js");
+    const { buyFromNpcCarry, quoteBuy } = await import("../../domain/rules/npc/npcTradeFlow.js");
+    const p = {
+      room: {
+        name: "天都镇",
+        npcs: [{
+          name: "过路刀客",
+          brief: "背着包袱的游侠",
+          carry: [{ name: "短刀", category: "weapon", quality: "绿", price: "二十两", cherish: "极高" }],
+        }],
+      },
+    };
+    fixateNpcs({
+      p,
+      room: { name: "天都镇", npcs: [] },
+      innerRoomName: null,
+      narrativeText: "",
+      varTree: { 角色: {}, 世界: {} },
+      time: 10,
+      systemAcceptedNames: new Set(["过路刀客"]),
+      luck: 5,
+      npcState: {},
+    });
+    const fixedNpc = p.room.npcs[0];
+    const dagger = fixedNpc.carriedItems.find((it) => it.name === "短刀");
+    expect(Number.isFinite(dagger.buyPrice)).toBe(true);
+    expect(dagger.price).toBeUndefined();
+    expect(dagger.cherish).toBeUndefined();
+
+    // 即使旧数据直接带入非法字符串 price，结算也不得把银两写成 NaN
+    const corruptedNpc = {
+      id: "bad_npc",
+      name: "坏账货郎",
+      carriedItems: [{ id: "bad_1", name: "短刀", category: "weapon", quality: "绿", price: "二十两" }],
+    };
+    const q = quoteBuy(corruptedNpc.carriedItems[0], 0);
+    expect(Number.isFinite(q.price)).toBe(true);
+    const directBuy = buyFromNpcCarry(corruptedNpc, corruptedNpc.carriedItems[0], { affection: 0, money: 100 });
+    expect(directBuy.ok).toBe(true);
+    expect(Number.isFinite(directBuy.price)).toBe(true);
+
+    const state = {
+      char: { name: "少侠", money: 100 },
+      inv: [],
+      time: 10,
+      room: { name: "天都镇", npcs: [fixedNpc] },
+      varTree: { 角色: {} },
+      npcState: {},
+    };
+    const res = settleVerbalPurchase(state, fixedNpc, "买短刀");
+    expect(res?.changes?.char?.money).not.toBeNaN();
+    expect(Number.isFinite(res?.changes?.char?.money)).toBe(true);
+  });
 });

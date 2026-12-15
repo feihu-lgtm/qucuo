@@ -30,12 +30,14 @@ export { SKILL_EFFECT_KEYS, deriveMoveFromSkill, deriveMovesetFromSkills } from 
 
 const makeGameItem = (spec) => makeItemSmart(spec, makeItem);
 
+const VALID_CARRY_SLOTS = new Set(["equipment", "bag", "mount"]);
+
 const pickCarryMeta = (src) => {
   const out = {};
-  if (src?.slot !== undefined) out.slot = src.slot;
-  if (src?.cherish !== undefined) out.cherish = src.cherish;
-  if (src?.sellable !== undefined) out.sellable = src.sellable;
-  if (src?.price !== undefined) out.price = src.price;
+  if (VALID_CARRY_SLOTS.has(src?.slot)) out.slot = src.slot;
+  if (Number.isFinite(src?.cherish) && src.cherish >= 0 && src.cherish <= 100) out.cherish = src.cherish;
+  if (typeof src?.sellable === "boolean") out.sellable = src.sellable;
+  if (Number.isFinite(src?.price) && src.price >= 0) out.price = src.price;
   return out;
 };
 

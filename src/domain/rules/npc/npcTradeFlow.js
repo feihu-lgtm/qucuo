@@ -54,9 +54,12 @@ export function sellCoefOf(npc, affection = 0, { isCompanion = false } = {}) {
   return base + affBonus + (isCompanion ? 0.2 : 0);
 }
 
-/** 条目的底价：carry 显式 price > 条目自带 buyPrice > catalog 词条价。 */
+/** 条目的底价：carry 显式有限非负 price > 条目自带 buyPrice > catalog 词条价。 */
 export function carryBasePrice(entry) {
-  return entry?.price ?? entry?.buyPrice ?? CATALOG_INDEX[entry?.name]?.buyPrice ?? 0;
+  for (const v of [entry?.price, entry?.buyPrice, CATALOG_INDEX[entry?.name]?.buyPrice]) {
+    if (Number.isFinite(v) && v >= 0) return v;
+  }
+  return 0;
 }
 
 /**
@@ -180,7 +183,7 @@ export function buyFromNpcCarry(npc, targetItem, { affection = 0, money = 0, pri
   // 不然加价局买得起却收原价（倒找差价），降价局按高价收还多扣钱。
   const quote = quoteBuy(entry, affection, priceMod, { isCompanion });
   if (quote.mode === "mount") return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往身后一护——这不算货。` }] };
-  if (quote.price == null) return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往怀里一收——这是不出手的东西。` }] };
+  if (quote.price == null || !Number.isFinite(quote.price) || quote.price < 0) return { ok: false, logs: [{ t: "sys", text: `  ${npc.name}把「${entry.name}」往怀里一收——这是不出手的东西。` }] };
   if (money < quote.price) return { ok: false, logs: [{ t: "sys", text: `  银两不够——「${entry.name}」要 ${quote.price} 两。` }] };
   const nextCarriedItems = (npc.carriedItems || []).filter(i => itemKey(i) !== itemKey(live));
   const delta = { sold: live };

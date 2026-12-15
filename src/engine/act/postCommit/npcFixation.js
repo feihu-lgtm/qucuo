@@ -38,7 +38,13 @@ export function fixateNpcs({ p, room, innerRoomName, narrativeText, varTree, tim
       return { ...existing, brief: n.brief || existing.brief };
     }
     const { levelCap, personalityProfile } = mapDescriptionToGenParams(`${n.brief || ""} ${narrativeText}`);
-    return ensureNpcCombatData({ ...n, personalityProfile }, { luck, levelCap, trade: npcTradeOf(npcState, n) });
+    // 模型输出的随身物只允许 name/category/quality，禁止透传不可信的 price/cherish/sellable/slot
+    const sanitizedCarry = Array.isArray(n.carry)
+      ? n.carry.map((c) => (c && typeof c === "object"
+        ? { name: c.name, ...(c.category ? { category: c.category } : {}), ...(c.quality ? { quality: c.quality } : {}) }
+        : c))
+      : n.carry;
+    return ensureNpcCombatData({ ...n, ...(sanitizedCarry !== undefined ? { carry: sanitizedCarry } : {}), personalityProfile }, { luck, levelCap, trade: npcTradeOf(npcState, n) });
   });
   // 把这一轮新固化出来的战斗数据按名字存一份，供后面"原地互动"分支回填。
   // 【为什么需要这一步】上面这段固化写在 p.room.npcs 这个临时对象上；而原地互动
