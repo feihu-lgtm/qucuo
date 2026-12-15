@@ -95,6 +95,11 @@ export async function runBookkeepAfterTurn({ ctx = {}, turn = {}, opts = {}, tra
         narration: narration.slice(0, 2000),
         settleSummary: intentPlan ? formatPlanNote(intentPlan, state) : "",
         presentNames: names,
+        // 叙事里可能出现的其他人（传闻人物、各地常驻），给短名撞长名的判定用
+        otherNames: [
+          ...Object.keys(state.varTree?.世界?.传闻人物 || {}),
+          ...Object.values(state.roomCache || {}).flatMap((r) => (r?.npcs || []).map((n) => n?.name)).filter(Boolean),
+        ],
         ledgers: Object.fromEntries(names.map((name) => [name, getLedger(state.varTree, name).lines])),
         turn: state.time,
       },
