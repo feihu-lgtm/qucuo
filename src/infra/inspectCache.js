@@ -7,20 +7,28 @@
 const CACHE_KEY = "wuxia_mud_inspect_cache";
 const MAX_ENTRIES = 300; // 防止无限增长；玩家一局游戏里查看的武学/物品种类不会太多
 
+// 内存镜像：自动存档也会尽力写一份进 localStorage，存档一大配额就满，缓存写不进去。
+// 以前写失败静默跳过，后台预跑每 20 秒把同一件东西重新生成一遍（存档实录：一块碎石 22 次）。
+// 现在本局内一律先读写内存，localStorage 只是跨刷新的持久层，写不进不影响本局命中。
+let memory = null;
+
 function loadCache() {
+  if (memory) return memory;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    memory = raw ? JSON.parse(raw) : {};
   } catch {
-    return {};
+    memory = {};
   }
+  return memory;
 }
 
 function saveCache(cache) {
+  memory = cache;
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
   } catch (e) {
-    // 存储满了或其他异常，缓存写入失败不影响主流程，静默跳过即可
+    // 存储满了或其他异常：本局仍由内存镜像命中，只是刷新后要重跑
     console.warn("查看缓存写入失败", e);
   }
 }
@@ -62,7 +70,13 @@ export function setCachedInspect(kind, name, extra, itemObj, text) {
 }
 
 export function clearInspectCache() {
-  localStorage.removeItem(CACHE_KEY);
+  memory = {};
+  try { localStorage.removeItem(CACHE_KEY); } catch { /* 无存储环境 */ }
+}
+
+// 仅测试用：模拟刷新页面后内存镜像清空
+export function __resetInspectMemoryForTest() {
+  memory = null;
 }
 
 export function inspectCacheSize() {

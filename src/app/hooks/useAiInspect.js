@@ -12,6 +12,12 @@ import { buildItemFactLines } from "../../domain/rules/economy/itemInspectFact.j
 
 const webAi = createWebAi();
 
+// 预跑去重键：与缓存键同口径（kind+name+extra+品阶攻防），升级后键变、自然再试一次。
+export function inspectPrewarmKey({ kind, name, extra, itemObj }) {
+  const o = itemObj && typeof itemObj === "object" ? itemObj : {};
+  return [kind, name, extra || "", o.quality || "", o.atk ?? "", o.def ?? "", o.provenance?.from || ""].join("::");
+}
+
 export function useAiInspect({
   addLog, jotNote, apiCfg, dispatchCommand,
 }) {
@@ -113,6 +119,9 @@ export function useAiInspect({
   // 那些副作用只绑在玩家真的点击查看那一刻。调度上每 20 秒跑一件，避开反代限流
   // （1分钟5次那个坑），东西再多也是排队慢慢消化，不会一拥而上打爆额度。
   const prewarmingRef = useRef(false); // 防止同一件正在跑时被重复触发
+  // 本局已经预跑过的键：不论成败每件只试一次，失败或空响应留给玩家真点查看时再生成，
+  // 不在后台对同一件东西无限重试。
+  const prewarmTriedRef = useRef(new Set());
 
   // 从当前状态推导"所有该有端详描述的东西"清单。每条的 {kind,name,extra,itemObj}
   // 必须和点击查看时传给 inspectItem 的参数逐字一致，否则缓存键对不上、预跑白做。
@@ -156,9 +165,12 @@ export function useAiInspect({
     const tick = async () => {
       if (stopped) return;
       if (!prewarmingRef.current) {
-        const pending = collectInspectablesRef.current().filter(x => !getCachedInspect(x.kind, x.name, x.extra, x.itemObj));
+        const pending = collectInspectablesRef.current()
+          .filter(x => !prewarmTriedRef.current.has(inspectPrewarmKey(x)))
+          .filter(x => !getCachedInspect(x.kind, x.name, x.extra, x.itemObj));
         if (pending.length) {
           const job = pending[0];
+          prewarmTriedRef.current.add(inspectPrewarmKey(job));
           prewarmingRef.current = true;
           // 每件预跑单独开一条 trace，推到顶栏「🧭全流程日志」面板（不碰主叙事）。
           // 玩家/调试时能看到后台正在预热什么、跑好没、耗时多久、以及喂给AI的完整prompt。
