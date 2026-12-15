@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { KIND_COMMAND } from "../../domain/rules/intent/actionKinds.js";
 import { COMMANDS, INVENTORY_COMMAND_IDS } from "../../infra/commands.js";
 import {
   COMMAND_REGISTRY, HOOK_COMMANDS, classifyActCommand, classifyCliCommand,
@@ -91,5 +93,31 @@ describe("命令注册表", () => {
     expect(classifyActCommand({ rawCmd: "帮助", localCommand: { kind: "lines" } })).toBe("localHelp");
     expect(classifyActCommand({ rawCmd: "look", localCommand: { kind: "result", localKind: "cachedLook" } })).toBe("localRoomLook");
     expect(classifyActCommand({ rawCmd: "打它" })).toBe("typedAction");
+  });
+
+  it("源码里写死的命令名都已登记（rdvMeet 漏登记崩整页的通用防线）", () => {
+    // 契约：界面与钩子里 dispatch / enqueue / dispatchCommand / runCommand / canRun / getCommand
+    // 的第一个参数凡是写死的字符串，都必须在 COMMANDS 清单里。漏登记时调度器虽已改成只记一行不崩，
+    // 但那一步功能会整个失效，所以仍在这里硬拦。KIND_COMMAND 映射表同理。
+    const CALL_RE = /\b(?:dispatch|enqueue|dispatchCommand|runCommand|canRun|getCommand)\(\s*["'`]([A-Za-z][\w]*)["'`]/g;
+    const files = [];
+    const walk = (dir) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.(?:js|jsx)$/.test(name) && !/\.(?:test|spec)\.(?:js|jsx)$/.test(name)) files.push(full);
+      }
+    };
+    walk("src");
+    const missing = [];
+    for (const file of files) {
+      for (const match of readFileSync(file, "utf8").matchAll(CALL_RE)) {
+        if (!COMMANDS[match[1]]) missing.push(`${file} → ${match[1]}`);
+      }
+    }
+    for (const [kind, id] of Object.entries(KIND_COMMAND)) {
+      if (!COMMANDS[id]) missing.push(`KIND_COMMAND.${kind} → ${id}`);
+    }
+    expect(missing).toEqual([]);
   });
 });

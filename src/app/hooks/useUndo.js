@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { getTurnContext, PHASE, turnMonitor, withTurnContext } from "../../infra/turnMonitor.js";
 import {
   clearNextReplaceAsUndo, gameActions, gameStore, getGameEpoch, getSessionEpoch, isGameEpochStale, isSessionEpochStale, markNextReplaceAsUndo,
 } from "../../store/gameStore.js";
 import { stampLogEntries } from "../../domain/rules/log/logTypes.js";
 import { restoreDayMaterial, snapshotDayMaterial } from "./useNotes.js";
+import { registerCrashRescue } from "../../store/crashRescue.js";
 
 const undoOwners = new WeakMap();
 const undoDayMaterials = new WeakMap();
@@ -286,5 +287,10 @@ export function useUndo(deps) {
       deps.setWaitSecs, confirmRollback, confirmReroll,
     ],
   );
+  // 崩溃救援：顶层出错页要能拿到「出错前一步」（撤销点）与「出错时进度」两份快照
+  const { undoSnapshotRef, buildCurrentSnapshot } = deps;
+  useEffect(() => {
+    registerCrashRescue({ previous: () => undoSnapshotRef.current, current: () => buildCurrentSnapshot() });
+  }, [undoSnapshotRef, buildCurrentSnapshot]);
   return { captureUndo, rollbackOneStep, prepareReroll, rerollOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef };
 }

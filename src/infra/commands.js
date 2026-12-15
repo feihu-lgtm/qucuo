@@ -169,6 +169,7 @@ const inventoryCommands = [
   ["cliCultivationBank", CATEGORY.LOCAL, "CLI 修炼与钱庄"],
   ["cliUnsupported", CATEGORY.VIEW, "CLI 不支持的指令"],
   ["pigeonReply", CATEGORY.BACKGROUND, "飞鸽回信"],
+  ["rdvMeet", CATEGORY.AI_TURN, "书信赴约见面与辞行"],
 ];
 
 export const COMMANDS = Object.freeze(Object.fromEntries(

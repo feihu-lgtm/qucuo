@@ -17,6 +17,13 @@ export function useCommandScheduler({ addLog, setQueueCount }) {
         addLogRef.current([{ t: "sys", text: message, standalone: true }]);
         return message;
       },
+      // 漏登记的命令：不掀桌，主日志写一行白话原因 + 报错原文，并留 console.error 进调试包
+      onUnregistered: (commandId, error) => {
+        const message = `  ⚠ 程序出错：这一步要执行的动作「${commandId}」没有登记在游戏的动作登记表里，已跳过这一步，游戏照常继续。这是程序漏了登记，不是你的操作或存档的问题。报错原文：${error.message}`;
+        console.error("[commandScheduler] 未登记命令，已跳过：", error);
+        addLogRef.current([{ t: "sys", text: message, standalone: true }]);
+        return message;
+      },
       onQueue: (command, position) => {
         const label = command.meta.displayText || command.label;
         // 只在前面确实还有事没办完时提示，且不露命令名这类内部用语

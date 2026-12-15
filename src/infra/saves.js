@@ -69,7 +69,17 @@ function _lsGet(key) { try { const raw = localStorage.getItem(key); return raw ?
 function _lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 // WO-19：所有异步落盘写/删同时转发存储驱动镜像（local 档 no-op、cloud 档入队推送）。
 // 内存 _cache 同步读源完全不变——驱动抽象只接管异步落盘这一层。
-function _idbPutBg(key, value) { if (_idbAvailable) idbPut(key, value).catch(e => console.warn("[saves][IDB] 写入失败 " + key, e?.message || e)); mirrorSaveWrite(key, value); }
+// 在飞的 IDB 写：崩溃救援写完存档要立刻刷新页面，刷新前须等这些写真正落盘（whenSavesFlushed）
+const _pendingPuts = new Set();
+function _idbPutBg(key, value) {
+  if (_idbAvailable) {
+    const put = idbPut(key, value).catch(e => console.warn("[saves][IDB] 写入失败 " + key, e?.message || e));
+    _pendingPuts.add(put);
+    put.finally(() => _pendingPuts.delete(put));
+  }
+  mirrorSaveWrite(key, value);
+}
+export function whenSavesFlushed() { return Promise.allSettled([..._pendingPuts]); }
 function _idbDelBg(key) { if (_idbAvailable) idbDel(key).catch(() => {}); mirrorSaveRemove(key); }
 
 // ── 初始化（启动时 await 一次）───────────────────────────────────────────────

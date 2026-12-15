@@ -313,6 +313,7 @@ function mount() {
   // 顶层「返回」的语义：回到开始界面。做法是打一个一次性标记再刷新页面——因为顶层
   // 崩溃后若只是就地清 error 重渲染，崩因（比如坏存档）多半还在，会立刻再崩死循环；
   // 刷新回干净的开始界面最稳，玩家可从那里换存档/新开局。
+  // rescue：顶层崩溃时自动下载出错前存档，并给「回到出错前一步」「带着出错时进度」两条续玩路（见 ErrorBoundary）。
   const backToStart = () => {
     try { sessionStorage.setItem("wuxia_mud_force_start_screen", "1"); } catch { /* ignore */ }
     window.location.reload();
@@ -334,7 +335,7 @@ function mount() {
     },
   }).render(
     <React.StrictMode>
-      <ErrorBoundary label="程序" onReset={backToStart}>
+      <ErrorBoundary label="程序" rescue onReset={backToStart}>
         <Suspense fallback={<InkSpinner />}>
           <App />
         </Suspense>
