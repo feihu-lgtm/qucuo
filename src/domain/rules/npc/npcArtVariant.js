@@ -14,7 +14,7 @@
 //     落进次日），候选≥2 时与昨日实穿严格不重样（当日衣章见 postCommit/dawnOutfit）
 //     （2026-12-07 bug 修：此前一格节气服穿满 15 天）。
 //   ④ 无候选：返回 null，回落默认主立绘。
-import { NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, NPC_ART_VARIANTS, SUTANG_V3_INTIMATE } from "../../data/art/artManifest.js";
+import { NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, NPC_ART_VARIANTS } from "../../data/art/artManifest.js";
 import { SOLAR_TERMS } from "../clapboard/diegeticState.js";
 import { activeCompanion, companionMeta } from "../companion/companion.js";
 import { COMPANION_SLOTS } from "../companion/companionSlots.js";
@@ -27,19 +27,6 @@ export const DUODUO_BIRTHDAY_DOY = 76;
 export const SUTANG_BIRTHDAY_DOY = NPC_BIRTHDAYS["苏唐"] + 1;
 
 const TIERED_PORTRAIT_NPCS = new Set([...NPC_ART_LITE, ...NPC_ART_V3]);
-
-// V3 档在真实私密场景轮换的色图池（元朵朵 9 格、苏唐 18 格；从 manifest 条目名剥离角色前缀得变体键）。
-export const V3_PRIVATE_POOL = Object.freeze({
-  "元朵朵": Object.freeze(Array.from({ length: 9 }, (_, i) => `v3蒙眼${i + 1}`)),
-  "苏唐": Object.freeze(SUTANG_V3_INTIMATE.map((id) => id.replace(/^苏唐·/, ""))),
-});
-
-export function v3PrivatePoolKey(name, dayOfYear = 1) {
-  const pool = V3_PRIVATE_POOL[name];
-  if (!pool?.length) return null;
-  const doy = Math.max(1, Math.floor(Number(dayOfYear) || 1));
-  return pool[(doy - 1) % pool.length];
-}
 
 // 她过亲密门槛（intimacy.threshold=40）后，夜里与清晨才换亲昵装。
 const INTIMATE_AFFECTION = 40;
@@ -77,42 +64,54 @@ function latestHeartEntry(entries) {
   return null;
 }
 
-export function isPrivateMoment(name, state = {}) {
+// 私密场景解析：private 表示此刻是否处于真实私密场景；seed 标识这一场私密（决定随机立绘，
+// 同一场景/回合内稳定，换一笔闺房心账或换标记回合即换 seed）。isPrivateMoment 只消费 private。
+function privateSceneOf(name, state = {}) {
+  const closed = { private: false, seed: null };
   // 现场标记（commitRound 的 stampPrivateScene）：只认最近一次已提交回合——亲密回合刚提交时在场展示，
   // 之后任何一次普通提交（即便不推进时间、不写心账）都清空标记，立绘立即回落。
   const world = state?.varTree?.世界;
   if (world && Object.prototype.hasOwnProperty.call(world, "私密现场")) {
     const marker = world.私密现场;
-    if (!marker?.npc) return false;
+    if (!marker?.npc) return closed;
     const key = companionLedgerName(name, state?.companionState);
-    if (marker.npc !== name && marker.npc !== key) return false;
+    if (marker.npc !== name && marker.npc !== key) return closed;
     const hereNow = String(state?.room?.name || "");
-    if (marker.place && hereNow && marker.place !== hereNow) return false; // 离开事发据点即退
+    if (marker.place && hereNow && marker.place !== hereNow) return closed; // 离开事发据点即退
     const time = Number(state?.time);
     const turn = Number(marker.turn);
     // 亲密回合本身（推进前时刻）或其刚推进的下一时刻；时间再往后走即退（与旧判据同口径）
-    return !Number.isFinite(time) || !Number.isFinite(turn) || time === turn || time === turn + 1;
+    if (Number.isFinite(time) && Number.isFinite(turn) && time !== turn && time !== turn + 1) return closed;
+    return { private: true, seed: `marker:${name}|${marker.turn ?? ""}|${marker.place || ""}` };
   }
   // 旧档（尚无现场标记、还没提交过新回合）：沿用心账 + 游戏时间判据
   const roles = state?.varTree?.角色;
-  const direct = latestHeartEntry(roles?.[name]?.心账);
+  const directEntries = Array.isArray(roles?.[name]?.心账) ? roles[name].心账 : [];
   const ledgerKey = companionLedgerName(name, state?.companionState);
-  const companion = ledgerKey ? latestHeartEntry(roles?.[ledgerKey]?.心账) : null;
+  const companionEntries = ledgerKey && Array.isArray(roles?.[ledgerKey]?.心账) ? roles[ledgerKey].心账 : [];
+  const direct = latestHeartEntry(directEntries);
+  const companion = latestHeartEntry(companionEntries);
   const e = (direct && companion)
     ? (Number(companion.turn) > Number(direct.turn) ? companion : direct)
     : (direct || companion);
-  if (!e) return false;
+  if (!e) return closed;
   const time = Number(state?.time);
-  if (!Number.isFinite(time)) return false;
+  if (!Number.isFinite(time)) return closed;
   const hereNow = String(state?.room?.name || "");
-  if (!/^闺房/.test(String(e.summary || ""))) return false; // 只认最新一条
-  if (Number(e.turn) === time) return true; // 本小时现场
+  if (!/^闺房/.test(String(e.summary || ""))) return closed; // 只认最新一条
+  // seed 带两本心账的条数：同一时辰连续亲密（时间不推进、新心账追加）也会换 seed 重新抽图。
+  const seed = `heart:${name}|${e.turn ?? ""}|${e.summary || ""}|${e.place || ""}|${directEntries.length}|${companionEntries.length}`;
+  if (Number(e.turn) === time) return { private: true, seed }; // 本小时现场
   if (Number(e.turn) === time - 1) {
     // 行动轮余温：事实记的据点与当前一致（无记录按在场处理）才算仍在现场
     const sceneAt = String(e.place || "");
-    return !sceneAt || !hereNow || sceneAt === hereNow;
+    return (!sceneAt || !hereNow || sceneAt === hereNow) ? { private: true, seed } : closed;
   }
-  return false;
+  return closed;
+}
+
+export function isPrivateMoment(name, state = {}) {
+  return privateSceneOf(name, state).private;
 }
 
 // ── 开盘心情（逐日换装输入，沿用既有账面数据，不新增情绪字段）──
@@ -144,6 +143,7 @@ export function npcArtVariantContext(name, state = {}) {
   const ledgerKey = companionLedgerName(name, state?.companionState);
   const ledgerAttrs = ledgerKey ? (state?.varTree?.角色?.[ledgerKey] || {}) : {};
   const moodAttrs = (Array.isArray(attrs?.心账) && attrs.心账.length) || attrs?.生气状态?.active ? attrs : ledgerAttrs;
+  const privateScene = privateSceneOf(name, state);
   return {
     hour: ((Math.floor(time) % 24) + 24) % 24,
     day,
@@ -157,7 +157,8 @@ export function npcArtVariantContext(name, state = {}) {
     outfit: attrs?.开盘衣 || ledgerAttrs?.开盘衣 || null,
     // 无章回退用的开盘心情（与盖章同式现算）；已盖章时不消费。
     moodDawn: dawnMoodOf(moodAttrs, Math.floor(time / 24) * 24),
-    privateNow: isPrivateMoment(name, state),
+    privateNow: privateScene.private,
+    privateSeed: privateScene.seed,
     inCombat: Boolean(state?.inCombat || state?.dungeonRun?.status === "combat"),
     atStove: Boolean(state?.atStove ?? state?.varTree?.世界?.驻灶?.atStove ?? state?.varTree?.世界?.驻灶?.active),
   };
@@ -260,6 +261,18 @@ export function yesterdayOutfitOf(name, table, { stampDay, stampKey, curDay, moo
   return prevOutfit;
 }
 
+// 私密场景随机抽一张私密立绘：不区分立绘档位（常服 / lite / v3 一律同样随机）；
+// seed 相同（同一场私密）结果稳定，换 seed（新场景/新回合）重新抽。
+export function privateVariantKeyOf(name, seed = 1) {
+  const table = NPC_ART_VARIANTS[name];
+  const keys = NPC_ART_PRIVATE_VARIANTS[name];
+  if (!table || !keys?.length) return null;
+  const pool = keys.filter((k) => Object.hasOwn(table, k));
+  if (!pool.length) return null;
+  const raw = typeof seed === "string" ? seed : String(Math.max(1, Math.floor(Number(seed) || 1)));
+  return pool[strHash(`${name}|${raw}`) % pool.length];
+}
+
 // 挑变体键；name 没登记变体表或没有命中条件时返回 null。
 export function npcArtVariantKey(name, ctx = {}) {
   const table = NPC_ART_VARIANTS[name];
@@ -270,24 +283,19 @@ export function npcArtVariantKey(name, ctx = {}) {
 
   // ① 显式指定最优先；私密键须实际私密场景放行（显式指定不绕过私密限制）。
   if (ctx.override && has(ctx.override) && (!isPrivateKey(ctx.override) || ctx.privateNow)) return ctx.override;
-  // v0.24.20 立绘档位「更清凉」(artTier="v3")：登记了 V3 私密池的 NPC 按游戏日轮换池内姿态，
-  // 压过情境/节气层（玩家显式推到最清凉档）。色图池只在实际私密场景展示——
-  // 档位偏好不豁免私密门（2026-12-07 bug 修：此前 v3 档下公共栏全日泄漏蒙眼图）。
-  if (ctx.artTier === "v3" && ctx.privateNow) {
-    const key = v3PrivatePoolKey(name, ctx.dayOfYear);
-    if (key && has(key)) return key;
-  }
-  // 实际私密场景优先于战斗与生辰（私密_头一口 / 深夜温柔等），未过私密门则继续往下走。
-  if (ctx.privateNow && has("深夜温柔")) return "深夜温柔";
+  // 实际私密场景优先于战斗与生辰：按场景 seed 从该角色全部私密键里随机抽一张，
+  // 不区分立绘档位（常服 / lite / v3 一样随机）；未过私密门则继续往下走。
   if (ctx.privateNow) {
-    const defPriv = has("私密_深夜温柔") ? "私密_深夜温柔" : (privateKeys || []).find((k) => has(k));
-    if (defPriv) return defPriv;
+    const key = privateVariantKeyOf(name, ctx.privateSeed ?? ctx.dayOfYear ?? 1);
+    if (key) return key;
   }
   // 战时语境：战斗/交手时切出战时立绘（如苏唐·饕餮甲持剑），不进平时下厨或逐日换装。
   if (ctx.inCombat && has("战时")) return "战时";
   if (name === "元朵朵" && ctx.dayOfYear === DUODUO_BIRTHDAY_DOY) return "生辰";
   const sutangBirthdayDoy = Number.isInteger(ctx.birthdayDoy) ? ctx.birthdayDoy : SUTANG_BIRTHDAY_DOY;
   if (name === "苏唐" && ctx.dayOfYear === sutangBirthdayDoy && has("生辰")) return "生辰";
+  // 其余登记了生辰变体的 NPC（如猫儿姑娘）：按角色实际生辰日自动切生辰装。
+  if (Number.isInteger(ctx.birthdayDoy) && ctx.dayOfYear === ctx.birthdayDoy && has("生辰")) return "生辰";
   const aff = Number(ctx.affection) || 0;
   const hour = Number(ctx.hour) || 0;
   if (aff >= INTIMATE_AFFECTION && hour >= 5 && hour < 11 && has("男友衣")) return "男友衣";
