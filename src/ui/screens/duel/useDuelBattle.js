@@ -12,6 +12,7 @@ import { createEmptyStatusSlots, applyStatus, applyMark, dispelControlDrain } fr
 import { rollBattleLoot, atkFromWaigong } from "../../../domain/rules/npc/npcGeneration.js";
 import { duelSpoilsAllowed } from "../../../app/combatWorld.js";
 import { gameStore } from "../../../store/gameStore.js";
+import { seenMoveNamesOf } from "../../../domain/rules/combat/seenMoves.js";
 import { scarKindsOfNemesis } from "../../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../../domain/rules/nemesis/nemesisEngine.js";
 import { mergeMoveWithEquip, tickCostPenalty } from "../../../domain/rules/combat/teamBattleEngine.js";
@@ -92,7 +93,11 @@ export function useDuelBattle({ npc, playerChar, pendingCombatBuff, playerInv, p
   const [playerCounterStacks, setPlayerCounterStacks] = useState(0);
   const [npcCounterStacks, setNpcCounterStacks] = useState(0);
   // 敌招迷雾：对方的招式一开始全是"？"，只有被使用过才揭示、之后可详细察看
-  const [revealedNpcMoves, setRevealedNpcMoves] = useState(() => new Set());
+  // 以前交手见识过的招（识招账）开场就揭开
+  const [revealedNpcMoves, setRevealedNpcMoves] = useState(() => {
+    const known = seenMoveNamesOf(gameStore.getState().varTree, npc.name);
+    return new Set((npc.moveset || []).filter((m) => known.has(m.name)).map((m) => m.id));
+  });
   const [inspectMove, setInspectMove] = useState(null); // 当前正在详细察看的招式（弹层）
   // 完整的回合战报，结束时整个发给AI生成总结——不只是招式类型（那个只给AI对手做决策用），
   // 而是具体招式名+双方伤害，这样AI才能写出"谁在第几回合用什么招打赢了"这种有细节的总结。

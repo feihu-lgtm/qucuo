@@ -19,6 +19,7 @@ import { FIELD_MAX, refillField, refillAllyField, PLAYER_UNIT_ID } from "../../d
 import { GauntletRelay } from "./duel/GauntletRelay.jsx";
 import { buildPlayerUnit, buildLeopardUnit, buildEnemyUnit } from "../../domain/rules/combat/teamUnits.js";
 import { gameStore } from "../../store/gameStore.js";
+import { seenMoveNamesOf } from "../../domain/rules/combat/seenMoves.js";
 import { scarKindsOfNemesis } from "../../domain/rules/nemesis/nemesisScarVuln.js";
 import { nemesisFactionOf } from "../../domain/rules/nemesis/nemesisEngine.js";
 import { rollBattleLoot } from "../../domain/rules/npc/npcGeneration.js";
@@ -85,8 +86,18 @@ export default function TeamDuelScreen({ enemies, companions = [], allyQueue = [
   const [leopardAuto, setLeopardAuto] = useState(true); // 第一位伙伴托管：按各自战斗性格自行出招（默认）
   const [error, setError] = useState(null);
   const [inspectMove, setInspectMove] = useState(null);
-  // 敌招迷雾：对方的招式一开始全是"？"，用过才揭示（按敌方单位id分别记录）
-  const [revealed, setRevealed] = useState(() => new Map());
+  // 敌招迷雾：对方的招式一开始全是"？"，用过才揭示（按敌方单位id分别记录）；
+  // 以前交手见识过的招（识招账）开场就揭开
+  const [revealed, setRevealed] = useState(() => {
+    const vt = gameStore.getState().varTree;
+    const m = new Map();
+    for (const u of initialEnemies) {
+      const known = seenMoveNamesOf(vt, u.name);
+      const ids = (u.movesetLocal || []).filter((mv) => known.has(mv.name)).map((mv) => mv.id);
+      if (ids.length) m.set(u.id, new Set(ids));
+    }
+    return m;
+  });
   // rounds：逐回合战报（渲染用 + 结束时打包给外层）
   const [rounds, setRounds] = useState([]);
   const [usedItems, setUsedItems] = useState([]); // COOK-5：已用道具名列表，结束随 onFinish 第五参真扣背包
