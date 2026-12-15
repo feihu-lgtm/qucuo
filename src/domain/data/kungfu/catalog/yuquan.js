@@ -55,7 +55,7 @@ export const yuquan = [
     {
       id: "kf_yuquan_bolang", name: "搏狼鞭法", type: SKILL_TYPE.MOVE, quality: "紫", price: 180,
       moveType: "攻击",
-      forceCrit: 1.55, lowHpBonus: 0.35,
+      forceCrit: { multiplier: 1.55 }, lowHpBonus: 0.35,
       unlock: { faction: "玉泉寨", rep: 80, member: false, note: "玉泉寨声誉 ≥ 80" },
       desc: "狼曲河谷猎户的保命鞭法，专等自己血气最弱、狼扑上来那一刻反手一鞭——越险越狠。",
     },

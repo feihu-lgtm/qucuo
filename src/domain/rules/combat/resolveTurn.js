@@ -18,7 +18,7 @@ import { applyStatus, tickStatusEffects } from "./statusEffects.js";
 import { defFromNeigong } from "../npc/npcGeneration.js";
 import { moveScarKindHit, SCAR_VULN_MULTIPLIER } from "../nemesis/nemesisScarVuln.js";
 import { firstStrikeBonus, defenseCoefBonus, manualDamageCoef } from "./martialDims.js";
-import { v2Of, strengthTier, speedOfV2, atkOfV2, defenseValueV2, rollCrit } from "./martialCombat.js";
+import { v2Of, strengthTier, speedOfV2, atkOfV2, defenseValueV2, rollCrit, forceCritMultiplier } from "./martialCombat.js";
 
 const BASE_ATK = 20; // baseAtk 缺省兜底（正常玩家/NPC 都会带上按外功算好的 baseAtk）
 
@@ -96,8 +96,7 @@ function calcBaseDamage(move, attacker, defender, critMul = 0) {
   // ── 神兵特效（乘算，放在最末）──
   // forceCrit（虎啸）：必定暴击，按 multiplier 倍率放大
   if (move.forceCrit && !v2) { // 十七功单位的必暴并进看破倍率，不叠乘
-    const critMul = (typeof move.forceCrit === "object" ? move.forceCrit.multiplier : 1.8) ?? 1.8;
-    multiplier *= critMul;
+    multiplier *= forceCritMultiplier(move.forceCrit);
   }
   // justiceStrike（地藏）：对方带"不义"标记（终局对抗土司府势力）时伤害翻倍
   if (move.justiceStrike && defender?.factionUnjust) {
@@ -189,7 +188,8 @@ export function resolveTurn(sideA, sideB) {
       && String(move.name || "").includes("破");
     if (!move.detonateMark && !isBreakChenKe) return null;
     const perStack = move.detonateMark?.perStackRatio ?? 0.4;
-    const atk = (attacker?.baseAtk ?? BASE_ATK) + (attacker?.equipAtk ?? 0);
+    const baseAtk = v2Of(attacker) ? atkOfV2(attacker, move) : (attacker?.baseAtk ?? BASE_ATK);
+    const atk = baseAtk + (attacker?.equipAtk ?? 0);
     return { amount: Math.round(atk * perStack * stacks), stacks, mk };
   };
   const detonate = (move, loserSide, dmgTargetTag, attacker) => {
@@ -230,12 +230,12 @@ export function resolveTurn(sideA, sideB) {
       // 温和修正（斗蛐蛐实测高端局 3 回合终结：攻击克状态威力倍增+出手即打断，
       // 恰恰所有专属大招都是状态招，AI 学着不敢用）——成名绝学有其底蕴：
       // signature 状态招有 40% 概率心法不乱、硬吃伤害照常见效（伤害不免，只免打断）。
-      if (loserMove.signature && random() < 0.4) {
+      if (loserMove.signature && !winnerMove.nullifyStatusOnHit && random() < 0.4) {
         result.notes.push(`${loserMove.name}虽被正面抢攻，心法凝定未曾散乱`);
         // 心法不散即招式见效：状态照施加、印记照叠、自益照发——否则"抵抗"只是
         // 空耗气力白挨打，专属大招依旧永无出场（Review finding 实证）。
         const st = rollStatusApply(loserMove, loserSide, winnerSide);
-        if (st) result[`statusAppliedTo${winnerTag}`] = st;
+        if (st) { result[`statusAppliedTo${winnerTag}`] = st; result[`statusSuccess${loserTag}`] = true; }
         markApply(loserMove, winnerTag, loserTag);
         applySelfStatusMoveEffects(loserSide, loserTag, result);
       } else {
@@ -283,7 +283,7 @@ export function resolveTurn(sideA, sideB) {
       result.notes.push(`${winnerMove.name}二倍反弹，力道尽数奉还`);
     }
     const status = rollStatusApply(winnerMove, winnerSide, loserSide);
-    if (status) result[`statusAppliedTo${loserTag}`] = status;
+    if (status) { result[`statusAppliedTo${loserTag}`] = status; result[`statusSuccess${winnerTag}`] = true; }
     markApply(winnerMove, loserTag, winnerTag);
     if (winnerMove.freezeEnergyRecovery) {
       result[`freezeEnergyTo${loserTag}`] = true;
@@ -349,10 +349,14 @@ export function resolveTurn(sideA, sideB) {
     each: () => {
       if (sideA.move.type === MOVE_TYPE.STATUS && sideB.move.type === MOVE_TYPE.STATUS) {
         result.speedWinner = decideFirst(sideA, sideB);
-        const sa = rollStatusApply(sideA.move, sideA, sideB); if (sa) result.statusAppliedToB = sa;
-        const sb = rollStatusApply(sideB.move, sideB, sideA); if (sb) result.statusAppliedToA = sb;
+        const sa = rollStatusApply(sideA.move, sideA, sideB); if (sa) { result.statusAppliedToB = sa; result.statusSuccessA = true; }
+        const sb = rollStatusApply(sideB.move, sideB, sideA); if (sb) { result.statusAppliedToA = sb; result.statusSuccessB = true; }
         markApply(sideA.move, "B", "A");
         markApply(sideB.move, "A", "B");
+        for (const [wMove, lTag] of [[sideA.move, "B"], [sideB.move, "A"]]) {
+          if (wMove.freezeEnergyRecovery) result[`freezeEnergyTo${lTag}`] = true;
+          if (wMove.enemyCostPenalty) result[`costPenaltyTo${lTag}`] = { ...wMove.enemyCostPenalty };
+        }
         applySelfStatusMoveEffects(sideA, "A", result);
         applySelfStatusMoveEffects(sideB, "B", result);
         result.notes.push("双方各自运使身法，暗中角力");
@@ -385,21 +389,30 @@ export function resolveTurn(sideA, sideB) {
   };
   handlers[rule.resolve]();
 
+  // 招式是否真正生效：被正面打断、被抢先点穴截断、或在攻招对撞中被先手击倒，
+  // 这一手的回血、自解、蓄势一律不生效；药物（fromItem）除外。回气另作防耗气锁死的保底。
+  const moveActive = (tag) => {
+    const move = tag === "A" ? sideA.move : sideB.move;
+    return !!move.fromItem || (!result[`interrupted${tag}`] && !result[`cancelled${tag}`] && !result[`moveCancelled${tag}`]);
+  };
+
   // 能量结算：双方按自己招式扣能量（叠加封穴带来的临时耗气惩罚），回气招回能量
   const costA = (sideA.move.energyCost ?? 0) + (sideA.costPenalty ?? 0);
   const costB = (sideB.move.energyCost ?? 0) + (sideB.costPenalty ?? 0);
   result.energyDeltaA -= costA;
   result.energyDeltaB -= costB;
+  // 回气不随打断作废：它是防「耗气锁死」的保底阀门（被压到零气的单位仍可靠回气位续上下一招），
+  // 只扣本手耗气；其余收益（回血/自解/蓄势）才要求招式真正生效。
   if (sideA.move.energyRestore) result.energyDeltaA += sideA.move.energyRestore;
   if (sideB.move.energyRestore) result.energyDeltaB += sideB.move.energyRestore;
 
   // 疗伤只在招式实际生效时结算；被攻击打断或被抢先点穴截断时不回血。
   // 实际加血由 DuelScreen 夹到上限。
-  if (sideA.move.hpRestore && (sideA.move.fromItem || (!result.interruptedA && !result.cancelledA))) {
+  if (sideA.move.hpRestore && moveActive("A")) {
     result.hpRestoreA = Math.round((sideA.hp?.[1] ?? 100) * sideA.move.hpRestore);
     result.notes.push(`${sideA.move.name}运转真气自疗，气血回复`);
   }
-  if (sideB.move.hpRestore && (sideB.move.fromItem || (!result.interruptedB && !result.cancelledB))) {
+  if (sideB.move.hpRestore && moveActive("B")) {
     result.hpRestoreB = Math.round((sideB.hp?.[1] ?? 100) * sideB.move.hpRestore);
     result.notes.push(`${sideB.move.name}运转真气自疗，气血回复`);
   }
@@ -407,15 +420,15 @@ export function resolveTurn(sideA, sideB) {
   // 运功自解 / 服解毒药：同疗伤，药物必定生效，招式被打断或截断则不解。
   for (const tag of ["A", "B"]) {
     const side = tag === "A" ? sideA : sideB;
-    if (side.move.dispelSelf && (side.move.fromItem || (!result[`interrupted${tag}`] && !result[`cancelled${tag}`]))) {
+    if (side.move.dispelSelf && moveActive(tag)) {
       result[`dispelSelf${tag}`] = true;
       if (side.move.dispelMarks) result[`dispelMarks${tag}`] = true;
     }
   }
 
   // 蓄势：把 nextAttackBonus 记成"给下回合的威力加成"（真正生效，不再只是文字）
-  if (sideA.move.nextAttackBonus) { result.pendingAtkBonusToA = sideA.move.nextAttackBonus; result.notes.push("蓄势已成，下一击威力大涨"); }
-  if (sideB.move.nextAttackBonus) { result.pendingAtkBonusToB = sideB.move.nextAttackBonus; }
+  if (sideA.move.nextAttackBonus && moveActive("A")) { result.pendingAtkBonusToA = sideA.move.nextAttackBonus; result.notes.push("蓄势已成，下一击威力大涨"); }
+  if (sideB.move.nextAttackBonus && moveActive("B")) { result.pendingAtkBonusToB = sideB.move.nextAttackBonus; }
 
   // 博弈层：燃血 / 孤注 / 永久成长 / 永久降耗
   if (sideA.move.selfSacrifice) { result.selfHpCostA = Math.round((sideA.hp?.[1] ?? 100) * sideA.move.selfSacrifice.hpCost); result.notes.push(`${sideA.move.name}燃烧自身气血催动`); }
@@ -429,8 +442,21 @@ export function resolveTurn(sideA, sideB) {
 
   applyDodgeResult(result, sideA, "A", sideB, "B", markSources, preDodge.A);
   applyDodgeResult(result, sideB, "B", sideA, "A", markSources, preDodge.B);
-  if (sideA.move.type === MOVE_TYPE.ATTACK && sideA.move.applyStatus && result.damageToB > 0) result.statusAppliedToB = rollStatusApply(sideA.move);
-  if (sideB.move.type === MOVE_TYPE.ATTACK && sideB.move.applyStatus && result.damageToA > 0) result.statusAppliedToA = rollStatusApply(sideB.move);
+  if (sideA.move.type === MOVE_TYPE.ATTACK && sideA.move.applyStatus && result.damageToB > 0) {
+    const st = rollStatusApply(sideA.move, sideA, sideB);
+    if (st) { result.statusAppliedToB = st; result.statusSuccessA = true; }
+  }
+  if (sideB.move.type === MOVE_TYPE.ATTACK && sideB.move.applyStatus && result.damageToA > 0) {
+    const st = rollStatusApply(sideB.move, sideB, sideA);
+    if (st) { result.statusAppliedToA = st; result.statusSuccessB = true; }
+  }
+  // 防御招附带的施毒等附加状态：架住来招且未被闪开时对攻方生效（此前防御槽的 applyStatus 从未掷过）
+  for (const [tag, side, otherTag, other] of [["A", sideA, "B", sideB], ["B", sideB, "A", sideA]]) {
+    if (side.move.type !== MOVE_TYPE.DEFENSE || !side.move.applyStatus) continue;
+    if (result.matchup !== tag || result[`dodgeSuccess${tag}`] || !moveActive(tag)) continue;
+    const st = rollStatusApply(side.move, side, other);
+    if (st) { result[`statusAppliedTo${otherTag}`] = st; result[`statusSuccess${tag}`] = true; }
+  }
 
   // ── 宿敌旧伤命中反馈（WO-23C5）：deterministic 短语，不编事实──
   if (result.damageToB > 0 && moveScarKindHit(sideA.move, sideB?.scarKinds)) {

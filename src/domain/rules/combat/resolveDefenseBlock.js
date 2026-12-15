@@ -72,6 +72,8 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
         result.notes.push(`${winnerMove.name}顺势卸开来劲，反手还了一记`);
       }
     }
+    const winnerTag = winnerIsA ? "A" : "B";
+    if (baseCounter > 0) result[`blockCounter${winnerTag}`] = baseCounter;
     if (winnerIsA) {
       result.damageToB += counterDmg;
       result.damageToA = preemptiveKill ? 0 : finalReduced;

@@ -30,6 +30,18 @@ export function applyDodgeResult(result, defender, defenderTag, attacker, attack
     result[`damageTo${attackerTag}`] = Math.max(0, (result[`damageTo${attackerTag}`] || 0) - ownSoft);
     result[`softCounter${defenderTag}`] = 0;
   }
+  // 闪身方架招的反打（招式自带反击比率 / 二倍反弹）随未架住一并撤销，回气也不该到账
+  const ownBlockCounter = result[`blockCounter${defenderTag}`] || 0;
+  if (ownBlockCounter) {
+    result[`damageTo${attackerTag}`] = Math.max(0, (result[`damageTo${attackerTag}`] || 0) - ownBlockCounter);
+    result[`blockCounter${defenderTag}`] = 0;
+    result.counterTriggered = false;
+  }
+  if (result[`counterSuccess${defenderTag}`]) {
+    result[`counterSuccess${defenderTag}`] = false;
+    result.counterTriggered = false;
+    result[`energyDelta${defenderTag}`] -= defender.move.onCounterSuccessEnergyGain ?? 0;
+  }
   result[`dodgeSuccess${defenderTag}`] = true;
   result[`damageTo${defenderTag}`] = 0;
   result[`statusAppliedTo${defenderTag}`] = null;
