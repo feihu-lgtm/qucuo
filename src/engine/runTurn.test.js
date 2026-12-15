@@ -11,6 +11,15 @@ import { createExtractionState, runTurn } from "./runTurn.js";
 import { playTurn, ROLLBACK_KEYS } from "./playTurn.js";
 import { refAccessors } from "../tests/mockRef.js";
 import { commitRound } from "./act/commitRound.js";
+import { npcArtVariantContext, privateVariantKeyOf } from "../domain/rules/npc/npcArtVariant.js";
+import { NPC_ART_PRIVATE_VARIANTS } from "../domain/data/art/artManifest.js";
+
+// 私密立绘按场景 seed 随机：用同一套上下文算出这一场的期望键，再断言显示 URL 与池内成员。
+function expectPrivateDisplay(name, state, url) {
+  const key = privateVariantKeyOf(name, npcArtVariantContext(name, state).privateSeed);
+  expect(NPC_ART_PRIVATE_VARIANTS[name]).toContain(key);
+  expect(decodeURIComponent(url)).toBe(`/art/npc/${name}·${key}.webp`);
+}
 
 function createPlayTurnContext(ai, commitRound) {
   const room = { name: "石阶", exits: [], npcs: [], items: [] };
@@ -824,7 +833,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
     });
     const ledger = after.varTree?.角色?.["苏唐"]?.心账 || [];
     expect(ledger.at(-1)).toMatchObject({ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" });
-    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, after))).toBe("/art/npc/苏唐·私密_头一口.webp");
+    expectPrivateDisplay("苏唐", after, npcDisplayArtUrl("苏唐", { name: "苏唐" }, after));
 
     // 离开事发据点或时间继续推进 → 立刻退出私密立绘
     expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, { ...after, room: { name: "打箭炉" } }))).toBe("/art/npc/苏唐.webp");
@@ -860,7 +869,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
 
     expect((await playTurn(ctx, "抱住苏唐亲吻她")).ok).toBe(true);
     const mid = gameStore.getState();
-    expect(decodeURIComponent(npcDisplayArtUrl("苏唐", { name: "苏唐" }, mid))).toBe("/art/npc/苏唐·私密_头一口.webp");
+    expectPrivateDisplay("苏唐", mid, npcDisplayArtUrl("苏唐", { name: "苏唐" }, mid));
     const ledgerLen = (mid.varTree?.角色?.苏唐?.心账 || []).length;
 
     ctx._trace = startTrace("play-turn-test-chat"); // 第二回合换一条新的回合轨迹（上一条已 DONE）
@@ -959,7 +968,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
 
     const after = gameStore.getState();
     expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
-    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
+    expectPrivateDisplay("白栖雪", after, npcDisplayArtUrl("雪豹", entry, after));
 
     // 离场或继续推进时间 → 退出私密立绘，回落非私密形态
     expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, { ...after, room: { name: "打箭炉" } }))).not.toContain("私密_");
@@ -1057,7 +1066,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
 
     const after = gameStore.getState();
     expect(after.varTree?.角色?.["雪豹"]?.心账?.at(-1)).toMatchObject({ summary: "闺房温存", turn: 300, place: "鱼定村" });
-    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
+    expectPrivateDisplay("白栖雪", after, npcDisplayArtUrl("雪豹", entry, after));
   });
 
   // #966 Review：双调用模式的私密现场标记只认「判官已执行 + 受控 NPC 一致」，不看凭卡有无
@@ -1119,7 +1128,7 @@ describe("单调用默认模式 · 亲密场景落账与私密立绘门控", () 
       npc: "雪豹", place: "鱼定村", turn: 300, stage: "warmup",
       posture: "她半坐在案边", attire: "外袍滑至肩头", freezeFrame: "指尖停在腰带结处",
     });
-    expect(decodeURIComponent(npcDisplayArtUrl("雪豹", entry, after))).toBe("/art/npc/白栖雪·私密_额饰许触.webp");
+    expectPrivateDisplay("白栖雪", after, npcDisplayArtUrl("雪豹", entry, after));
   });
 
   it("双调用：带凭卡的亲密动作前提未成、被判官跳过时，不写现场标记、不切私密立绘", async () => {

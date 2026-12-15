@@ -11,6 +11,7 @@ import {
   isPrivateMoment,
   npcArtVariantContext,
   npcArtVariantKey,
+  privateVariantKeyOf,
   solarTermOfDay,
 } from "./npcArtVariant.js";
 
@@ -186,9 +187,9 @@ describe("npcArtVariantKey · 元朵朵", () => {
     for (const hour of [0, 2, 23]) {
       expect(npcArtVariantKey(DUO, ctx({ hour, affection: 49 })), `hour=${hour}`).not.toBe("深夜温柔");
     }
-    expect(npcArtVariantKey(DUO, ctx({ hour: 0, affection: 49, privateNow: true }))).toBe("深夜温柔");
+    expect(NPC_ART_PRIVATE_VARIANTS[DUO]).toContain(npcArtVariantKey(DUO, ctx({ hour: 0, affection: 49, privateNow: true })));
     // 场景驱动：私密标记只来自真实闺房心账（好感不足时只可能是凭卡强开），衣随场景走。
-    expect(npcArtVariantKey(DUO, ctx({ hour: 14, affection: 5, privateNow: true }))).toBe("深夜温柔");
+    expect(NPC_ART_PRIVATE_VARIANTS[DUO]).toContain(npcArtVariantKey(DUO, ctx({ hour: 14, affection: 5, privateNow: true })));
   });
 
   it("清晨 + 过亲密门槛 → 男友衣", () => {
@@ -198,7 +199,7 @@ describe("npcArtVariantKey · 元朵朵", () => {
 
   it("朵朵挂上出战位 → 游侠（但不压私密亲昵装）", () => {
     expect(npcArtVariantKey(DUO, ctx({ isActiveCompanion: true }))).toBe("游侠");
-    expect(npcArtVariantKey(DUO, ctx({ isActiveCompanion: true, privateNow: true }))).toBe("深夜温柔");
+    expect(NPC_ART_PRIVATE_VARIANTS[DUO]).toContain(npcArtVariantKey(DUO, ctx({ isActiveCompanion: true, privateNow: true })));
   });
 
   it("好感/银两常驻达标不压逐日层：高情感与戏装 8 格仅走显式指定", () => {
@@ -211,12 +212,19 @@ describe("npcArtVariantKey · 元朵朵", () => {
     }
   });
 
-  it("更清凉档(v3)蒙眼池同样只进私密：档位偏好不豁免私密门", () => {
-    // 非私密：蒙眼池整格跳过，落回逐日层（立春窗口内只会是 立春服/常服）。
+  it("私密场景随机抽私密立绘：不分档位（常服/lite/v3 同 seed 同图）、同 seed 稳定、换 seed 会变", () => {
+    // 非私密：私密池整格跳过，落回逐日层（立春窗口内只会是 立春服/常服）。
     expect(["立春", null]).toContain(npcArtVariantKey(DUO, ctx({ artTier: "v3" })));
-    expect(npcArtVariantKey(DUO, ctx({ artTier: "v3", privateNow: true, dayOfYear: 4 }))).toBe("v3蒙眼4");
-    expect(npcArtVariantKey(DUO, ctx({ artTier: "v3", privateNow: true, dayOfYear: 13 }))).toBe("v3蒙眼4"); // 13 % 9 → 4
-    expect(npcArtVariantKey(DUO, ctx({ artTier: "v3", privateNow: true, dayOfYear: 9 }))).toBe("v3蒙眼9");
+    const seed = "scene-1";
+    const k = npcArtVariantKey(DUO, ctx({ privateNow: true, privateSeed: seed }));
+    expect(NPC_ART_PRIVATE_VARIANTS[DUO]).toContain(k);
+    expect(npcArtVariantKey(DUO, ctx({ privateNow: true, privateSeed: seed }))).toBe(k);
+    expect(npcArtVariantKey(DUO, ctx({ artTier: "v3", privateNow: true, privateSeed: seed }))).toBe(k);
+    expect(npcArtVariantKey(DUO, ctx({ artTier: "lite", privateNow: true, privateSeed: seed }))).toBe(k);
+    const seen = new Set();
+    for (let i = 0; i < 40; i += 1) seen.add(npcArtVariantKey(DUO, ctx({ privateNow: true, privateSeed: `scene-${i}` })));
+    expect(seen.size).toBeGreaterThan(1);
+    for (const key of seen) expect(NPC_ART_PRIVATE_VARIANTS[DUO]).toContain(key);
   });
 });
 
@@ -396,14 +404,15 @@ describe("初审补强：全量登记/文件/保护/化形两态", () => {
 
   it("无时间推进直接退出私密场景时立刻切回非私密服装（搭话退出与离场退出）", () => {
     const stamped = { day: 13, key: "立春", prevKey: null, mood: "如常" };
-    // 1) 搭话轮（无时间推进 time=300）：进入闺房 → 深夜温柔 / v3蒙眼
+    // 1) 搭话轮（无时间推进 time=300）：进入闺房 → 私密池随机（v3 与常服同 seed 同图）
     const inPrivateTalk = state({
       time: 300,
       room: { name: "鱼定村" },
       varTree: { 角色: { 元朵朵: { 好感度: 90, 已亲密: true, 开盘衣: stamped, 心账: [{ tag: "恩", summary: "闺房温存", turn: 300 }] } } },
     });
-    expect(npcArtVariantKey(DUO, npcArtVariantContext(DUO, inPrivateTalk))).toBe("深夜温柔");
-    expect(npcArtVariantKey(DUO, { ...npcArtVariantContext(DUO, inPrivateTalk), artTier: "v3" })).toMatch(/^v3蒙眼/);
+    const inPrivateKey = npcArtVariantKey(DUO, npcArtVariantContext(DUO, inPrivateTalk));
+    expect(NPC_ART_PRIVATE_VARIANTS[DUO]).toContain(inPrivateKey);
+    expect(npcArtVariantKey(DUO, { ...npcArtVariantContext(DUO, inPrivateTalk), artTier: "v3" })).toBe(inPrivateKey);
 
     // 无时间推进（time 仍为 300），同小时正常搭话 → 立刻切回非私密日装（立春）
     const exitedByTalk = state({
@@ -468,13 +477,19 @@ describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 /
     expect(npcArtVariantKey("苏唐", ctx({ atStove: true, term: "立春" }))).toBeNull();
     expect(npcArtVariantKey("苏唐", ctx({ artTier: "lite", term: "立春" }))).toBeNull();
     expect(npcArtVariantKey("苏唐", ctx({ artTier: "v3", term: "立春" }))).toBeNull();
-    // 真实私密下：常服首项为 私密_头一口；v3 轮换 18 张 那个时候
-    expect(npcArtVariantKey("苏唐", ctx({ privateNow: true }))).toBe("私密_头一口");
-    const v3Set = new Set();
-    for (let d = 1; d <= 18; d += 1) {
-      v3Set.add(npcArtVariantKey("苏唐", ctx({ artTier: "v3", privateNow: true, dayOfYear: d })));
+    // 真实私密下：从 36 张私密立绘里随机抽；同 seed 稳定、v3 与常服同 seed 一致
+    const tangSeed = "tang-scene";
+    const tangKey = npcArtVariantKey("苏唐", ctx({ privateNow: true, privateSeed: tangSeed }));
+    expect(NPC_ART_PRIVATE_VARIANTS["苏唐"]).toContain(tangKey);
+    expect(npcArtVariantKey("苏唐", ctx({ privateNow: true, privateSeed: tangSeed }))).toBe(tangKey);
+    expect(npcArtVariantKey("苏唐", ctx({ artTier: "v3", privateNow: true, privateSeed: tangSeed }))).toBe(tangKey);
+    const privSeen = new Set();
+    for (let d = 1; d <= 36; d += 1) {
+      const k = npcArtVariantKey("苏唐", ctx({ privateNow: true, dayOfYear: d }));
+      expect(NPC_ART_PRIVATE_VARIANTS["苏唐"]).toContain(k);
+      privSeen.add(k);
     }
-    expect(v3Set.size).toBe(18);
+    expect(privSeen.size).toBeGreaterThan(1);
   });
 
   it("苏唐/呼延雪/白栖雪各自 7 张私密立绘在非私密场景（含高好感/深夜/v3/显式override）一律拦截", () => {
@@ -487,9 +502,10 @@ describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 /
         expect(npcArtVariantKey(npc, ctx({ override: k, privateNow: true })), `${npc}·${k} privateNow`)
           .toBe(k);
       }
-      // 无显式指定时：非私密不出私密图；真实私密场景（privateNow）换用私密_深夜温柔
+      // 无显式指定时：非私密不出私密图；真实私密场景（privateNow）从该角色私密池随机抽，不分档位
       expect(String(npcArtVariantKey(npc, ctx({ hour: 0, affection: 100, artTier: "v3" })) || "")).not.toMatch(/^私密_/);
-      expect(npcArtVariantKey(npc, ctx({ privateNow: true }))).toBe(privKeys[0]);
+      expect(privKeys).toContain(npcArtVariantKey(npc, ctx({ privateNow: true })));
+      expect(privKeys).toContain(npcArtVariantKey(npc, ctx({ artTier: "v3", privateNow: true })));
     }
   });
 
@@ -501,7 +517,9 @@ describe("核心女随从 R0x 变体：苏唐 / 呼延雪 / 白栖雪 / 余味 /
         room: { name: "鱼定村" },
         varTree: { 角色: { [npc]: { 好感度: 80, 心账: [{ tag: "恩", summary: "闺房温存", turn: 300, place: "鱼定村" }] } } },
       });
-      expect(decodeURIComponent(npcDisplayArtUrl(npc, { name: npc }, inPrivate))).toBe(`/art/npc/${npc}·${NPC_ART_PRIVATE_VARIANTS[npc][0]}.webp`);
+      const expectedKey = privateVariantKeyOf(npc, npcArtVariantContext(npc, inPrivate).privateSeed);
+      expect(NPC_ART_PRIVATE_VARIANTS[npc]).toContain(expectedKey);
+      expect(decodeURIComponent(npcDisplayArtUrl(npc, { name: npc }, inPrivate))).toBe(`/art/npc/${npc}·${expectedKey}.webp`);
       const exited = state({
         time: 300,
         room: { name: "鱼定村" },

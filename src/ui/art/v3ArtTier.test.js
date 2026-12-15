@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { sessionUiStore, toggleArtTier, ART_TIER_ORDER } from "../../store/sessionUiStore.js";
 import { npcArtUrl } from "./art.js";
 import { npcArtVariantKey } from "../../domain/rules/npc/npcArtVariant.js";
-import { NPC_ART_V3, NPC_ART_V3_SET, NPC_ART_LITE, YUANDUODUO_V3_BLINDFOLD } from "../../domain/data/art/artManifest.js";
+import { NPC_ART_V3, NPC_ART_V3_SET, NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, YUANDUODUO_V3_BLINDFOLD } from "../../domain/data/art/artManifest.js";
 import { HERO54_PORTRAIT_PRESETS as HERO54 } from "../../domain/rules/character/bodyPresets.js";
 
 // 27 女侠原名单取自 54 侠预设（带 v3File 者）逐名锁；第二波另立显式名单
@@ -93,16 +93,22 @@ describe("V3 解析与回退链", () => {
   });
 });
 
-describe("元朵朵 V3 蒙眼池轮换（私密门内）", () => {
+describe("元朵朵私密池随机（私密门内，不分档位）", () => {
   // 2026-12-07 bug 修：色图池只在实际私密场景展示，档位偏好不豁免私密门。
-  // 轮换口径不变（按游戏日），但键只在 privateNow 时产出。
-  it("artTier=v3 且实际私密时按游戏日轮换 v3蒙眼1..9", () => {
+  // 2026-12-15 改：私密内从该角色全部私密键随机抽，不再按日轮换、不分常服/lite/v3。
+  it("实际私密时不分档位随机抽私密立绘：同 seed 同图，多场景覆盖多张", () => {
+    const pool = NPC_ART_PRIVATE_VARIANTS["元朵朵"];
     const keys = new Set();
-    for (let day = 1; day <= 9; day += 1) {
-      keys.add(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: day, hour: 12, term: "立春", privateNow: true }));
+    for (let s = 1; s <= 40; s += 1) {
+      const base = { dayOfYear: 1, hour: 12, term: "立春", privateNow: true, privateSeed: `scene-${s}` };
+      const k = npcArtVariantKey("元朵朵", { ...base, artTier: "v3" });
+      expect(npcArtVariantKey("元朵朵", { ...base, artTier: "normal" })).toBe(k);
+      expect(npcArtVariantKey("元朵朵", { ...base, artTier: "lite" })).toBe(k);
+      expect(npcArtVariantKey("元朵朵", { ...base })).toBe(k);
+      expect(pool).toContain(k);
+      keys.add(k);
     }
-    expect(keys.size).toBe(9);
-    for (let i = 1; i <= 9; i += 1) expect(keys.has(`v3蒙眼${i}`)).toBe(true);
+    expect(keys.size).toBeGreaterThan(1);
   });
 
   it("artTier=v3 非私密时整格跳过蒙眼池，落回逐日层", () => {
@@ -112,11 +118,17 @@ describe("元朵朵 V3 蒙眼池轮换（私密门内）", () => {
     }
   });
 
-  it("私密内第 10 日回环到 v3蒙眼1", () => {
-    expect(npcArtVariantKey("元朵朵", { artTier: "v3", dayOfYear: 10, hour: 12, privateNow: true })).toBe("v3蒙眼1");
+  it("同一私密场景 seed 稳定，换 seed 会变", () => {
+    const a = npcArtVariantKey("元朵朵", { artTier: "v3", hour: 12, privateNow: true, privateSeed: "scene-A" });
+    expect(npcArtVariantKey("元朵朵", { artTier: "v3", hour: 12, privateNow: true, privateSeed: "scene-A" })).toBe(a);
+    const seen = new Set([a]);
+    for (let i = 0; i < 30; i += 1) {
+      seen.add(npcArtVariantKey("元朵朵", { hour: 12, privateNow: true, privateSeed: `scene-${i}` }));
+    }
+    expect(seen.size).toBeGreaterThan(1);
   });
 
-  it("显式 override 仍压过 v3 池；normal 档不进 v3 池", () => {
+  it("显式 override 仍压过私密抽取；非私密 normal 档不进私密池", () => {
     expect(npcArtVariantKey("元朵朵", { artTier: "v3", override: "军装", dayOfYear: 1 })).toBe("军装");
     expect(["立春", null]).toContain(npcArtVariantKey("元朵朵", { artTier: "normal", dayOfYear: 1, term: "立春" }));
   });
@@ -260,34 +272,52 @@ describe("玩家侧 v3 接档（Review 0002/0003）", () => {
   });
 });
 
-describe("npcArtUrl 漏斗内化元朵朵 v3 池（私密门内）", () => {
-  // 2026-12-07 bug 修：漏斗里的蒙眼池同样过私密门——私密标记来自 gameStore
+describe("npcArtUrl 漏斗内化私密随机（私密门内，不分档位）", () => {
+  // 2026-12-07 bug 修：漏斗里的私密池同样过私密门——私密标记来自 gameStore
   // 本回合真实闺房心账（isPrivateMoment 同口径）。
   const privateState = (time) => gameStore.setState({
     time,
     varTree: { 角色: { 元朵朵: { 心账: [{ tag: "恩", summary: "闺房温存", turn: time }] } } },
   });
+  const privatePool = NPC_ART_PRIVATE_VARIANTS["元朵朵"];
 
-  it("v3 档无显式 variant 时按游戏日轮换返回 v3蒙眼N（仅私密内）", () => {
+  it("私密内不分档位返回私密池随机立绘（同 state 稳定，退出私密回落）", () => {
     sessionUiStore.setState({ artTier: "v3" });
-    privateState(0); // day1 → doy1 → v3蒙眼1
-    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
-    privateState(24 * 8); // day9 → v3蒙眼9
-    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼9.webp");
-    privateState(24 * 9); // day10 回环 → v3蒙眼1
-    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
+    privateState(0);
+    const v3Url = decodeURIComponent(npcArtUrl("元朵朵"));
+    expect(privatePool.some((k) => v3Url.includes(`元朵朵·${k}.webp`))).toBe(true);
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toBe(v3Url); // 同一场景稳定
+    sessionUiStore.setState({ artTier: "normal" });
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toBe(v3Url); // 非 v3 同场景同图
+    sessionUiStore.setState({ artTier: "v3" });
     // 退出私密：推进一格是「刚结束那一幕」的余温（行动轮提交后时间+1，Devin Review
-    // 补修口径），再推进一格才是真正的退出——公共路径随即回落常服，不出蒙眼图。
-    gameStore.setState({ time: 24 * 9 + 1 });
-    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toContain("元朵朵·v3蒙眼1.webp");
-    gameStore.setState({ time: 24 * 9 + 2 });
-    expect(npcArtUrl("元朵朵")).not.toContain("v3蒙眼");
+    // 补修口径），再推进一格才是真正的退出——公共路径随即回落常服，不出私密图。
+    gameStore.setState({ time: 1 });
+    expect(decodeURIComponent(npcArtUrl("元朵朵"))).toBe(v3Url);
+    gameStore.setState({ time: 2 });
+    const exitedUrl = decodeURIComponent(npcArtUrl("元朵朵"));
+    expect(exitedUrl).not.toContain("v3蒙眼");
+    expect(privatePool.some((k) => exitedUrl.includes(`元朵朵·${k}.webp`))).toBe(false);
     gameStore.setState({ time: 0, varTree: {} });
     sessionUiStore.setState({ artTier: "normal" });
   });
 
-  it("normal/lite 档不进 v3 池", () => {
-    gameStore.setState({ time: 0 });
+  it("不同私密场景（新心账）可换到不同私密立绘", () => {
+    sessionUiStore.setState({ artTier: "normal" });
+    const seen = new Set();
+    for (let t = 0; t < 40; t += 1) {
+      privateState(24 * t);
+      const url = decodeURIComponent(npcArtUrl("元朵朵"));
+      const m = url.match(/元朵朵·(.+)\.webp/);
+      expect(m && privatePool.includes(m[1]), url).toBe(true);
+      seen.add(m[1]);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    gameStore.setState({ time: 0, varTree: {} });
+  });
+
+  it("非私密时 normal/lite 档不进私密池", () => {
+    gameStore.setState({ time: 0, varTree: {} });
     sessionUiStore.setState({ artTier: "lite" });
     expect(npcArtUrl("元朵朵")).not.toContain("v3蒙眼");
     sessionUiStore.setState({ artTier: "normal" });

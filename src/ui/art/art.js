@@ -23,7 +23,7 @@ import {
   OUTLAW_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
-import { isPrivateMoment, npcArtVariantContext, npcArtVariantKey, resolveFormArtName, v3PrivatePoolKey } from "../../domain/rules/npc/npcArtVariant.js";
+import { npcArtVariantContext, npcArtVariantKey, privateVariantKeyOf, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
 
 const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
 const BASE = `${ROOT}art/`;
@@ -73,25 +73,25 @@ export { playerArtUrl } from "../../app/art/playerArtUrl.js";
 
 const sessionStoreTier = () => sessionUiStore.getState().artTier;
 
-export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null) {
+export function npcArtUrl(npcOrName, uploadedPortraits = null, variantKey = null, stateOverride = null) {
   const name = typeof npcOrName === "string" ? npcOrName : npcOrName?.name;
   if (!name) return null;
   if (uploadedPortraits && uploadedPortraits[name]) return uploadedPortraits[name];
   const variantFile = variantKey && NPC_ART_VARIANTS[name]?.[variantKey];
   if (variantFile) return `${BASE}npc/${encodeURIComponent(variantFile)}.webp`;
   const artTier = sessionStoreTier();
-  // v0.24.20 三档回退链：v3 档有 V3 图用 V3，无 V3（男侠/未登记）落清凉，再无落常服。
-  // 登记了 V3 私密池的 NPC（元朵朵 9 格、苏唐 18 格）在漏斗内按游戏日轮换池内姿态——无显式 variant 时
-  // 图鉴/按名直取处同样拿到 v3 池，不用各消费点各写；显式 variantKey（含 override 链）仍最优先。
-  // 色图池只在实际私密场景展示（2026-12-07 bug 修）：立绘档位偏好不豁免私密门，
-  // 非私密一律跳过本格，沿漏斗回落常服/v3主立绘。
-  if (artTier === "v3" && isPrivateMoment(name, gameStore.getState())) {
-    const time = Number(gameStore.getState()?.time) || 0;
-    const dayOfYear = ((Math.floor(time / 24) + 1 - 1) % 360) + 1;
-    const poolKey = v3PrivatePoolKey(name, dayOfYear);
+  // 私密场景随机私密立绘（不区分档位）：按场景 seed 从该角色全部私密变体里抽一张；
+  // 同一场私密稳定，新场景/新回合换图。显式 variantKey（含 override 链）仍最优先。
+  // 有显式 state 传入时以它为准（npcDisplayArtUrl 传入的渲染态），不要读全局 store 的旧状态。
+  const privCtx = npcArtVariantContext(name, stateOverride || gameStore.getState());
+  if (privCtx.privateNow) {
+    const poolKey = privateVariantKeyOf(name, privCtx.privateSeed ?? privCtx.dayOfYear ?? 1);
     const poolFile = poolKey && NPC_ART_VARIANTS[name]?.[poolKey];
     if (poolFile) return `${BASE}npc/${encodeURIComponent(poolFile)}.webp`;
   }
+  // v0.24.20 三档回退链：v3 档有 V3 图用 V3，无 V3（男侠/未登记）落清凉，再无落常服。
+  // 色图池只在实际私密场景展示：立绘档位偏好不豁免私密门，
+  // 非私密一律跳过私密格，沿漏斗回落常服 / v3 主立绘。
   if (artTier === "v3" && NPC_ART_V3_SET.has(name)) {
     return `${BASE}npc/${encodeURIComponent(name + "·v3")}.webp`;
   }
@@ -122,7 +122,7 @@ export function npcDisplayArtUrl(name, roomNpc, state, opts = {}) {
   const variant = display ? npcArtVariantKey(display, variantCtx) : null;
   // 过路恶徒带 lookId 无 passerArt——对象须整只透传，否则 lookId 丢失立绘落印章（Review 0001 实证）
   const carryObj = roomNpc && (roomNpc.passerArt || roomNpc.lookId);
-  return npcArtUrl(carryObj ? roomNpc : display, null, variant);
+  return npcArtUrl(carryObj ? roomNpc : display, null, variant, state);
 }
 
 export function narratorArtUrl(affection = 0) {
