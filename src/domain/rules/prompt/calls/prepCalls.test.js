@@ -124,3 +124,48 @@ describe("WO-24B buildWorldPrepInput 输入裁剪", () => {
     expect(bare.recentFactsText).toBe("");
   });
 });
+
+// 存档 2026-12-15 实录：中转吞掉 schema 时模型自起字段名，19 次备料全报「缺必填键」。
+import { normalizeWorldPrepOutput } from "./prepCalls.js";
+import { validateJsonSchema } from "../../../../utils/schemaValidate.js";
+
+describe("world.prep 别名归一", () => {
+  const schema = () => getPromptDef("call", "world.prep").schema.schema;
+
+  it("thought/action、rumor、itemName/clue/description 归回 schema 口径并通过校验", () => {
+    const raw = {
+      npcPlans: [{ npcName: "苏酥", thought: "得把氆氇折成锦缎", action: "留在铺里验布" }],
+      tavernRumors: [{ source: "浣衣妇人", rumor: "歪道士当街打人", relatedForceOrRival: "歪道士·赖瘸腿" }],
+      prepItems: [
+        { container: "井台", clue: "井栏缝里塞着灰布条", itemName: "油纸裹的粗盐块", quality: "白", description: "半掌粗盐" },
+        { container: "库房角落", preClue: "麻袋缝里露出布带", itemName: "磨损的行路缠手", grade: "绿" },
+      ],
+    };
+    const out = normalizeWorldPrepOutput(raw);
+    expect(validateJsonSchema(out, schema()).ok).toBe(true);
+    expect(out.npcPlans[0]).toEqual({ npcName: "苏酥", plan: "得把氆氇折成锦缎", nextAction: "留在铺里验布" });
+    expect(out.tavernRumors[0]).toEqual({ text: "歪道士当街打人", faction: "歪道士·赖瘸腿", nemesisId: "" });
+    expect(out.prepItems[0]).toMatchObject({ containerId: "井台", name: "油纸裹的粗盐块", category: "misc", quality: "白", clue: "井栏缝里塞着灰布条" });
+    expect(out.prepItems[1]).toMatchObject({ containerId: "库房角落", quality: "绿", clue: "麻袋缝里露出布带" });
+  });
+
+  it("mindCalculation/nextAction 与 rumorContent 也认", () => {
+    const out = normalizeWorldPrepOutput({
+      npcPlans: [{ npcName: "刀疤镖师", mindCalculation: "输光了碎银", nextAction: "去货架底下翻找" }],
+      tavernRumors: [{ rumorContent: "赖壳宝一伙蹲守暗巷" }],
+      prepItems: [],
+    });
+    expect(validateJsonSchema(out, schema()).ok).toBe(true);
+    expect(out.npcPlans[0].plan).toBe("输光了碎银");
+    expect(out.tavernRumors[0].text).toBe("赖壳宝一伙蹲守暗巷");
+  });
+
+  it("不编内容：缺的仍是空串，非法品阶照样过不了校验", () => {
+    const out = normalizeWorldPrepOutput({ npcPlans: [], tavernRumors: [], prepItems: [{ itemName: "神兵", grade: "橙" }] });
+    expect(validateJsonSchema(out, schema()).ok).toBe(false);
+  });
+
+  it("call 声明了 normalize", () => {
+    expect(getPromptDef("call", "world.prep").normalize).toBe(normalizeWorldPrepOutput);
+  });
+});
