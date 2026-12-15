@@ -11,6 +11,7 @@ import { CLASSIC_STARTER_SKILLS } from "../../data/kungfu/classicKungfu.js";
 import { deriveMoveFromSkill } from "../npc/npcSkillMoves.js";
 import { npcCombatDimsIfOn } from "./martialCombat.js";
 import { hpFromNeigong, atkFromWaigong } from "../npc/npcStats.js";
+import { runTeamTurn } from "./teamBattleEngine.js";
 
 const side = (move, extra = {}) => ({
   move,
@@ -129,6 +130,117 @@ describe("闪身撤销架招反打与应对回气", () => {
     expect(r.counterSuccessB).toBe(true);
     expect(r.damageToA).toBeGreaterThan(0);
     expect(r.energyDeltaB).toBe(2);
+  });
+});
+
+describe("闪身撤销全部架招回气（含仅回气/反弹加回气/反击加回气）", () => {
+  const strike = { name: "直拳", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2 };
+
+  it("听桥·佛光闪身：反弹与应对回气 6 点一并撤销", () => {
+    setSeed(1);
+    const r = resolveTurn(
+      side(strike),
+      side({ name: "听桥·佛光", type: MOVE_TYPE.DEFENSE, baseDamageMultiplier: 0.5, energyCost: 2, dodgeChance: 1, doubleReflectDamage: true, onCounterSuccessEnergyGain: 6 }),
+    );
+    expect(r.dodgeSuccessB).toBe(true);
+    expect(r.energyDeltaB).toBe(-2);
+    expect(r.damageToA).toBe(0);
+  });
+
+  it("磐石桩闪身：无反击比率也撤销格挡回气", () => {
+    setSeed(1);
+    const r = resolveTurn(
+      side(strike),
+      side({ name: "磐石桩", type: MOVE_TYPE.DEFENSE, baseDamageMultiplier: 0.4, energyCost: 2, dodgeChance: 1, onCounterSuccessEnergyGain: 2 }),
+    );
+    expect(r.dodgeSuccessB).toBe(true);
+    expect(r.energyDeltaB).toBe(-2);
+  });
+
+  it("反击加回气闪身：回气撤销且反击落空", () => {
+    setSeed(1);
+    const r = resolveTurn(
+      side(strike),
+      side({ name: "截手九式", type: MOVE_TYPE.DEFENSE, baseDamageMultiplier: 0.5, energyCost: 2, dodgeChance: 1, onCounterSuccessDamageRatio: 0.35, onCounterSuccessEnergyGain: 4 }),
+    );
+    expect(r.dodgeSuccessB).toBe(true);
+    expect(r.energyDeltaB).toBe(-2);
+    expect(r.damageToA).toBe(0);
+  });
+
+  it("未闪开正常架住：回气照常到账", () => {
+    setSeed(1);
+    const r = resolveTurn(
+      side(strike),
+      side({ name: "听桥·佛光", type: MOVE_TYPE.DEFENSE, baseDamageMultiplier: 0.5, energyCost: 2, doubleReflectDamage: true, onCounterSuccessEnergyGain: 6 }),
+    );
+    expect(r.dodgeSuccessB || false).toBe(false);
+    expect(r.energyDeltaB).toBe(4);
+  });
+});
+
+describe("防御招附毒须实际架住且未被闪开", () => {
+  const guard = { name: "听香避瘴势", type: MOVE_TYPE.DEFENSE, baseDamageMultiplier: 0.5, energyCost: 2, onCounterSuccessDamageRatio: 0.35, applyStatus: "淬毒", statusChance: 1 };
+
+  it("完全无视防御的来招破防后不触发施毒", () => {
+    setSeed(1);
+    const r = resolveTurn(side(guard), side({ name: "纵目剑法", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2, ignoreDefense: true }));
+    expect(r.dodgeSuccessB || false).toBe(false);
+    expect(r.damageToA).toBeGreaterThan(0);
+    expect(r.statusAppliedToB ?? null).toBeNull();
+    expect(r.statusSuccessA || false).toBe(false);
+  });
+
+  it("攻方闪开架招反击时不触发施毒", () => {
+    setSeed(1);
+    const r = resolveTurn(
+      side(guard),
+      side({ name: "闪避直拳", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2, dodgeChance: 1 }),
+    );
+    expect(r.dodgeSuccessB).toBe(true);
+    expect(r.statusAppliedToB ?? null).toBeNull();
+    expect(r.statusSuccessA || false).toBe(false);
+  });
+
+  it("正常架住时触发施毒并记账", () => {
+    setSeed(1);
+    const r = resolveTurn(side(guard), side({ name: "直拳", type: MOVE_TYPE.ATTACK, baseDamageMultiplier: 1, energyCost: 2 }));
+    expect(r.statusAppliedToB).toBe("淬毒");
+    expect(r.statusSuccessA).toBe(true);
+  });
+});
+
+describe("组队战空转招不继承装备特效", () => {
+  const statusMove = (id, name) => ({ id, name, type: MOVE_TYPE.STATUS, energyCost: 0, energyRestore: 5 });
+
+  it("未互相选中的状态招交锋不从占位方发出封气与耗气惩罚", () => {
+    setSeed(1);
+    const ally = {
+      id: "p", name: "玩家", side: "ally", alive: true,
+      hp: [500, 500], energy: [10, 10], statusSlots: { control: null, drain: null, mark: null },
+      special: { 身法: 1 }, baseAtk: 20, equipAtk: 0, equipDef: 0,
+      equipEffects: { freezeEnergyRecovery: true, enemyCostPenalty: { value: 2, turns: 2 } },
+    };
+    const enemy = (id, speed) => ({
+      id, name: id, side: "enemy", alive: true,
+      hp: [500, 500], energy: [5, 10], statusSlots: { control: null, drain: null, mark: null },
+      special: { 身法: speed }, baseAtk: 20, equipAtk: 0, equipDef: 0,
+    });
+    const e1 = enemy("e1", 5);
+    const e2 = enemy("e2", 9);
+    const intents = {
+      p: { move: statusMove("p_rec", "调息"), targetId: "e1" },
+      e1: { move: statusMove("e1_rec", "调息"), targetId: "p" },
+      e2: { move: statusMove("e2_rec", "调息"), targetId: "p" },
+    };
+    const { updatedEnemy, turnLog } = runTeamTurn([ally], [e1, e2], intents);
+    const e2After = updatedEnemy.find((u) => u.id === "e2");
+    expect(e2After.frozen).toBe(false);
+    expect(e2After.costPenalty).toBeNull();
+    const e2Clash = turnLog.find((l) => l.actor.id === "e2");
+    expect(e2Clash.target.move).toBeNull();
+    expect(e2Clash.result.freezeEnergyToA || false).toBe(false);
+    expect(e2Clash.result.costPenaltyToA || null).toBeNull();
   });
 });
 

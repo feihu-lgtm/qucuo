@@ -450,10 +450,11 @@ export function resolveTurn(sideA, sideB) {
     const st = rollStatusApply(sideB.move, sideB, sideA);
     if (st) { result.statusAppliedToA = st; result.statusSuccessB = true; }
   }
-  // 防御招附带的施毒等附加状态：架住来招且未被闪开时对攻方生效（此前防御槽的 applyStatus 从未掷过）
+  // 防御招附带的施毒等附加状态：须实际架住来招且双方都未闪开时才生效
+  // （此前防御槽的 applyStatus 从未掷过；类型占优不等于真的架住）。
   for (const [tag, side, otherTag, other] of [["A", sideA, "B", sideB], ["B", sideB, "A", sideA]]) {
     if (side.move.type !== MOVE_TYPE.DEFENSE || !side.move.applyStatus) continue;
-    if (result.matchup !== tag || result[`dodgeSuccess${tag}`] || !moveActive(tag)) continue;
+    if (!result[`blockGuard${tag}`] || result[`dodgeSuccess${tag}`] || result[`dodgeSuccess${otherTag}`] || !moveActive(tag)) continue;
     const st = rollStatusApply(side.move, side, other);
     if (st) { result[`statusAppliedTo${otherTag}`] = st; result[`statusSuccess${tag}`] = true; }
   }

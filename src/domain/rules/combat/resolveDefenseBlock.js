@@ -74,6 +74,8 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
     }
     const winnerTag = winnerIsA ? "A" : "B";
     if (baseCounter > 0) result[`blockCounter${winnerTag}`] = baseCounter;
+    // 本手确实架住来招（未被完全破防/无视防御），防御招附带的施毒等才具备触发条件
+    result[`blockGuard${winnerTag}`] = true;
     if (winnerIsA) {
       result.damageToB += counterDmg;
       result.damageToA = preemptiveKill ? 0 : finalReduced;
@@ -87,6 +89,7 @@ export function resolveDefenseBlock(result, sideA, sideB, winnerIsA, {
       ? `${winnerMove.name}稳稳架住来招，反手一击${preemptiveKill ? "抢先制敌，对方再无还手" : "凌厉奉还"}`
       : `${winnerMove.name}架住来招，${loserMove.name}力道去了大半`);
     if (winnerMove.onCounterSuccessEnergyGain) {
+      result[`blockEnergy${winnerTag}`] = (result[`blockEnergy${winnerTag}`] || 0) + winnerMove.onCounterSuccessEnergyGain;
       if (winnerIsA) result.energyDeltaA += winnerMove.onCounterSuccessEnergyGain;
       else result.energyDeltaB += winnerMove.onCounterSuccessEnergyGain;
     }

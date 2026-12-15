@@ -37,10 +37,14 @@ export function applyDodgeResult(result, defender, defenderTag, attacker, attack
     result[`blockCounter${defenderTag}`] = 0;
     result.counterTriggered = false;
   }
+  const ownBlockEnergy = result[`blockEnergy${defenderTag}`] || 0;
+  if (ownBlockEnergy) {
+    result[`energyDelta${defenderTag}`] -= ownBlockEnergy;
+    result[`blockEnergy${defenderTag}`] = 0;
+  }
   if (result[`counterSuccess${defenderTag}`]) {
     result[`counterSuccess${defenderTag}`] = false;
     result.counterTriggered = false;
-    result[`energyDelta${defenderTag}`] -= defender.move.onCounterSuccessEnergyGain ?? 0;
   }
   result[`dodgeSuccess${defenderTag}`] = true;
   result[`damageTo${defenderTag}`] = 0;
@@ -57,7 +61,11 @@ export function applyDodgeResult(result, defender, defenderTag, attacker, attack
   if (result[`counterSuccess${attackerTag}`]) {
     result[`counterSuccess${attackerTag}`] = false;
     result.counterTriggered = false;
-    result[`energyDelta${attackerTag}`] -= attacker.move.onCounterSuccessEnergyGain ?? 0;
+    const attackerBlockEnergy = result[`blockEnergy${attackerTag}`] || 0;
+    if (attackerBlockEnergy) {
+      result[`energyDelta${attackerTag}`] -= attackerBlockEnergy;
+      result[`blockEnergy${attackerTag}`] = 0;
+    }
   }
   result.notes.push("闪身避开");
 }
