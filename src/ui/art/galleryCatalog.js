@@ -4,7 +4,7 @@
 import {
   NPC_ART, NPC_ART_LITE, NPC_ART_PRIVATE_VARIANTS, NPC_ART_V3, NPC_ART_VARIANTS,
   PLACE_ART, ROOM_ART, MAP_ART, BUILDING_ART, BUILDING_ID_ART, HOME_ART,
-  ITEM_NAME_ART, ITEM_ART, FORM_ART, QUEST_ART,
+  ITEM_NAME_ART, ITEM_ART, ITEM_FALLBACK_ART, FORM_ART, QUEST_ART,
 } from "../../domain/data/art/artManifest.js";
 import GRID_DUNGEON_ART from "../../domain/data/art/gridDungeonArt.assets.json" with { type: "json" };
 import { PASSER_ROLES } from "../../domain/data/npc/randomPassers.js";
@@ -89,6 +89,7 @@ function build() {
 
   for (const [name, file] of Object.entries(ITEM_NAME_ART)) push({ url: artFileUrl("item", file), title: name, subtitle: "具名物品", source: "item", category: GALLERY_CATEGORY.ITEM });
   for (const key of ITEM_ART) push({ url: artFileUrl("item", key), title: key, subtitle: "通用物品", source: "item", category: GALLERY_CATEGORY.ITEM });
+  for (const file of Object.values(ITEM_FALLBACK_ART)) push({ url: artFileUrl("item", file), title: file, subtitle: "形制兜底", source: "item", category: GALLERY_CATEGORY.ITEM });
   for (const tiers of Object.values(FORM_ART)) {
     for (const files of Object.values(tiers)) {
       for (const file of files) push({ url: artFileUrl("item", file), title: file, subtitle: "形制物品", source: "item", category: GALLERY_CATEGORY.ITEM });
