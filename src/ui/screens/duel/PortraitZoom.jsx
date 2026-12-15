@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { npcDisplayArtUrl } from "../../art/art.js";
 import { gameStore } from "../../../store/gameStore.js";
 
@@ -26,5 +25,6 @@ export default function PortraitZoom({ target, onClose }) {
       </div>
     </div>
   );
-  return typeof document !== "undefined" ? createPortal(node, document.body) : node;
+  // 不走 portal：留在切磋浮层自己的主题子树里（暗夜子树作用域守卫），fixed 定位照样铺满全屏
+  return node;
 }
