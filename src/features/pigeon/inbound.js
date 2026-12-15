@@ -8,7 +8,7 @@ import { registerFact } from "../../domain/rules/prompt/knowledge.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { pigeonDelayShichen } from "./logic.js";
 import { liveCarryOf, mergeChangeSets, npcGiftChanges, npcGiftEntry } from "../../domain/rules/npc/itemDelivery.js";
-import { giftTierOf, planNpcGift, readFavorLedger } from "../../domain/rules/life/favorLedger.js";
+import { GIFT_TIERS, giftTierOf, planNpcGift, readFavorLedger } from "../../domain/rules/life/favorLedger.js";
 import { RESIDENT_NPCS } from "../../domain/data/npc/residentNpcs.js";
 import { ADVENTURER_BY_NAME } from "../../domain/data/adventurers/adventurers.js";
 import { ADVENTURER_IP_BY_NAME } from "../../domain/data/adventurers/adventurersIP.js";
@@ -45,6 +45,7 @@ import { smithyTrialGift } from "../../domain/rules/letters/smithyTrial.js";
 import { findNpcObject } from "../../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../../domain/rules/cards/importedRegistry.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
+import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 export { findNpcObject };
 
 const 世界信箱 = (previous) => previous?.世界 || {};
@@ -55,8 +56,13 @@ const 世界信箱 = (previous) => previous?.世界 || {};
 // 好感越高权重越大。
 // 此人眼下就在你所在的据点（本据点在场名单里）：有话当面说，不放飞鸽。
 // 12 日存档实测：荆棘与你同在鱼定村村口，却飞鸽来信约你「明日在村口」相见。
+// 「就在跟前」只算同一间屋里看得见的人：锦官城这种大城二十来处地方，你在书肆、她在成衣铺，
+// 托人捎封信合情合理（以前按整个据点算，熟人都住在同城时七天一封主动信都没有——存档实录）。
+// 没有内层地图的据点，人都在一处，仍按整个据点算。
 export function isHereWithYou(state, name) {
-  return (state?.room?.npcs || []).some((npc) => npc?.name === name);
+  const room = state?.room;
+  return (room?.npcs || []).some((npc) => npc?.name === name
+    && isNpcVisibleInInnerRoom(room.name, state?.innerRoomName ?? null, npc));
 }
 
 export function pickLetterSender(state, rng = Math.random) {
@@ -270,16 +276,17 @@ export function inboundFallbackLine(state, letter) {
   return `${name}来信${label && letter?.reason !== "chitchat" ? `（${label}）` : ""}${bits.length ? `：${bits.join("，")}` : ""}。信文没能誊出。`;
 }
 
-// 交情深的人来信时偶尔随信捎一件心意（COOK-6 四档关系赠礼）：好感 60 起三成机会，
-// 档位/单人 7 天/全图日限 2 件由人情账裁定，礼只取此人身份家当（不从物件志凭空挑）。
-// 礼挂在这封信上待领取，书信里点「领取」才入背包。
-export const INBOUND_GIFT_MIN_AFFECTION = 60;
-export const INBOUND_GIFT_CHANCE = 0.3;
+// 有交情的人来信时随信捎一件心意（COOK-6 四档关系赠礼）：相识档四成机会捎点吃食，交好及以上必捎
+//（12-16 玩家定案「好朋友就要给礼物」）。档位/单人 7 天/全图日限 2 件仍由人情账裁定，
+// 礼只取此人身份家当（不从物件志凭空挑）。礼挂在这封信上待领取，书信里点「领取」才入背包。
+export const INBOUND_GIFT_MIN_AFFECTION = GIFT_TIERS[0].min;
+export const INBOUND_GIFT_CHANCE = 0.4;
+const inboundGiftChance = (aff) => (aff >= GIFT_TIERS[1].min ? 1 : INBOUND_GIFT_CHANCE);
 const dayOfTime = (t) => Math.floor((t || 0) / 24);
 export function rollInboundGift(state, npcName, rng = Math.random) {
   const aff = state.varTree?.角色?.[npcName]?.好感度;
   if (typeof aff !== "number" || aff < INBOUND_GIFT_MIN_AFFECTION) return null;
-  if (rng() >= INBOUND_GIFT_CHANCE) return null;
+  if (rng() >= inboundGiftChance(aff)) return null;
   const time = state.time || 0;
   const plan = planNpcGift({
     ledger: readFavorLedger(state.varTree), npc: findNpcObject(state, npcName, importedRegistry), npcName,

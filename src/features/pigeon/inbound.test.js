@@ -303,6 +303,15 @@ describe("inboundFallbackLine · 写不成信只记事实", () => {
   });
 });
 
+describe("同屋的人不飞鸽来信，同城不同屋照常写", async () => {
+  const { isHereWithYou: here } = await import("./inbound.js");
+  it("锦官城：你在文渊书肆，熟人在云锦成衣铺——不算在跟前；同在成衣铺才算", () => {
+    const npcs = [{ name: "过路客甲", innerRoom: "云锦成衣铺" }];
+    expect(here({ room: { name: "锦官城", npcs }, innerRoomName: "文渊书肆" }, "过路客甲")).toBe(false);
+    expect(here({ room: { name: "锦官城", npcs }, innerRoomName: "云锦成衣铺" }, "过路客甲")).toBe(true);
+  });
+});
+
 describe("同在一个据点的人不飞鸽来信", async () => {
   const { isHereWithYou } = await import("./inbound.js");
   it("此人在你所在据点的在场名单里就算在跟前", () => {

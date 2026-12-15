@@ -57,6 +57,23 @@ export function hydrateCachedNpc(slim) {
   return { ...src, ...slim };
 }
 
+// 房间里的人物补全：房间缓存只存差异（slim），回到缓存过的据点、读档后再进门时，
+// 人物直接从缓存搬进房间，缺了品阶、简介等档案字段——在场名单名字掉成白字、简介消失（12-16 截图实录）。
+// 这里对缺档案字段的人按池子档案补回；本就完整的人原样返回，房间对象不变则不换引用。
+export function hydrateRoomNpcs(room) {
+  if (!room || !Array.isArray(room.npcs)) return room;
+  let changed = false;
+  const npcs = room.npcs.map((npc) => {
+    const src = npc && typeof npc === "object" ? poolSourceOf(npc) : null;
+    if (!src) return npc;
+    const missing = Object.keys(src).some((k) => npc[k] === undefined && src[k] !== undefined);
+    if (!missing) return npc;
+    changed = true;
+    return hydrateCachedNpc(npc);
+  });
+  return changed ? { ...room, npcs } : room;
+}
+
 // OC 常驻者 → 老家据点映射（晋升迁移判定用）
 const OC_RESIDENT_HOME = Object.fromEntries(
   [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP].filter((a) => a.homeResident && a.homeDistrict).map((a) => [a.name, a.homeDistrict]),
