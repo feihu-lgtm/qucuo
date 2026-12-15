@@ -139,7 +139,10 @@ describe("按字段查图", () => {
       for (const n of WAVE2) expect(portrait(n), n).toHaveLength(1);
       expect(npcTierVariants("苏唐").map((v) => v.key).slice(0, 3)).toEqual(["normal", "lite", "v3"]);
       expect(npcTierVariants("苏唐").map((v) => v.key)).toHaveLength(3 + 46);
-      expect(npcTierVariants("苏酥").map((v) => v.key)).toEqual(["normal", "v3"]);
+      const susuVariants = npcTierVariants("苏酥").map((v) => v.key);
+      expect(susuVariants.slice(0, 2)).toEqual(["normal", "v3"]);
+      expect(susuVariants).toHaveLength(2 + 27);
+      expect(susuVariants).not.toContain("私密_勾领挑笑");
       const [su] = portrait("苏酥");
       expect(entryUrlForTier(su, "lite")).toBe(su.url);
       expect(decodeURIComponent(entryUrlForTier(su, "v3"))).toBe("/art/npc/苏酥·v3.webp");
