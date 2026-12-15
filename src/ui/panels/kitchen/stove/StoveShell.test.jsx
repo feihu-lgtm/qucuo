@@ -9,7 +9,7 @@ import { gameStore } from "../../../../store/gameStore.js";
 import { uiStore } from "../../../../store/uiStore.js";
 import { TakeoverLeft, TakeoverRight, TakeoverCenterOverlay, useTakeoverMode } from "../../takeover/TakeoverColumns.jsx";
 import { stoveKeyHandler } from "./StoveShell.jsx";
-import { menuItemState, runMenuItem, SuTangLog } from "./StoveParts.jsx";
+import { menuItemState, runMenuItem, StoveMobileBar, SuTangLog } from "./StoveParts.jsx";
 import { openStovePanel, stoveUi } from "./stoveUi.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -87,6 +87,15 @@ describe("熄火出灶按场合分流（起灶统一 W4-1）", () => {
 });
 
 describe("菜单项与快捷键", () => {
+  it("手机灶务列全菜单与禁用原因，工坊与出灶不藏在侧栏", () => {
+    const items = ["主厨", "备餐", "副厨", "黄历", "工坊", "熄火出灶"].map((label, i) => ({ key: String(i), label, action: vi.fn(), ...(i === 1 ? { enabledOf: () => "眼下没有客人在座" } : {}) }));
+    render(<StoveMobileBar items={items} ctx={{}} />);
+    expect(host.querySelectorAll("button")).toHaveLength(6);
+    expect(host.textContent).toContain("眼下没有客人在座");
+    const workshop = [...host.querySelectorAll("button")].find((b) => b.textContent === "工坊");
+    act(() => workshop.click());
+    expect(items[4].action).toHaveBeenCalledTimes(1);
+  });
   const panelItem = { key: "serve", label: "备餐", order: 1, hotkey: "X", panel: "serve" };
   const ctx = () => ({ openPanel: vi.fn(), handlers: {}, view: {} });
 

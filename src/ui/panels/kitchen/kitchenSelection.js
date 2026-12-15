@@ -6,10 +6,11 @@ import { useStore } from "zustand";
 export const kitchenSelection = createStore((set) => ({
   guest: null,
   dish: 0,
+  serveSeq: null,
   cookwareId: null,
   flavorId: null,
   set: (patch) => set(patch),
-  reset: () => set({ guest: null, dish: 0, cookwareId: null, flavorId: null }),
+  reset: () => set({ guest: null, dish: 0, serveSeq: null, cookwareId: null, flavorId: null }),
 }));
 
 export const useKitchenSelection = (selector) => useStore(kitchenSelection, selector);

@@ -32,6 +32,15 @@ const texts = () => (gameStore.getState().log || []).map((l) => l.text);
 beforeEach(() => prep());
 
 describe("主厨开火 · 叙事先行", () => {
+  it("未启用前哨的等待间隙换房也不写掌火日志、不调用叙事", async () => {
+    const narrateOverride = vi.fn();
+    const pending = narrateCookFire({ draft: draft(), narrateOverride });
+    gameStore.setState({ innerRoomName: "歇马居" });
+    expect((await pending).ok).toBe(false);
+    expect(narrateOverride).not.toHaveBeenCalled();
+    expect(texts()).toEqual([]);
+    expect(store()).toEqual([]);
+  });
   it("提示词已登记且含「」直引规范与两种标记写法", () => {
     const sys = getPromptDef("block", "kitchen.cook.sys").text();
     expect(sys).toMatch(/「」/);

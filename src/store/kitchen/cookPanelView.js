@@ -137,6 +137,15 @@ export function cookPanelModel(state, draft = emptyCookDraft()) {
   return {
     slots,
     filled,
+    recipes: RECIPES.filter((r) => isRecipeUnlocked(r, ledger.unlockedRecipes || [])).map((r) => {
+      const { slots: recipeSlots, missing } = fillRecipeSlots(r, materials, COOK_SLOT_COUNT);
+      const pots = owned.filter((c) => canUseTechnique(r.technique, c));
+      const reason = !knownTech.includes(r.technique) ? `尚未学会${r.technique}`
+        : !canUseTechnique(r.technique, pot) && !pots.length ? missingStoveHint(r.technique, pot, owned)
+          : missing.length ? `缺：${missing.join("、")}` : null;
+      return { name: r.name, techniqueId: r.technique, materials: r.materials, slots: recipeSlots, reason,
+        cookwareId: canUseTechnique(r.technique, pot) ? pot.id : pots[0]?.id || null };
+    }),
     pantryLabel: pantry?.label || null,
     materials: materials.map((m) => ({ ...m, left: m.count - (inSlots.get(m.name) || 0) })),
     zones: POUCH_ZONES.filter((z) => lastFilled.has(z)),
@@ -180,6 +189,7 @@ export function cookDraftFromIntent(state, text) {
   if (hit.techniqueId && known.includes(hit.techniqueId)) draft.techniqueId = hit.techniqueId;
   if (hit.recipeName) {
     const recipe = recipes.find((r) => r.name === hit.recipeName);
+    draft.techniqueId = recipe.technique;
     const { slots, missing } = fillRecipeSlots(recipe, mats, COOK_SLOT_COUNT);
     draft.slots = slots;
     return { draft, warn: missing.length ? `做「${recipe.name}」还缺：${missing.join("、")}。` : "" };

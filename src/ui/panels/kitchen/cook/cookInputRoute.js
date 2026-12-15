@@ -8,6 +8,11 @@ import { cookDraft } from "./cookDraft.js";
 export function cookTextRouter(input) {
   const hit = cookDraftFromIntent(gameStore.getState(), input);
   if (!hit) return null;
+  if (cookDraft.getState().pending) {
+    cookDraft.getState().set({ warn: "这一锅还在掌火，出锅后再备下一道。" });
+    openStovePanel("cook");
+    return { handled: true };
+  }
   cookDraft.getState().set({ ...hit.draft, tag: null, warn: hit.warn });
   openStovePanel("cook");
   return { handled: true };

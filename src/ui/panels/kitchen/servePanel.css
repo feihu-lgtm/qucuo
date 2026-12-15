@@ -25,3 +25,9 @@
 
 .sp-concede-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
 .sp-concede-row .km-btn { margin-top: 0; flex-shrink: 0; }
+.sp-action-dock { position: sticky; bottom: -20px; z-index: 2; padding: 8px 0 12px; background: var(--bg-panel); border-top: 1px solid var(--border); }
+.sp-action-dock .km-btn { margin-top: 0; }
+@media (max-width: 640px) {
+  .sp-tab, .sp-guest-btn { min-height: 44px; }
+  .sp-concede-row { flex-wrap: wrap; }
+}

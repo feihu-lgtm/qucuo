@@ -22,7 +22,10 @@ const WINE_RULE_LABELS = {
 
 function ServeTab({ state, view, destination, handlers, onDone }) {
   const globalGuest = useKitchenSelection((s) => s.guest);
-  const [selectedSeqs, setSelectedSeqs] = useState([]);
+  const [selectedSeqs, setSelectedSeqs] = useState(() => {
+    const seq = kitchenSelection.getState().serveSeq;
+    return seq == null ? [] : [seq];
+  });
   const [selectedWine, setSelectedWine] = useState("");
   const [feedback, setFeedback] = useState(null);
 
@@ -36,7 +39,7 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
     () => selectedSeqs.filter((seq) => view.dishes.some((d) => d.seq === seq)).slice(0, maxFood),
     [selectedSeqs, view.dishes, maxFood],
   );
-  const effectiveWine = wineRule === "none" ? "" : selectedWine;
+  const effectiveWine = wineRule === "none" || !view.wines.some((w) => w.name === selectedWine) ? "" : selectedWine;
 
   const picks = useMemo(() => activeSeqs.map((seq, idx) => ({
     seq,
@@ -59,14 +62,19 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
 
   const toggleDish = (seq) => {
     setSelectedSeqs((prev) => {
-      if (prev.includes(seq)) return prev.filter((s) => s !== seq);
-      if (prev.length >= maxFood) return prev;
-      return [...prev, seq];
+      const current = prev.filter((s) => view.dishes.some((d) => d.seq === s)).slice(0, maxFood);
+      if (current.includes(seq)) return current.filter((s) => s !== seq);
+      if (current.length >= maxFood) return maxFood === 1 ? [seq] : current;
+      return [...current, seq];
     });
   };
 
   const submitServe = () => {
     if (!validation.ok) return;
+    if (typeof handlers?.handleServeDishes !== "function") {
+      setFeedback({ tone: "err", lines: ["这口灶暂时接不上备餐，请收起面板再试。"] });
+      return;
+    }
     const res = handlers?.handleServeDishes?.(picks, destination);
     if (res?.logs?.length) {
       const hasErr = res.logs.some((l) => l.t === "err");
@@ -74,8 +82,11 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
       if (!hasErr) {
         setSelectedSeqs([]);
         setSelectedWine("");
+        kitchenSelection.getState().set({ serveSeq: null });
       }
-    } else if (onDone) {
+    } else if (res?.refuse || res?.refused || res?.ok === false) {
+      setFeedback({ tone: "err", lines: [res.refuse || res.refused || "这道菜暂时端不上席，请重选。"] });
+    } else if (res && onDone) {
       onDone();
     }
   };
@@ -132,11 +143,12 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
           菜库选菜
           <span className="km-sec-sub">已选 {activeSeqs.length} / {maxFood}</span>
         </h3>
+        {activeSeqs.length >= maxFood && <p className="km-note">{maxFood === 1 ? "点另一道菜即可换菜。" : "已选满，先取消一道再换菜。"}</p>}
         {view.dishes.length === 0 && <p className="km-empty">菜库空着，先去主厨面板炒几道菜。</p>}
         <div className="km-grid">
           {view.dishes.map((d) => {
             const on = activeSeqs.includes(d.seq);
-            const capped = !on && activeSeqs.length >= maxFood;
+            const capped = !on && maxFood > 1 && activeSeqs.length >= maxFood;
             return (
               <button
                 type="button"
@@ -206,7 +218,7 @@ function ServeTab({ state, view, destination, handlers, onDone }) {
         </section>
       )}
 
-      <div>
+      <div className="sp-action-dock">
         <button
           type="button"
           className="km-btn"
@@ -294,9 +306,10 @@ function YuweiTab({ view, handlers }) {
 
   const toggleDish = (seq) => {
     setDishSeqs((prev) => {
-      if (prev.includes(seq)) return prev.filter((s) => s !== seq);
-      if (prev.length >= 3) return prev;
-      return [...prev, seq];
+      const current = prev.filter((s) => view.dishes.some((d) => d.seq === s)).slice(0, 3);
+      if (current.includes(seq)) return current.filter((s) => s !== seq);
+      if (current.length >= 3) return current;
+      return [...current, seq];
     });
   };
 
@@ -354,7 +367,7 @@ function YuweiTab({ view, handlers }) {
         {view.dishes.length === 0 && <p className="km-empty">菜库空着，先做主菜、汤与小吃各一道。</p>}
         <div className="km-grid">
           {view.dishes.map((d) => {
-            const on = dishSeqs.includes(d.seq);
+            const on = pickedDishes.some((p) => p.seq === d.seq);
             const capped = !on && pickedDishes.length >= 3;
             return (
               <button
@@ -400,7 +413,7 @@ function YuweiTab({ view, handlers }) {
         )}
       </section>
 
-      <div>
+      <div className="sp-action-dock">
         <button
           type="button"
           className="km-btn"

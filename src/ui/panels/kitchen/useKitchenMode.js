@@ -11,5 +11,6 @@ export function useKitchenState() {
   const companionState = useGameStore((s) => s.companionState);
   const room = useGameStore((s) => s.room);
   const innerRoomName = useGameStore((s) => s.innerRoomName);
-  return useMemo(() => ({ varTree, time, inv, char, flags, companionState, room, innerRoomName }), [varTree, time, inv, char, flags, companionState, room, innerRoomName]);
+  const questProgress = useGameStore((s) => s.questProgress);
+  return useMemo(() => ({ varTree, time, inv, char, flags, companionState, room, innerRoomName, questProgress }), [varTree, time, inv, char, flags, companionState, room, innerRoomName, questProgress]);
 }

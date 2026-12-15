@@ -91,7 +91,7 @@ describe("面板版面与下料", () => {
     expect(host.textContent).toContain("可烹 · 牦牛骨汤");
     click(host.querySelector(".ckp-slot[data-filled=true]"));
     expect(cookDraft.getState().slots[0]).toBeNull();
-    expect(btn("爆").disabled).toBe(true);
+    expect(btnStarts("爆").disabled).toBe(true);
     expect(btnStarts("麻辣").disabled).toBe(true);
     expect(btnStarts("麻辣").textContent).toContain("缺料");
   });
@@ -102,9 +102,48 @@ describe("面板版面与下料", () => {
     click(btn("肉"));
     expect(host.querySelectorAll(".ckp-mat").length).toBe(3);
   });
+  it("菜谱一键备料，连技法与炊具一并选好；缺料写出具体名字", () => {
+    render(<CookPanel ctx={{ handlers: {} }} onDone={vi.fn()} />);
+    click(btnStarts("牦牛骨汤"));
+    expect(cookDraft.getState()).toMatchObject({ slots: ["牦牛腱子肉", "贡措海盐", null, null, null], techniqueId: "炖" });
+    click(host.querySelector('input[type="checkbox"]'));
+    const recipe = btnStarts("松茸炖雪鸡");
+    expect(recipe.disabled).toBe(true);
+    expect(recipe.textContent).toContain("熊山松茸");
+  });
+  it("库存变化清掉失效料槽后，下次点料使用屏幕上的空槽", () => {
+    cookDraft.getState().set({ slots: ["牦牛腱子肉", null, null, null, null] });
+    render(<CookPanel ctx={{ handlers: {} }} onDone={vi.fn()} />);
+    act(() => gameStore.setState({ inv: [{ name: "雅江嫩豆腐" }] }));
+    click(btnStarts("雅江嫩豆腐"));
+    expect(cookDraft.getState().slots).toEqual(["雅江嫩豆腐", null, null, null, null]);
+  });
 });
 
 describe("开火", () => {
+  it("出锅前显示掌火状态，失败保留原料并可重试，不会提前清空或关面板", async () => {
+    let finish;
+    const completion = new Promise((resolve) => { finish = resolve; });
+    const onDone = vi.fn();
+    cookDraft.getState().set({ slots: ["雅江嫩豆腐", null, null, null, null] });
+    render(<CookPanel ctx={{ handlers: { handleCookFire: () => ({ ok: true, completion }) } }} onDone={onDone} />);
+    click(btn("开火"));
+    expect(btn("掌火中…").disabled).toBe(true);
+    expect(cookDraft.getState().slots[0]).toBe("雅江嫩豆腐");
+    await act(async () => { finish({ ok: false }); await completion; });
+    expect(host.textContent).toContain("食材还在，可直接重试");
+    expect(cookDraft.getState().slots[0]).toBe("雅江嫩豆腐");
+    expect(btn("开火").disabled).toBe(false);
+    expect(onDone).not.toHaveBeenCalled();
+  });
+  it("出锅成功才清空原料，留在主厨报菜并可直接去备餐", async () => {
+    const completion = Promise.resolve({ ok: true, dish: { name: "炖豆腐" } });
+    cookDraft.getState().set({ slots: ["雅江嫩豆腐", null, null, null, null] });
+    render(<CookPanel ctx={{ handlers: { handleCookFire: () => ({ ok: true, completion }) } }} onDone={vi.fn()} />);
+    await act(async () => { btn("开火").click(); await completion; });
+    expect(cookDraft.getState().slots.every((s) => s == null)).toBe(true);
+    expect(host.textContent).toContain("已出锅 · 炖豆腐");
+  });
   it("预裁拒了：警告行写原因，面板不关，料还在槽里", () => {
     const onDone = vi.fn();
     const handleCookFire = vi.fn(() => ({ ok: false, refuse: "背包里没有雅江嫩豆腐。" }));
