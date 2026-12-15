@@ -1,0 +1,1569 @@
+{
+  "total_key_cells": 138,
+  "total_labeled": 124,
+  "missing_count": 14,
+  "missing_ids": [
+    "C001",
+    "C002",
+    "C009",
+    "C010",
+    "C058",
+    "C060",
+    "C063",
+    "C066",
+    "C067",
+    "C071",
+    "C074",
+    "C105",
+    "C108",
+    "C124"
+  ],
+  "missing_by_batch": {
+    "05_1205_cool_chain_tests": 11,
+    "04_1202_1204_post_lock": 2,
+    "09_other_portraits": 1
+  },
+  "grade_counts_all": {
+    "可用": 28,
+    "好": 87,
+    "不行": 9
+  },
+  "grade_counts_dedup": {
+    "可用": 19,
+    "好": 78,
+    "不行": 8
+  },
+  "self_consistency": {
+    "total_pairs": 20,
+    "both_labeled": 18,
+    "exact_match": 12,
+    "exact_rate": 0.6667,
+    "within_one_grade": 18,
+    "within_one_rate": 1.0,
+    "mismatches": [
+      {
+        "dup_id": "C056",
+        "orig_id": "C026",
+        "dup_grade": "可用",
+        "orig_grade": "好",
+        "source_file": "qucuo-9ref-r0x-03-ribbons-20261205.png",
+        "cell_index": 9
+      },
+      {
+        "dup_id": "C062",
+        "orig_id": "C137",
+        "dup_grade": "可用",
+        "orig_grade": "好",
+        "source_file": "苏唐-私密9格-r0x-20261214.png",
+        "cell_index": 8
+      },
+      {
+        "dup_id": "C068",
+        "orig_id": "C096",
+        "dup_grade": "好",
+        "orig_grade": "可用",
+        "source_file": "余味-g1-moods-20261208.png",
+        "cell_index": 2
+      },
+      {
+        "dup_id": "C075",
+        "orig_id": "C011",
+        "dup_grade": "可用",
+        "orig_grade": "好",
+        "source_file": "20261214_maoer_g4_r5.png",
+        "cell_index": 2
+      },
+      {
+        "dup_id": "C085",
+        "orig_id": "C082",
+        "dup_grade": "好",
+        "orig_grade": "可用",
+        "source_file": "qucuo-1999-assets-20261127-041747-F07.png",
+        "cell_index": 2
+      },
+      {
+        "dup_id": "C125",
+        "orig_id": "C050",
+        "dup_grade": "可用",
+        "orig_grade": "好",
+        "source_file": "qucuo-1999-assets-20261127-041747-F07.png",
+        "cell_index": 6
+      }
+    ],
+    "incomplete_pairs": [
+      {
+        "dup_id": "C108",
+        "orig_id": "C118",
+        "dup_grade": null,
+        "orig_grade": "好"
+      },
+      {
+        "dup_id": "C133",
+        "orig_id": "C067",
+        "dup_grade": "可用",
+        "orig_grade": null
+      }
+    ]
+  },
+  "r01_anchor": {
+    "total_labeled": 10,
+    "grades": {
+      "好": 10
+    },
+    "base_envelope_raw": {
+      "bg": {
+        "mean": 0.4058,
+        "min": 0.3243,
+        "max": 0.4938
+      },
+      "S_mean": {
+        "mean": 0.3505,
+        "min": 0.1834,
+        "max": 0.4368
+      },
+      "S_high": {
+        "mean": 0.0041,
+        "min": 0.0,
+        "max": 0.017
+      },
+      "V_dyn": {
+        "mean": 0.6144,
+        "min": 0.5412,
+        "max": 0.6902
+      },
+      "hue_buckets": {
+        "mean": 1.3333,
+        "min": 1.0,
+        "max": 2.0
+      },
+      "hue_entropy": {
+        "mean": 0.146,
+        "min": 0.0178,
+        "max": 0.428
+      },
+      "hue_dispersion": {
+        "mean": 0.05,
+        "min": 0.0023,
+        "max": 0.3524
+      },
+      "edge_dens": {
+        "mean": 0.2419,
+        "min": 0.1878,
+        "max": 0.335
+      },
+      "flat_plane": {
+        "mean": 0.2854,
+        "min": 0.1476,
+        "max": 0.4112
+      }
+    }
+  },
+  "susu_v1_v4": [
+    {
+      "cell_id": "C128",
+      "source_file": "20261215_苏酥_r0x_行商大姐.png",
+      "grade": "不行",
+      "raw": {
+        "bg": 0.5542,
+        "S_mean": 0.3856,
+        "S_high": 0.0012,
+        "V_dyn": 0.6275,
+        "hue_buckets": 2,
+        "hue_entropy": 0.1835,
+        "hue_dispersion": 0.0249,
+        "edge_dens": 0.1314,
+        "flat_plane": 0.5454
+      },
+      "norm341": {
+        "bg": 0.5407,
+        "S_mean": 0.3833,
+        "S_high": 0.0001,
+        "V_dyn": 0.5647,
+        "hue_buckets": 2,
+        "hue_entropy": 0.1669,
+        "hue_dispersion": 0.0236,
+        "edge_dens": 0.2314,
+        "flat_plane": 0.2924
+      }
+    },
+    {
+      "cell_id": "C016",
+      "source_file": "20261215_苏酥_r0x_行商大姐_v2.png",
+      "grade": "不行",
+      "raw": {
+        "bg": 0.4356,
+        "S_mean": 0.3855,
+        "S_high": 0.046,
+        "V_dyn": 0.6431,
+        "hue_buckets": 2,
+        "hue_entropy": 0.3708,
+        "hue_dispersion": 0.091,
+        "edge_dens": 0.0933,
+        "flat_plane": 0.6665
+      },
+      "norm341": {
+        "bg": 0.4229,
+        "S_mean": 0.383,
+        "S_high": 0.0393,
+        "V_dyn": 0.6392,
+        "hue_buckets": 2,
+        "hue_entropy": 0.3642,
+        "hue_dispersion": 0.089,
+        "edge_dens": 0.1629,
+        "flat_plane": 0.4237
+      }
+    },
+    {
+      "cell_id": "C021",
+      "source_file": "20261215_苏酥_r0x_行商大姐_v3.png",
+      "grade": "好",
+      "raw": {
+        "bg": 0.4805,
+        "S_mean": 0.4012,
+        "S_high": 0.1175,
+        "V_dyn": 0.502,
+        "hue_buckets": 1,
+        "hue_entropy": 0.3288,
+        "hue_dispersion": 0.1351,
+        "edge_dens": 0.1183,
+        "flat_plane": 0.5688
+      },
+      "norm341": {
+        "bg": 0.4622,
+        "S_mean": 0.398,
+        "S_high": 0.0995,
+        "V_dyn": 0.4902,
+        "hue_buckets": 1,
+        "hue_entropy": 0.2881,
+        "hue_dispersion": 0.1238,
+        "edge_dens": 0.1978,
+        "flat_plane": 0.3309
+      }
+    },
+    {
+      "cell_id": "C031",
+      "source_file": "20261215_苏酥_r0x_行商大姐_v4.png",
+      "grade": "好",
+      "raw": {
+        "bg": 0.4354,
+        "S_mean": 0.3618,
+        "S_high": 0.0619,
+        "V_dyn": 0.5255,
+        "hue_buckets": 1,
+        "hue_entropy": 0.1345,
+        "hue_dispersion": 0.033,
+        "edge_dens": 0.2007,
+        "flat_plane": 0.398
+      },
+      "norm341": {
+        "bg": 0.4115,
+        "S_mean": 0.3581,
+        "S_high": 0.0435,
+        "V_dyn": 0.5216,
+        "hue_buckets": 1,
+        "hue_entropy": 0.1058,
+        "hue_dispersion": 0.026,
+        "edge_dens": 0.279,
+        "flat_plane": 0.1879
+      }
+    }
+  ],
+  "tagged_cases": [
+    {
+      "cell_id": "C033",
+      "grade": "不行",
+      "tags": "太花哨了",
+      "batch": "04_1202_1204_post_lock",
+      "source_file": "qucuo-sensual-trial-20261202-R-sheet-v3.png",
+      "cell_index": 1,
+      "raw": {
+        "bg": 0.2529,
+        "S_mean": 0.4321,
+        "S_high": 0.0469,
+        "V_dyn": 0.6863,
+        "hue_buckets": 1,
+        "hue_entropy": 0.092,
+        "hue_dispersion": 0.019,
+        "edge_dens": 0.3871,
+        "flat_plane": 0.1451
+      },
+      "norm341": {
+        "bg": 0.2529,
+        "S_mean": 0.4321,
+        "S_high": 0.0469,
+        "V_dyn": 0.6863,
+        "hue_buckets": 1,
+        "hue_entropy": 0.092,
+        "hue_dispersion": 0.019,
+        "edge_dens": 0.3871,
+        "flat_plane": 0.1451
+      }
+    },
+    {
+      "cell_id": "C118",
+      "grade": "好",
+      "tags": "够色（你看没露出乳头但是胸露出了，但是高光不对，画风也不对，属于是我们自己玩的色图）",
+      "batch": "05_1205_cool_chain_tests",
+      "source_file": "qucuo-cast2-hairpin2-E_red-20261205.png",
+      "cell_index": 3,
+      "raw": {
+        "bg": 0.4686,
+        "S_mean": 0.3493,
+        "S_high": 0.0133,
+        "V_dyn": 0.7176,
+        "hue_buckets": 1,
+        "hue_entropy": 0.0471,
+        "hue_dispersion": 0.0063,
+        "edge_dens": 0.3377,
+        "flat_plane": 0.3222
+      },
+      "norm341": {
+        "bg": 0.4686,
+        "S_mean": 0.3493,
+        "S_high": 0.0133,
+        "V_dyn": 0.7176,
+        "hue_buckets": 1,
+        "hue_entropy": 0.0471,
+        "hue_dispersion": 0.0063,
+        "edge_dens": 0.3377,
+        "flat_plane": 0.3222
+      }
+    }
+  ],
+  "batch_summary_dedup": {
+    "01_wave1_R01_anchor": {
+      "n_base_labeled": 9,
+      "grades": {
+        "好": 9
+      },
+      "good_rate": 1.0,
+      "mean_norm341": {
+        "bg": 0.404,
+        "S_mean": 0.3502,
+        "S_high": 0.0037,
+        "V_dyn": 0.6131,
+        "edge_dens": 0.2338,
+        "flat_plane": 0.2975
+      }
+    },
+    "02_wave2_R11_A_F_C": {
+      "n_base_labeled": 15,
+      "grades": {
+        "可用": 2,
+        "好": 13
+      },
+      "good_rate": 0.8667,
+      "mean_norm341": {
+        "bg": 0.4251,
+        "S_mean": 0.2902,
+        "S_high": 0.0241,
+        "V_dyn": 0.6054,
+        "edge_dens": 0.324,
+        "flat_plane": 0.1707
+      }
+    },
+    "04_1202_1204_post_lock": {
+      "n_base_labeled": 13,
+      "grades": {
+        "可用": 3,
+        "好": 8,
+        "不行": 2
+      },
+      "good_rate": 0.6154,
+      "mean_norm341": {
+        "bg": 0.3844,
+        "S_mean": 0.3577,
+        "S_high": 0.0459,
+        "V_dyn": 0.6845,
+        "edge_dens": 0.3121,
+        "flat_plane": 0.2301
+      }
+    },
+    "05_1205_cool_chain_tests": {
+      "n_base_labeled": 5,
+      "grades": {
+        "好": 4,
+        "不行": 1
+      },
+      "good_rate": 0.8,
+      "mean_norm341": {
+        "bg": 0.4548,
+        "S_mean": 0.3231,
+        "S_high": 0.0317,
+        "V_dyn": 0.68,
+        "edge_dens": 0.3299,
+        "flat_plane": 0.2668
+      }
+    },
+    "06_1207_1208_outlaw_chef_comp": {
+      "n_base_labeled": 15,
+      "grades": {
+        "好": 12,
+        "可用": 3
+      },
+      "good_rate": 0.8,
+      "mean_norm341": {
+        "bg": 0.3543,
+        "S_mean": 0.298,
+        "S_high": 0.0066,
+        "V_dyn": 0.6625,
+        "edge_dens": 0.2565,
+        "flat_plane": 0.3091
+      }
+    },
+    "08_1214_maoer": {
+      "n_base_labeled": 15,
+      "grades": {
+        "好": 12,
+        "不行": 2,
+        "可用": 1
+      },
+      "good_rate": 0.8,
+      "mean_norm341": {
+        "bg": 0.3372,
+        "S_mean": 0.3834,
+        "S_high": 0.0228,
+        "V_dyn": 0.6886,
+        "edge_dens": 0.2538,
+        "flat_plane": 0.2749
+      }
+    },
+    "08_1214_sutang": {
+      "n_base_labeled": 15,
+      "grades": {
+        "好": 7,
+        "可用": 8
+      },
+      "good_rate": 0.4667,
+      "mean_norm341": {
+        "bg": 0.4056,
+        "S_mean": 0.4822,
+        "S_high": 0.1213,
+        "V_dyn": 0.6319,
+        "edge_dens": 0.1944,
+        "flat_plane": 0.3654
+      }
+    },
+    "08_1215_susu_v1_v4": {
+      "n_base_labeled": 4,
+      "grades": {
+        "不行": 2,
+        "好": 2
+      },
+      "good_rate": 0.5,
+      "mean_norm341": {
+        "bg": 0.4593,
+        "S_mean": 0.3806,
+        "S_high": 0.0456,
+        "V_dyn": 0.5539,
+        "edge_dens": 0.2178,
+        "flat_plane": 0.3087
+      }
+    },
+    "09_other_portraits": {
+      "n_base_labeled": 14,
+      "grades": {
+        "可用": 2,
+        "不行": 1,
+        "好": 11
+      },
+      "good_rate": 0.7857,
+      "mean_norm341": {
+        "bg": 0.4142,
+        "S_mean": 0.3522,
+        "S_high": 0.0006,
+        "V_dyn": 0.5734,
+        "edge_dens": 0.2584,
+        "flat_plane": 0.1892
+      }
+    }
+  },
+  "subsets": {
+    "all_raw": {
+      "n": 124,
+      "grades": {
+        "可用": 28,
+        "好": 87,
+        "不行": 9
+      },
+      "features": {
+        "bg": {
+          "mean_good": 0.3908,
+          "mean_ok": 0.4435,
+          "mean_bad": 0.4598,
+          "median_good": 0.3933,
+          "median_ok": 0.4211,
+          "median_bad": 0.5049,
+          "spearman_rho": -0.2429,
+          "auc_bad_vs_rest": {
+            "auc": 0.6908,
+            "raw_auc": 0.6908,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6474,
+            "raw_auc": 0.3526,
+            "direction": "lower"
+          }
+        },
+        "S_mean": {
+          "mean_good": 0.3432,
+          "mean_ok": 0.3997,
+          "mean_bad": 0.3796,
+          "median_good": 0.3659,
+          "median_ok": 0.4353,
+          "median_bad": 0.3855,
+          "spearman_rho": -0.2309,
+          "auc_bad_vs_rest": {
+            "auc": 0.542,
+            "raw_auc": 0.542,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6546,
+            "raw_auc": 0.3454,
+            "direction": "lower"
+          }
+        },
+        "S_high": {
+          "mean_good": 0.0265,
+          "mean_ok": 0.0743,
+          "mean_bad": 0.0359,
+          "median_good": 0.0033,
+          "median_ok": 0.0376,
+          "median_bad": 0.0102,
+          "spearman_rho": -0.2976,
+          "auc_bad_vs_rest": {
+            "auc": 0.544,
+            "raw_auc": 0.544,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.7002,
+            "raw_auc": 0.2998,
+            "direction": "lower"
+          }
+        },
+        "V_dyn": {
+          "mean_good": 0.627,
+          "mean_ok": 0.673,
+          "mean_bad": 0.6636,
+          "median_good": 0.6353,
+          "median_ok": 0.6843,
+          "median_bad": 0.6784,
+          "spearman_rho": -0.2522,
+          "auc_bad_vs_rest": {
+            "auc": 0.5725,
+            "raw_auc": 0.5725,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.666,
+            "raw_auc": 0.334,
+            "direction": "lower"
+          }
+        },
+        "hue_buckets": {
+          "mean_good": 1.5287,
+          "mean_ok": 1.4643,
+          "mean_bad": 1.3333,
+          "median_good": 1.0,
+          "median_ok": 1.0,
+          "median_bad": 1.0,
+          "spearman_rho": 0.0409,
+          "auc_bad_vs_rest": {
+            "auc": 0.5478,
+            "raw_auc": 0.4522,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5194,
+            "raw_auc": 0.5194,
+            "direction": "higher"
+          }
+        },
+        "hue_entropy": {
+          "mean_good": 0.1749,
+          "mean_ok": 0.1223,
+          "mean_bad": 0.1312,
+          "median_good": 0.1269,
+          "median_ok": 0.1012,
+          "median_bad": 0.092,
+          "spearman_rho": 0.1363,
+          "auc_bad_vs_rest": {
+            "auc": 0.5343,
+            "raw_auc": 0.4657,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5902,
+            "raw_auc": 0.5902,
+            "direction": "higher"
+          }
+        },
+        "hue_dispersion": {
+          "mean_good": 0.0712,
+          "mean_ok": 0.0471,
+          "mean_bad": 0.0249,
+          "median_good": 0.0124,
+          "median_ok": 0.0091,
+          "median_bad": 0.0145,
+          "spearman_rho": 0.0512,
+          "auc_bad_vs_rest": {
+            "auc": 0.5816,
+            "raw_auc": 0.5816,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5436,
+            "raw_auc": 0.5436,
+            "direction": "higher"
+          }
+        },
+        "edge_dens": {
+          "mean_good": 0.2646,
+          "mean_ok": 0.2511,
+          "mean_bad": 0.1892,
+          "median_good": 0.2673,
+          "median_ok": 0.2547,
+          "median_bad": 0.1314,
+          "spearman_rho": 0.1694,
+          "auc_bad_vs_rest": {
+            "auc": 0.7304,
+            "raw_auc": 0.2696,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5927,
+            "raw_auc": 0.5927,
+            "direction": "higher"
+          }
+        },
+        "flat_plane": {
+          "mean_good": 0.2654,
+          "mean_ok": 0.3238,
+          "mean_bad": 0.4558,
+          "median_good": 0.2467,
+          "median_ok": 0.2778,
+          "median_bad": 0.5531,
+          "spearman_rho": -0.2023,
+          "auc_bad_vs_rest": {
+            "auc": 0.7449,
+            "raw_auc": 0.7449,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6139,
+            "raw_auc": 0.3861,
+            "direction": "lower"
+          }
+        }
+      }
+    },
+    "all_norm341": {
+      "n": 124,
+      "grades": {
+        "可用": 28,
+        "好": 87,
+        "不行": 9
+      },
+      "features": {
+        "bg": {
+          "mean_good": 0.3861,
+          "mean_ok": 0.4376,
+          "mean_bad": 0.4509,
+          "median_good": 0.3872,
+          "median_ok": 0.4181,
+          "median_bad": 0.4876,
+          "spearman_rho": -0.2342,
+          "auc_bad_vs_rest": {
+            "auc": 0.6783,
+            "raw_auc": 0.6783,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6427,
+            "raw_auc": 0.3573,
+            "direction": "lower"
+          }
+        },
+        "S_mean": {
+          "mean_good": 0.3423,
+          "mean_ok": 0.3989,
+          "mean_bad": 0.3794,
+          "median_good": 0.3659,
+          "median_ok": 0.4333,
+          "median_bad": 0.383,
+          "spearman_rho": -0.2308,
+          "auc_bad_vs_rest": {
+            "auc": 0.5411,
+            "raw_auc": 0.5411,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6546,
+            "raw_auc": 0.3454,
+            "direction": "lower"
+          }
+        },
+        "S_high": {
+          "mean_good": 0.025,
+          "mean_ok": 0.0697,
+          "mean_bad": 0.0344,
+          "median_good": 0.0021,
+          "median_ok": 0.0307,
+          "median_bad": 0.0075,
+          "spearman_rho": -0.2513,
+          "auc_bad_vs_rest": {
+            "auc": 0.5092,
+            "raw_auc": 0.4908,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6738,
+            "raw_auc": 0.3262,
+            "direction": "lower"
+          }
+        },
+        "V_dyn": {
+          "mean_good": 0.6235,
+          "mean_ok": 0.6719,
+          "mean_bad": 0.6471,
+          "median_good": 0.6314,
+          "median_ok": 0.6863,
+          "median_bad": 0.6784,
+          "spearman_rho": -0.239,
+          "auc_bad_vs_rest": {
+            "auc": 0.5338,
+            "raw_auc": 0.5338,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6609,
+            "raw_auc": 0.3391,
+            "direction": "lower"
+          }
+        },
+        "hue_buckets": {
+          "mean_good": 1.5057,
+          "mean_ok": 1.4643,
+          "mean_bad": 1.3333,
+          "median_good": 1.0,
+          "median_ok": 1.0,
+          "median_bad": 1.0,
+          "spearman_rho": 0.0399,
+          "auc_bad_vs_rest": {
+            "auc": 0.5478,
+            "raw_auc": 0.4522,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5188,
+            "raw_auc": 0.5188,
+            "direction": "higher"
+          }
+        },
+        "hue_entropy": {
+          "mean_good": 0.1665,
+          "mean_ok": 0.1159,
+          "mean_bad": 0.12,
+          "median_good": 0.1164,
+          "median_ok": 0.0896,
+          "median_bad": 0.092,
+          "spearman_rho": 0.1509,
+          "auc_bad_vs_rest": {
+            "auc": 0.5594,
+            "raw_auc": 0.4406,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5977,
+            "raw_auc": 0.5977,
+            "direction": "higher"
+          }
+        },
+        "hue_dispersion": {
+          "mean_good": 0.0688,
+          "mean_ok": 0.0458,
+          "mean_bad": 0.0238,
+          "median_good": 0.012,
+          "median_ok": 0.0086,
+          "median_bad": 0.0133,
+          "spearman_rho": 0.0369,
+          "auc_bad_vs_rest": {
+            "auc": 0.5923,
+            "raw_auc": 0.5923,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5349,
+            "raw_auc": 0.5349,
+            "direction": "higher"
+          }
+        },
+        "edge_dens": {
+          "mean_good": 0.2638,
+          "mean_ok": 0.2649,
+          "mean_bad": 0.2592,
+          "median_good": 0.263,
+          "median_ok": 0.2384,
+          "median_bad": 0.2314,
+          "spearman_rho": 0.029,
+          "auc_bad_vs_rest": {
+            "auc": 0.5324,
+            "raw_auc": 0.4676,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5166,
+            "raw_auc": 0.5166,
+            "direction": "higher"
+          }
+        },
+        "flat_plane": {
+          "mean_good": 0.261,
+          "mean_ok": 0.2765,
+          "mean_bad": 0.2798,
+          "median_good": 0.2529,
+          "median_ok": 0.2689,
+          "median_bad": 0.2865,
+          "spearman_rho": -0.1016,
+          "auc_bad_vs_rest": {
+            "auc": 0.571,
+            "raw_auc": 0.571,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5626,
+            "raw_auc": 0.4374,
+            "direction": "lower"
+          }
+        }
+      }
+    },
+    "dedup_raw": {
+      "n": 105,
+      "grades": {
+        "可用": 19,
+        "好": 78,
+        "不行": 8
+      },
+      "features": {
+        "bg": {
+          "mean_good": 0.3854,
+          "mean_ok": 0.4317,
+          "mean_bad": 0.4542,
+          "median_good": 0.3774,
+          "median_ok": 0.4191,
+          "median_bad": 0.4727,
+          "spearman_rho": -0.2086,
+          "auc_bad_vs_rest": {
+            "auc": 0.6946,
+            "raw_auc": 0.6946,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6306,
+            "raw_auc": 0.3694,
+            "direction": "lower"
+          }
+        },
+        "S_mean": {
+          "mean_good": 0.3462,
+          "mean_ok": 0.4058,
+          "mean_bad": 0.3807,
+          "median_good": 0.3677,
+          "median_ok": 0.4406,
+          "median_bad": 0.3855,
+          "spearman_rho": -0.2275,
+          "auc_bad_vs_rest": {
+            "auc": 0.5451,
+            "raw_auc": 0.5451,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6595,
+            "raw_auc": 0.3405,
+            "direction": "lower"
+          }
+        },
+        "S_high": {
+          "mean_good": 0.026,
+          "mean_ok": 0.0771,
+          "mean_bad": 0.0404,
+          "median_good": 0.0028,
+          "median_ok": 0.0389,
+          "median_bad": 0.0187,
+          "spearman_rho": -0.3076,
+          "auc_bad_vs_rest": {
+            "auc": 0.5941,
+            "raw_auc": 0.5941,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.7123,
+            "raw_auc": 0.2877,
+            "direction": "lower"
+          }
+        },
+        "V_dyn": {
+          "mean_good": 0.633,
+          "mean_ok": 0.6572,
+          "mean_bad": 0.6735,
+          "median_good": 0.6373,
+          "median_ok": 0.6745,
+          "median_bad": 0.6824,
+          "spearman_rho": -0.1856,
+          "auc_bad_vs_rest": {
+            "auc": 0.6385,
+            "raw_auc": 0.6385,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6197,
+            "raw_auc": 0.3803,
+            "direction": "lower"
+          }
+        },
+        "hue_buckets": {
+          "mean_good": 1.4744,
+          "mean_ok": 1.4211,
+          "mean_bad": 1.375,
+          "median_good": 1.0,
+          "median_ok": 1.0,
+          "median_bad": 1.0,
+          "spearman_rho": 0.0159,
+          "auc_bad_vs_rest": {
+            "auc": 0.5116,
+            "raw_auc": 0.4884,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5085,
+            "raw_auc": 0.5085,
+            "direction": "higher"
+          }
+        },
+        "hue_entropy": {
+          "mean_good": 0.1654,
+          "mean_ok": 0.115,
+          "mean_bad": 0.1424,
+          "median_good": 0.1192,
+          "median_ok": 0.0984,
+          "median_bad": 0.1007,
+          "spearman_rho": 0.0877,
+          "auc_bad_vs_rest": {
+            "auc": 0.5129,
+            "raw_auc": 0.5129,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5646,
+            "raw_auc": 0.5646,
+            "direction": "higher"
+          }
+        },
+        "hue_dispersion": {
+          "mean_good": 0.0681,
+          "mean_ok": 0.044,
+          "mean_bad": 0.0262,
+          "median_good": 0.0119,
+          "median_ok": 0.0089,
+          "median_bad": 0.0168,
+          "spearman_rho": -0.0137,
+          "auc_bad_vs_rest": {
+            "auc": 0.5966,
+            "raw_auc": 0.5966,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5,
+            "raw_auc": 0.5,
+            "direction": "higher"
+          }
+        },
+        "edge_dens": {
+          "mean_good": 0.2638,
+          "mean_ok": 0.2551,
+          "mean_bad": 0.1966,
+          "median_good": 0.2674,
+          "median_ok": 0.265,
+          "median_bad": 0.1531,
+          "spearman_rho": 0.1497,
+          "auc_bad_vs_rest": {
+            "auc": 0.7062,
+            "raw_auc": 0.2938,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5869,
+            "raw_auc": 0.5869,
+            "direction": "higher"
+          }
+        },
+        "flat_plane": {
+          "mean_good": 0.2662,
+          "mean_ok": 0.3143,
+          "mean_bad": 0.4432,
+          "median_good": 0.242,
+          "median_ok": 0.2234,
+          "median_bad": 0.5493,
+          "spearman_rho": -0.1699,
+          "auc_bad_vs_rest": {
+            "auc": 0.732,
+            "raw_auc": 0.732,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5988,
+            "raw_auc": 0.4012,
+            "direction": "lower"
+          }
+        }
+      }
+    },
+    "dedup_norm341": {
+      "n": 105,
+      "grades": {
+        "可用": 19,
+        "好": 78,
+        "不行": 8
+      },
+      "features": {
+        "bg": {
+          "mean_good": 0.3809,
+          "mean_ok": 0.4259,
+          "mean_bad": 0.4464,
+          "median_good": 0.3737,
+          "median_ok": 0.4173,
+          "median_bad": 0.4571,
+          "spearman_rho": -0.2032,
+          "auc_bad_vs_rest": {
+            "auc": 0.6843,
+            "raw_auc": 0.6843,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6277,
+            "raw_auc": 0.3723,
+            "direction": "lower"
+          }
+        },
+        "S_mean": {
+          "mean_good": 0.3454,
+          "mean_ok": 0.4049,
+          "mean_bad": 0.3802,
+          "median_good": 0.3677,
+          "median_ok": 0.4402,
+          "median_bad": 0.3831,
+          "spearman_rho": -0.2254,
+          "auc_bad_vs_rest": {
+            "auc": 0.5438,
+            "raw_auc": 0.5438,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6581,
+            "raw_auc": 0.3419,
+            "direction": "lower"
+          }
+        },
+        "S_high": {
+          "mean_good": 0.0245,
+          "mean_ok": 0.0727,
+          "mean_bad": 0.0387,
+          "median_good": 0.0021,
+          "median_ok": 0.033,
+          "median_bad": 0.0174,
+          "spearman_rho": -0.2706,
+          "auc_bad_vs_rest": {
+            "auc": 0.5548,
+            "raw_auc": 0.5548,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6895,
+            "raw_auc": 0.3105,
+            "direction": "lower"
+          }
+        },
+        "V_dyn": {
+          "mean_good": 0.6298,
+          "mean_ok": 0.6576,
+          "mean_bad": 0.6588,
+          "median_good": 0.6353,
+          "median_ok": 0.6745,
+          "median_bad": 0.6824,
+          "spearman_rho": -0.1739,
+          "auc_bad_vs_rest": {
+            "auc": 0.5979,
+            "raw_auc": 0.5979,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6154,
+            "raw_auc": 0.3846,
+            "direction": "lower"
+          }
+        },
+        "hue_buckets": {
+          "mean_good": 1.4615,
+          "mean_ok": 1.4211,
+          "mean_bad": 1.375,
+          "median_good": 1.0,
+          "median_ok": 1.0,
+          "median_bad": 1.0,
+          "spearman_rho": 0.0155,
+          "auc_bad_vs_rest": {
+            "auc": 0.5116,
+            "raw_auc": 0.4884,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5083,
+            "raw_auc": 0.5083,
+            "direction": "higher"
+          }
+        },
+        "hue_entropy": {
+          "mean_good": 0.1576,
+          "mean_ok": 0.1083,
+          "mean_bad": 0.1333,
+          "median_good": 0.0983,
+          "median_ok": 0.0805,
+          "median_bad": 0.1007,
+          "spearman_rho": 0.0976,
+          "auc_bad_vs_rest": {
+            "auc": 0.5013,
+            "raw_auc": 0.4987,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5703,
+            "raw_auc": 0.5703,
+            "direction": "higher"
+          }
+        },
+        "hue_dispersion": {
+          "mean_good": 0.066,
+          "mean_ok": 0.0428,
+          "mean_bad": 0.0251,
+          "median_good": 0.0111,
+          "median_ok": 0.0086,
+          "median_bad": 0.0162,
+          "spearman_rho": -0.0297,
+          "auc_bad_vs_rest": {
+            "auc": 0.607,
+            "raw_auc": 0.607,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5104,
+            "raw_auc": 0.4896,
+            "direction": "lower"
+          }
+        },
+        "edge_dens": {
+          "mean_good": 0.2627,
+          "mean_ok": 0.2705,
+          "mean_bad": 0.2628,
+          "median_good": 0.2615,
+          "median_ok": 0.2511,
+          "median_bad": 0.2476,
+          "spearman_rho": 0.0015,
+          "auc_bad_vs_rest": {
+            "auc": 0.5155,
+            "raw_auc": 0.4845,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5005,
+            "raw_auc": 0.4995,
+            "direction": "lower"
+          }
+        },
+        "flat_plane": {
+          "mean_good": 0.2619,
+          "mean_ok": 0.2647,
+          "mean_bad": 0.2789,
+          "median_good": 0.2517,
+          "median_ok": 0.2457,
+          "median_bad": 0.2713,
+          "spearman_rho": -0.0636,
+          "auc_bad_vs_rest": {
+            "auc": 0.5722,
+            "raw_auc": 0.5722,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5385,
+            "raw_auc": 0.4615,
+            "direction": "lower"
+          }
+        }
+      }
+    },
+    "grid3_raw": {
+      "n": 107,
+      "grades": {
+        "可用": 22,
+        "好": 82,
+        "不行": 3
+      },
+      "features": {
+        "bg": {
+          "mean_good": 0.3865,
+          "mean_ok": 0.3958,
+          "mean_bad": 0.374,
+          "median_good": 0.3821,
+          "median_ok": 0.4105,
+          "median_bad": 0.3566,
+          "spearman_rho": -0.0271,
+          "auc_bad_vs_rest": {
+            "auc": 0.5513,
+            "raw_auc": 0.4487,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.521,
+            "raw_auc": 0.479,
+            "direction": "lower"
+          }
+        },
+        "S_mean": {
+          "mean_good": 0.3417,
+          "mean_ok": 0.3811,
+          "mean_bad": 0.3837,
+          "median_good": 0.3677,
+          "median_ok": 0.3878,
+          "median_bad": 0.3872,
+          "spearman_rho": -0.1629,
+          "auc_bad_vs_rest": {
+            "auc": 0.5962,
+            "raw_auc": 0.5962,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6112,
+            "raw_auc": 0.3888,
+            "direction": "lower"
+          }
+        },
+        "S_high": {
+          "mean_good": 0.0259,
+          "mean_ok": 0.0506,
+          "mean_bad": 0.0258,
+          "median_good": 0.0033,
+          "median_ok": 0.019,
+          "median_bad": 0.0272,
+          "spearman_rho": -0.2572,
+          "auc_bad_vs_rest": {
+            "auc": 0.6378,
+            "raw_auc": 0.6378,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.6761,
+            "raw_auc": 0.3239,
+            "direction": "lower"
+          }
+        },
+        "V_dyn": {
+          "mean_good": 0.633,
+          "mean_ok": 0.656,
+          "mean_bad": 0.6902,
+          "median_good": 0.6396,
+          "median_ok": 0.6667,
+          "median_bad": 0.6863,
+          "spearman_rho": -0.1679,
+          "auc_bad_vs_rest": {
+            "auc": 0.726,
+            "raw_auc": 0.726,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.61,
+            "raw_auc": 0.39,
+            "direction": "lower"
+          }
+        },
+        "hue_buckets": {
+          "mean_good": 1.5488,
+          "mean_ok": 1.5909,
+          "mean_bad": 1.0,
+          "median_good": 1.0,
+          "median_ok": 1.5,
+          "median_bad": 1.0,
+          "spearman_rho": 0.0025,
+          "auc_bad_vs_rest": {
+            "auc": 0.7163,
+            "raw_auc": 0.2837,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5063,
+            "raw_auc": 0.4937,
+            "direction": "lower"
+          }
+        },
+        "hue_entropy": {
+          "mean_good": 0.1749,
+          "mean_ok": 0.1502,
+          "mean_bad": 0.0786,
+          "median_good": 0.123,
+          "median_ok": 0.1408,
+          "median_bad": 0.092,
+          "spearman_rho": 0.0357,
+          "auc_bad_vs_rest": {
+            "auc": 0.6667,
+            "raw_auc": 0.3333,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.519,
+            "raw_auc": 0.519,
+            "direction": "higher"
+          }
+        },
+        "hue_dispersion": {
+          "mean_good": 0.071,
+          "mean_ok": 0.058,
+          "mean_bad": 0.0122,
+          "median_good": 0.0122,
+          "median_ok": 0.0105,
+          "median_bad": 0.009,
+          "spearman_rho": 0.0165,
+          "auc_bad_vs_rest": {
+            "auc": 0.5513,
+            "raw_auc": 0.4487,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5098,
+            "raw_auc": 0.5098,
+            "direction": "higher"
+          }
+        },
+        "edge_dens": {
+          "mean_good": 0.2714,
+          "mean_ok": 0.288,
+          "mean_bad": 0.3099,
+          "median_good": 0.2677,
+          "median_ok": 0.2721,
+          "median_bad": 0.2788,
+          "spearman_rho": -0.0951,
+          "auc_bad_vs_rest": {
+            "auc": 0.6378,
+            "raw_auc": 0.6378,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.562,
+            "raw_auc": 0.438,
+            "direction": "lower"
+          }
+        },
+        "flat_plane": {
+          "mean_good": 0.2594,
+          "mean_ok": 0.2362,
+          "mean_bad": 0.2085,
+          "median_good": 0.2382,
+          "median_ok": 0.2211,
+          "median_bad": 0.2245,
+          "spearman_rho": 0.0828,
+          "auc_bad_vs_rest": {
+            "auc": 0.6282,
+            "raw_auc": 0.3718,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.5537,
+            "raw_auc": 0.5537,
+            "direction": "higher"
+          }
+        }
+      }
+    },
+    "grid1_raw": {
+      "n": 17,
+      "grades": {
+        "不行": 6,
+        "可用": 6,
+        "好": 5
+      },
+      "features": {
+        "bg": {
+          "mean_good": 0.4613,
+          "mean_ok": 0.6182,
+          "mean_bad": 0.5027,
+          "median_good": 0.4354,
+          "median_ok": 0.6297,
+          "median_bad": 0.5049,
+          "spearman_rho": -0.1433,
+          "auc_bad_vs_rest": {
+            "auc": 0.6667,
+            "raw_auc": 0.3333,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.8667,
+            "raw_auc": 0.1333,
+            "direction": "lower"
+          }
+        },
+        "S_mean": {
+          "mean_good": 0.3671,
+          "mean_ok": 0.4681,
+          "mean_bad": 0.3776,
+          "median_good": 0.3618,
+          "median_ok": 0.4646,
+          "median_bad": 0.3781,
+          "spearman_rho": -0.0247,
+          "auc_bad_vs_rest": {
+            "auc": 0.7121,
+            "raw_auc": 0.2879,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.7833,
+            "raw_auc": 0.2167,
+            "direction": "lower"
+          }
+        },
+        "S_high": {
+          "mean_good": 0.036,
+          "mean_ok": 0.1613,
+          "mean_bad": 0.0409,
+          "median_good": 0.0003,
+          "median_ok": 0.1077,
+          "median_bad": 0.0057,
+          "spearman_rho": 0.0169,
+          "auc_bad_vs_rest": {
+            "auc": 0.697,
+            "raw_auc": 0.303,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.7167,
+            "raw_auc": 0.2833,
+            "direction": "lower"
+          }
+        },
+        "V_dyn": {
+          "mean_good": 0.5286,
+          "mean_ok": 0.7353,
+          "mean_bad": 0.6503,
+          "median_good": 0.5294,
+          "median_ok": 0.749,
+          "median_bad": 0.6353,
+          "spearman_rho": -0.4298,
+          "auc_bad_vs_rest": {
+            "auc": 0.5,
+            "raw_auc": 0.5,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 1.0,
+            "raw_auc": 0.0,
+            "direction": "lower"
+          }
+        },
+        "hue_buckets": {
+          "mean_good": 1.2,
+          "mean_ok": 1.0,
+          "mean_bad": 1.5,
+          "median_good": 1.0,
+          "median_ok": 1.0,
+          "median_bad": 1.5,
+          "spearman_rho": -0.3151,
+          "auc_bad_vs_rest": {
+            "auc": 0.7045,
+            "raw_auc": 0.7045,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.525,
+            "raw_auc": 0.475,
+            "direction": "lower"
+          }
+        },
+        "hue_entropy": {
+          "mean_good": 0.1736,
+          "mean_ok": 0.0199,
+          "mean_bad": 0.1575,
+          "median_good": 0.1413,
+          "median_ok": 0.0171,
+          "median_bad": 0.136,
+          "spearman_rho": 0.0247,
+          "auc_bad_vs_rest": {
+            "auc": 0.7121,
+            "raw_auc": 0.7121,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.7833,
+            "raw_auc": 0.7833,
+            "direction": "higher"
+          }
+        },
+        "hue_dispersion": {
+          "mean_good": 0.0754,
+          "mean_ok": 0.0072,
+          "mean_bad": 0.0312,
+          "median_good": 0.1007,
+          "median_ok": 0.0073,
+          "median_bad": 0.0197,
+          "spearman_rho": 0.1302,
+          "auc_bad_vs_rest": {
+            "auc": 0.6515,
+            "raw_auc": 0.6515,
+            "direction": "higher"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.8333,
+            "raw_auc": 0.8333,
+            "direction": "higher"
+          }
+        },
+        "edge_dens": {
+          "mean_good": 0.1533,
+          "mean_ok": 0.1158,
+          "mean_bad": 0.1288,
+          "median_good": 0.1315,
+          "median_ok": 0.1045,
+          "median_bad": 0.1299,
+          "spearman_rho": 0.336,
+          "auc_bad_vs_rest": {
+            "auc": 0.5758,
+            "raw_auc": 0.4242,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.8,
+            "raw_auc": 0.8,
+            "direction": "higher"
+          }
+        },
+        "flat_plane": {
+          "mean_good": 0.3635,
+          "mean_ok": 0.6449,
+          "mean_bad": 0.5795,
+          "median_good": 0.3114,
+          "median_ok": 0.6634,
+          "median_bad": 0.5568,
+          "spearman_rho": -0.3126,
+          "auc_bad_vs_rest": {
+            "auc": 0.5303,
+            "raw_auc": 0.4697,
+            "direction": "lower"
+          },
+          "auc_good_vs_rest": {
+            "auc": 0.9,
+            "raw_auc": 0.1,
+            "direction": "lower"
+          }
+        }
+      }
+    }
+  }
+}
