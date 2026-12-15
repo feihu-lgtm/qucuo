@@ -1,0 +1,19 @@
+{
+  "archived_at": "2026-12-15T14:01:27.110689+08:00",
+  "files": [
+    {
+      "file": "analyze_r0x.py",
+      "source_path": "/Users/sagev/Library/Application Support/orca/agy-sessions/6f09349d59c4a85da176313961d45abd/brain/a0071c84-d221-4780-b17b-d8a1e47c30af/scratch/analyze_r0x.py",
+      "sha256": "f03a82cfaa5f947d186285beb780677f3f335bfa1f0d3cfc86a7a2af4ff72652",
+      "bytes": 13114,
+      "copied_at": "2026-12-15T14:01:27.111663+08:00"
+    },
+    {
+      "file": "r0x_full_metrics.json",
+      "source_path": "/Users/sagev/Library/Application Support/orca/agy-sessions/6f09349d59c4a85da176313961d45abd/brain/a0071c84-d221-4780-b17b-d8a1e47c30af/scratch/r0x_full_metrics.json",
+      "sha256": "195c93cf8f699e882d64be40c4504643ff1bc0019a62803b7d710e4ba0515cf5",
+      "bytes": 379035,
+      "copied_at": "2026-12-15T14:01:27.112196+08:00"
+    }
+  ]
+}
