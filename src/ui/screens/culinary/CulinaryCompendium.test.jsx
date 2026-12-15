@@ -7,6 +7,7 @@ import CulinaryCompendium, {
   COMPENDIUM_PAGES, INITIAL_COMPENDIUM_UI, NO_ORIGIN, compendiumUiReducer, filterByOwn, groupByOrigin,
 } from "./CulinaryCompendium.jsx";
 import { culinaryCompendiumView } from "../../../store/culinaryCompendiumView.js";
+import { ITEM_NAME_ART } from "../../../domain/data/art/artManifest.js";
 import { INGREDIENT_GOODS_2, INGREDIENT_GOODS_ZHONGYUAN } from "../../../domain/data/items/catalog.js";
 
 const render = (view, page) => renderToStaticMarkup(createElement(CulinaryCompendium, { view, initialUi: { ...INITIAL_COMPENDIUM_UI, page } }));
@@ -143,7 +144,8 @@ describe("风物录与锅具谱的物品专图", () => {
   });
 
   it("已见与未见：未见卡片专图降饱和（is-dim）、文字淡化；已见专图不降", () => {
-    const seenName = empty.ingredients.entries[0].name;
+    // 挑一件已有专图的食材；没出图的食材按形制取图，形制图未出时显示线描图标
+    const seenName = empty.ingredients.entries.find((e) => Object.hasOwn(ITEM_NAME_ART, e.name)).name;
     const view = { ...empty, ingredients: { ...empty.ingredients, seen: 1, entries: empty.ingredients.entries.map((e) => ({ ...e, seen: e.name === seenName })) } };
     const html = render(view, "terroir");
     const seenCell = cellsOf(html).find((c) => c.includes(`>${seenName}<`));
@@ -156,7 +158,8 @@ describe("风物录与锅具谱的物品专图", () => {
   });
 
   it("按「已得」筛选之后卡片照样带图；★ 奇珍纪念册照旧", () => {
-    const seenName = empty.ingredients.entries[0].name;
+    // 挑一件已有专图的食材；没出图的食材按形制取图，形制图未出时显示线描图标
+    const seenName = empty.ingredients.entries.find((e) => Object.hasOwn(ITEM_NAME_ART, e.name)).name;
     const view = { ...empty, ingredients: { ...empty.ingredients, seen: 1, entries: empty.ingredients.entries.map((e) => ({ ...e, seen: e.name === seenName })) } };
     const html = renderToStaticMarkup(createElement(CulinaryCompendium, { view, initialUi: { ...INITIAL_COMPENDIUM_UI, page: "terroir", own: { ...INITIAL_COMPENDIUM_UI.own, terroir: "have" } } }));
     const cells = cellsOf(html);
@@ -165,11 +168,12 @@ describe("风物录与锅具谱的物品专图", () => {
     expect(html).toContain("★ 奇珍纪念册");
   });
 
-  it("锅具谱卡片头部挂锅具专图（18 口都有现成图），未得的降饱和", () => {
+  it("锅具谱卡片头部挂锅具专图（还没出图的锅显示线描图标），未得的降饱和", () => {
     const html = render(empty, "cookware");
     const heads = html.split('class="cook-cmp-card-head"').slice(1);
     expect(heads).toHaveLength(empty.cookware.total);
-    for (const head of heads) expect(head).toMatch(/^><span class="item-art item-art--md( is-dim)? cook-cmp-art"><img src="[^"]+\.webp"/);
+    expect(heads.filter((h) => /^><span class="item-art item-art--md( is-dim)? cook-cmp-art"><img src="[^"]+\.webp"/.test(h)).length)
+      .toBeGreaterThanOrEqual(empty.cookware.total - 1); // 苏家老铜锅在待出专图清单里
     expect(heads.some((h) => h.includes("is-dim"))).toBe(true);
   });
 });

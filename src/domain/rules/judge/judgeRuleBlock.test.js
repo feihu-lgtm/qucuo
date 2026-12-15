@@ -129,3 +129,13 @@ describe("parseGroupTalkSeal 在场白名单过滤", () => {
     expect(r.dropped).toEqual(["才旦"]);
   });
 });
+
+describe("物件券附可选形制", () => {
+  it("物件券按券的大类列形制名，食物券列器形，银两券不列", () => {
+    const line = renderWarrantAffixWhitelists([{ warrantId: "W1_1", op: "GRANT_ITEM", category: "weapon", allowedAffixes: [] }]);
+    expect(line).toContain("；形制：剑、刀、软鞭与索");
+    expect(line).toContain("斧与钺");
+    expect(renderWarrantAffixWhitelists([{ warrantId: "W1_2", op: "GRANT_FOOD", allowedAffixes: [] }])).toContain("形制：肉菜");
+    expect(renderWarrantAffixWhitelists([{ warrantId: "W1_3", op: "GRANT_SILVER", category: "misc", allowedAffixes: [] }])).not.toContain("形制");
+  });
+});

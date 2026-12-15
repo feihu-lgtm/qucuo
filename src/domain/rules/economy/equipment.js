@@ -71,7 +71,7 @@ export function discountedBuyPrice(buyPrice, wit = 5) {
 }
 
 export function makeItem({ name, category = ITEM_CATEGORY.MISC, quality = "白", desc = "",
-                           effect, sixDim, consumable, tags, atkMul, defMul } = {}) {
+                           effect, sixDim, consumable, tags, atkMul, defMul, form } = {}) {
   // 攻防倍率：与 makeCatalogItem 同一把尺子——乘在品质基准上（白7→红100 那套），
   // 最终仍折成 atk/def 加数进战斗公式。入册定制装备时玩家调的就是它。
   const base = statsForQuality(category, quality);
@@ -91,6 +91,8 @@ export function makeItem({ name, category = ITEM_CATEGORY.MISC, quality = "白",
     ...(sixDim ? { sixDim: { ...sixDim } } : {}),
     ...(consumable ? { consumable: { ...consumable } } : {}),
     ...(tags ? { tags: [...tags] } : {}),
+    // 形制（itemForms.js）：打造、定制等知道自己造的是什么的调用方直接传，物品图按它取
+    ...(form ? { form } : {}),
   };
   // 攻防倍率乘在品质基准上（覆盖 statsForQuality 的原始值）
   if (base.atk != null && atkMul != null) out.atk = Math.round(base.atk * atkMul);

@@ -4,6 +4,7 @@
 // 替换 runTurn 原五行数组：锚点/分寸/条件券/SEAL 五行 JSON 全键契约、
 // 天机券词条白名单逐券渲染、不知情者反应导引并块。
 import { renderJudgeVerdict, renderCausalBudget } from "./judgeTurn.js";
+import { formChoicesFor } from "../../data/items/itemForms.js";
 
 // 不知情反应导引并块：有 guidance 的 NPC 逐行列出，都没有就给空串
 export function renderReactionGuides(reactionGuides = []) {
@@ -13,7 +14,14 @@ export function renderReactionGuides(reactionGuides = []) {
   return lines.length ? `在场者知情边界：\n${lines.join("\n")}` : "";
 }
 
-// 条件券词条白名单逐券渲染：⟦W编号⟧ 允许词条：xxx、xxx｜无（0 点白板）
+// 物件券与食物券可选的形制名（物品图按形制取图）；食材券、银两券、武学券不列。
+function warrantFormChoices(w) {
+  if (w.op === "GRANT_FOOD") return formChoicesFor("food");
+  if (w.op && w.op !== "GRANT_ITEM") return [];
+  return formChoicesFor(w.category);
+}
+
+// 条件券词条白名单逐券渲染：⟦W编号⟧ 允许词条：xxx、xxx｜无（0 点白板）；物件券另附可选形制
 export function renderWarrantAffixWhitelists(warrants = []) {
   return (warrants || [])
     .filter((w) => w && w.warrantId)
@@ -21,7 +29,9 @@ export function renderWarrantAffixWhitelists(warrants = []) {
       const affixes = Array.isArray(w.allowedAffixes) && w.allowedAffixes.length
         ? w.allowedAffixes.join("、")
         : "无（0 点白板）";
-      return `  ⟦${w.warrantId}⟧ 允许词条：${affixes}`;
+      const forms = warrantFormChoices(w);
+      const formText = forms.length ? `；形制：${forms.map((f) => f.name).join("、")}` : "";
+      return `  ⟦${w.warrantId}⟧ 允许词条：${affixes}${formText}`;
     })
     .join("\n");
 }
@@ -56,7 +66,7 @@ ${guidesText}
 四、尾章。正文写完，另起一行写 ---SEAL---，再起一行写一行 JSON，不加代码围栏：
 {"fills":{},"respondedNpcs":[],"spontaneousPact":null,"mentionedNewNpcs":[],"emergedNpc":null,"beat":"none","salience":0${intimateSceneKey}}
 · fills：上面每有一张 ⟦W编号⟧ 空白券，就按编号填一项。
-  物件券：{"name":"合乎此地与品阶的物名","chosenAffix":"从这张券允许的词条里选一个，没有就填空串","desc":"不超过 40 字，只写外观与手感"}
+  物件券：{"name":"合乎此地与品阶的物名","form":"从这张券列出的形制里照抄一个，与物名和外观相符","chosenAffix":"从这张券允许的词条里选一个，没有就填空串","desc":"不超过 40 字，只写外观与手感"}
 ${whitelistLines}
   武学券：{"name":"招式或功法名","skillType":"招式、内功、轻功三选一","archetype":"硬攻、防守反击、趁虚、致乱、封穴、蓄势、施毒、回气、疗伤九选一","desc":"不超过 40 字，写它的路数"}
 · respondedNpcs：本轮真正开口，或用动作直接回应 ${playerName} 的在场者。只被提到、只在一旁看着的不算；没有就给 []。

@@ -17,6 +17,7 @@ import { ensureItemId, mintItemId } from "../clapboard/entityId.js";
 import { seededRand } from "../../../utils/seededRandom.js";
 import { compileAffix } from "./affixPointTable.js";
 import { tierNameOf, tierOfQuality } from "../../data/items/tierNames.js";
+import { FORM_BY_ID, formIdFromChoice } from "../../data/items/itemForms.js";
 
 function qualityRank(q) {
   const i = QUALITY.indexOf(q);
@@ -44,6 +45,8 @@ function compileIngredientBranch(warrant, sealFill, { turn, seq, luck }) {
     || TREASURE_TEMPLATES[Math.floor(rng() * TREASURE_TEMPLATES.length)];
 
   let item = rollTreasure(tpl.id, rng);
+  // 奇珍食材的形制就是它的母版，取图不必再判
+  if (FORM_BY_ID[`ingredient.${tpl.id}`]) item = { ...item, form: `ingredient.${tpl.id}` };
 
   // 若天机券明确锁了品阶（且合法），按券锁品阶；星级支持券定或气运≥8小幅抬升（确定性）
   const lockedQuality = QUALITY.includes(warrant.quality) ? warrant.quality : item.quality;
@@ -143,6 +146,8 @@ function compileFoodBranch(warrant, sealFill, { turn, seq }) {
 
   if (!catalogHit) {
     item.flavor = flavor;
+    const form = formIdFromChoice("food", sealFill?.form);
+    if (form) item.form = form;
     const shelfDays = warrant.shelfDays !== undefined
       ? warrant.shelfDays
       : (consumable.kind === "brew" || consumable.kind === "elixir" ? null : 3);
@@ -222,6 +227,11 @@ export function compileEmergentItem(warrant, sealFill, { luck = 0 } = {}) {
   // 条件券新铸物打 noCatalog 盾：读档 backfill 不得按撞名把图鉴词条/六维补进来
   if (warrant.conditional) item.noCatalog = true;
   if (sealFill.desc && !item.desc) item.desc = sealFill.desc;
+  // 说书人在尾章照抄的形制：只认本券大类的形制名，抄错就不挂，取图退回名字猜测
+  if (!catalogHit) {
+    const form = formIdFromChoice(warrant.category || "misc", sealFill.form);
+    if (form) item.form = form;
+  }
   // 出生落款 + 空器史（器史演化在 WO-23）
   item.provenance = { ...(warrant.origin || {}), factId: warrant.factId || "" };
   item.history = [];

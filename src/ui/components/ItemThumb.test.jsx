@@ -12,11 +12,11 @@ const ring = { id: "it_q2", name: "铁扳指", category: "accessory", quality: "
 const html = (type, props) => renderToStaticMarkup(createElement(type, props));
 
 describe("ItemThumb 物品缩略图", () => {
-  it("挂品阶与实物图：通用归类兜底到武器剑图", () => {
+  it("挂品阶与形制图：青鸢尾标注为镖与飞刀，取镖的形制图", () => {
     const out = html(ItemThumb, { item: sword, size: "sm" });
     expect(out).toContain('class="item-thumb item-thumb--sm is-high"');
     expect(out).toContain('data-quality="橙"');
-    expect(out).toContain("item/weapon-sword.webp");
+    expect(out).toContain("item/weapon-hidden.webp");
   });
 
   it("低品不加外沿微光；没有物品对象时不渲染", () => {
