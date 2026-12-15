@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ITEM_FORMS } from "../../src/domain/data/items/itemForms.js";
 import PENDING from "./itemArtPending.json" with { type: "json" };
-import { FORM_EN, buildItemArtSheets } from "./itemArtWorkOrders.mjs";
+import { FORM_EN, buildItemArtSheets, layoutVersionOf } from "./itemArtWorkOrders.mjs";
 
 describe("物品图工单", () => {
   const sheets = buildItemArtSheets();
@@ -34,8 +34,17 @@ describe("物品图工单", () => {
 
   it("工单 JSON 与当前数据一致（登记一批图后要重跑 buildItemArtWorkOrders.mjs）", () => {
     const json = JSON.parse(readFileSync("scripts/art/itemArtWorkOrders.json", "utf8"));
-    expect(json.map((s) => [s.id, s.cols, s.rows, s.cells.map((c) => c.key)])).toEqual(
-      sheets.map((s) => [s.id, s.cols, s.rows, s.cells.map((c) => c.key)]),
+    expect(json.map((s) => [s.id, s.layoutVersion, s.cols, s.rows, s.cells.map((c) => c.key)])).toEqual(
+      sheets.map((s) => [s.id, s.layoutVersion, s.cols, s.rows, s.cells.map((c) => c.key)]),
     );
+  });
+
+  it("版式校验码随有序格位映射变化，登记后重编号不会复用旧版式", () => {
+    for (const s of sheets) expect(s.layoutVersion, s.id).toMatch(/^[0-9a-f]{10}$/);
+    const first = sheets[0];
+    const shifted = { ...first, cells: first.cells.slice(1) };
+    expect(layoutVersionOf(shifted)).not.toBe(first.layoutVersion);
+    const same = { ...first, cells: first.cells.map((c) => ({ ...c })) };
+    expect(layoutVersionOf(same)).toBe(first.layoutVersion);
   });
 });

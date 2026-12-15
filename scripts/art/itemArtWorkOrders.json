@@ -2,6 +2,7 @@
  {
   "id": "IF-W01",
   "phase": "L1",
+  "layoutVersion": "54ba825bd3",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -178,6 +179,7 @@
  {
   "id": "IF-W02",
   "phase": "L1",
+  "layoutVersion": "b370d7c2f6",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -354,6 +356,7 @@
  {
   "id": "IF-W03",
   "phase": "L1",
+  "layoutVersion": "214ec58518",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -460,6 +463,7 @@
  {
   "id": "IF-A01",
   "phase": "L1",
+  "layoutVersion": "ea14d3d75d",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -636,6 +640,7 @@
  {
   "id": "IF-A02",
   "phase": "L1",
+  "layoutVersion": "4bd364710e",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -812,6 +817,7 @@
  {
   "id": "IF-A03",
   "phase": "L1",
+  "layoutVersion": "aa9dffa064",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -827,6 +833,7 @@
  {
   "id": "IF-J01",
   "phase": "L1",
+  "layoutVersion": "48d26e484b",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1003,6 +1010,7 @@
  {
   "id": "IF-J02",
   "phase": "L1",
+  "layoutVersion": "3a2b92d12a",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1179,6 +1187,7 @@
  {
   "id": "IF-J03",
   "phase": "L1",
+  "layoutVersion": "9f6953599d",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1222,6 +1231,7 @@
  {
   "id": "IF-M01",
   "phase": "L1",
+  "layoutVersion": "64ac05e32a",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1398,6 +1408,7 @@
  {
   "id": "IF-M02",
   "phase": "L1",
+  "layoutVersion": "31670e6c0a",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1574,6 +1585,7 @@
  {
   "id": "IF-M03",
   "phase": "L1",
+  "layoutVersion": "44e807bd41",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1750,6 +1762,7 @@
  {
   "id": "IF-M04",
   "phase": "L1",
+  "layoutVersion": "7876308b08",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1779,6 +1792,7 @@
  {
   "id": "IF-F01",
   "phase": "L1",
+  "layoutVersion": "e194dca2d7",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -1955,6 +1969,7 @@
  {
   "id": "IF-F02",
   "phase": "L1",
+  "layoutVersion": "b7ae344358",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2019,6 +2034,7 @@
  {
   "id": "IF-G01",
   "phase": "L1",
+  "layoutVersion": "a99d62f6fa",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2125,6 +2141,7 @@
  {
   "id": "IF-X01",
   "phase": "L1",
+  "layoutVersion": "eb44ce2e21",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2168,6 +2185,7 @@
  {
   "id": "IN-P1-01",
   "phase": "P1",
+  "layoutVersion": "ad0ed7c5fa",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2344,6 +2362,7 @@
  {
   "id": "IN-P1-02",
   "phase": "P1",
+  "layoutVersion": "04b9772b10",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2520,6 +2539,7 @@
  {
   "id": "IN-P1-03",
   "phase": "P1",
+  "layoutVersion": "bb15e3b878",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2696,6 +2716,7 @@
  {
   "id": "IN-P1-04",
   "phase": "P1",
+  "layoutVersion": "87dd0c8d03",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -2872,6 +2893,7 @@
  {
   "id": "IN-P1-05",
   "phase": "P1",
+  "layoutVersion": "96cca25fc2",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -3048,6 +3070,7 @@
  {
   "id": "IN-P1-06",
   "phase": "P1",
+  "layoutVersion": "357164849c",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -3224,6 +3247,7 @@
  {
   "id": "IN-P1-07",
   "phase": "P1",
+  "layoutVersion": "04bc4dda06",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -3400,6 +3424,7 @@
  {
   "id": "IN-P1-08",
   "phase": "P1",
+  "layoutVersion": "4d657b4b08",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -3576,6 +3601,7 @@
  {
   "id": "IN-P1-09",
   "phase": "P1",
+  "layoutVersion": "33dd999fd6",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -3752,6 +3778,7 @@
  {
   "id": "IN-P1-10",
   "phase": "P1",
+  "layoutVersion": "b44ab3cfdd",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -3928,6 +3955,7 @@
  {
   "id": "IN-P1-11",
   "phase": "P1",
+  "layoutVersion": "8b0c845dcd",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -4104,6 +4132,7 @@
  {
   "id": "IN-P1-12",
   "phase": "P1",
+  "layoutVersion": "2588274a83",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -4280,6 +4309,7 @@
  {
   "id": "IN-P1-13",
   "phase": "P1",
+  "layoutVersion": "95ee22429f",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -4456,6 +4486,7 @@
  {
   "id": "IN-P1-14",
   "phase": "P1",
+  "layoutVersion": "96a695c2e3",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -4632,6 +4663,7 @@
  {
   "id": "IN-P1-15",
   "phase": "P1",
+  "layoutVersion": "0ba22ac62e",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -4724,6 +4756,7 @@
  {
   "id": "IN-P2-01",
   "phase": "P2",
+  "layoutVersion": "3cc5b8b6b9",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -4900,6 +4933,7 @@
  {
   "id": "IN-P2-02",
   "phase": "P2",
+  "layoutVersion": "37ef495cfd",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -5076,6 +5110,7 @@
  {
   "id": "IN-P2-03",
   "phase": "P2",
+  "layoutVersion": "108bbaf1b2",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -5252,6 +5287,7 @@
  {
   "id": "IN-P2-04",
   "phase": "P2",
+  "layoutVersion": "e609cc1d7d",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -5428,6 +5464,7 @@
  {
   "id": "IN-P2-05",
   "phase": "P2",
+  "layoutVersion": "4a89980259",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -5604,6 +5641,7 @@
  {
   "id": "IN-P2-06",
   "phase": "P2",
+  "layoutVersion": "37d17fea92",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -5682,6 +5720,7 @@
  {
   "id": "IN-P3-01",
   "phase": "P3",
+  "layoutVersion": "c0d532be1c",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -5858,6 +5897,7 @@
  {
   "id": "IN-P3-02",
   "phase": "P3",
+  "layoutVersion": "6a71eceae8",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -6034,6 +6074,7 @@
  {
   "id": "IN-P3-03",
   "phase": "P3",
+  "layoutVersion": "6f556dcc0c",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -6210,6 +6251,7 @@
  {
   "id": "IN-P3-04",
   "phase": "P3",
+  "layoutVersion": "ba0ff29b10",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -6386,6 +6428,7 @@
  {
   "id": "IN-P3-05",
   "phase": "P3",
+  "layoutVersion": "a05c97545c",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -6562,6 +6605,7 @@
  {
   "id": "IN-P3-06",
   "phase": "P3",
+  "layoutVersion": "e8a1abda50",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -6738,6 +6782,7 @@
  {
   "id": "IN-P3-07",
   "phase": "P3",
+  "layoutVersion": "62335d216b",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -6914,6 +6959,7 @@
  {
   "id": "IN-P3-08",
   "phase": "P3",
+  "layoutVersion": "ef9bee98cd",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -7090,6 +7136,7 @@
  {
   "id": "IN-P3-09",
   "phase": "P3",
+  "layoutVersion": "7ac6ad77f2",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -7266,6 +7313,7 @@
  {
   "id": "IN-P3-10",
   "phase": "P3",
+  "layoutVersion": "e27401bcb4",
   "cols": 6,
   "rows": 4,
   "cells": [
@@ -7442,6 +7490,7 @@
  {
   "id": "IN-P3-11",
   "phase": "P3",
+  "layoutVersion": "e50f70acab",
   "cols": 6,
   "rows": 4,
   "cells": [

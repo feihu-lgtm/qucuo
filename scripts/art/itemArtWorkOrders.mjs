@@ -2,6 +2,7 @@
 // docs/美术_物品图工单与提示词.md 与 scripts/art/itemArtWorkOrders.json 由
 // scripts/art/buildItemArtWorkOrders.mjs 从这里生成；改提示词只改这里，再跑一次生成脚本。
 // 出图、切图、登记的流程见生成出来的文档第一节。
+import { createHash } from "node:crypto";
 import { CATALOG } from "../../src/domain/data/items/catalog.js";
 import { ADVENTURER_POOL } from "../../src/domain/data/adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../../src/domain/data/adventurers/adventurersIP.js";
@@ -150,6 +151,14 @@ const CHUNK = COLS * ROWS;
 const chunk = (arr, n = CHUNK) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 const pad2 = (n) => String(n).padStart(2, "0");
 
+// 版式校验码：工单号会因前面的批次登记后重新编号，不能单独用来认原图。
+// 把工单号、网格和有序格位键一起做散列，重切时必须拿本版式生成的 `<工单号>-<校验码>` 原图。
+export function layoutVersionOf(sheet) {
+  const cells = sheet.cells.map((c) => [c.key, c.register || "", c.form || "", c.band || "", c.category || ""].join(":"));
+  const payload = [sheet.id, sheet.cols, sheet.rows, ...cells].join("|");
+  return createHash("sha256").update(payload).digest("hex").slice(0, 10);
+}
+
 // ── L1 形制图：每个形制按档位数补齐还缺的格子 ──
 export function formCells() {
   const cells = [];
@@ -264,5 +273,5 @@ export function buildItemArtSheets() {
       sheets.push({ id: `IN-${phase}-${pad2(i + 1)}`, layer: "L0", phase, title: PHASE_TITLE[phase], cols: COLS, rows: ROWS, cells, prompt: sheetPrompt(cells, { chineseNotes: true }) });
     });
   }
-  return sheets;
+  return sheets.map((sheet) => ({ ...sheet, layoutVersion: layoutVersionOf(sheet) }));
 }

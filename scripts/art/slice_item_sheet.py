@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """把一张物品宫格原图按工单的 cols×rows 切成若干张 414x414 webp，写进 public/art/item/。
 
-用法：python3 scripts/art/slice_item_sheet.py <宫格原图> <工单号> [--skip 3,7]
-支持 jpg/jpeg/png/webp 原图；格子的网格数与文件名取自 scripts/art/itemArtWorkOrders.json（缺省 cols=3, rows=3）；
+用法：python3 scripts/art/slice_item_sheet.py <宫格原图> <工单号>-<版式校验码>.<ext> <工单号> [--skip 3,7]
+支持 jpg/jpeg/png/webp 原图；原图文件名必须以 `-<版式校验码>` 结尾，校验码与工单当前格位映射不符时拒绝切图，避免登记重编号后旧原图被切成错配物品。
 --skip 列出画坏的格号，不切；empty 格自动跳过。
 需要 Pillow（pip3 install pillow）。
 """
@@ -47,6 +47,15 @@ def main(argv):
     sheet = next((s for s in orders if s["id"] == sheet_id), None)
     if not sheet:
         print(f"找不到工单 {sheet_id}，先跑 node scripts/art/buildItemArtWorkOrders.mjs")
+        return 1
+    layout_version = sheet.get("layoutVersion")
+    if not layout_version:
+        print(f"工单 {sheet_id} 缺少 layoutVersion，先跑 node scripts/art/buildItemArtWorkOrders.mjs")
+        return 1
+    expected_suffix = f"-{layout_version}"
+    if not src.stem.endswith(expected_suffix):
+        print(f"原图文件名 {src.name} 未带当前工单 {sheet_id} 的版式校验码 {expected_suffix}；"
+              f"请按工单文档用 `<工单号>-{layout_version}>` 命名原图，或核对是不是把旧批次原图拿来重切。")
         return 1
     cols = int(sheet.get("cols") or 3)
     rows = int(sheet.get("rows") or 3)
