@@ -300,14 +300,14 @@ export function parleyFailedResult(active) {
 const backfillKeyOf = (active) => `crime:${active.id}`;
 
 // 说书人现场一段的请求：事实种子 + 双方人设；成品不预制。
-export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "", peaceful = false, helper = null } = {}) {
+export function crimeNarrationRequest(active, { perpNpc = null, victimNpc = null, phase = "start", outcomeFact = "", peaceful = false, helper = null, slainNames = [] } = {}) {
   const type = CRIME_BY_ID[active?.type];
   const group = OUTLAW_BY_ID[active?.outlaw];
   const persona = (npc, role) => (npc ? `${role}：${npc.name}${npc.gender ? `（${npc.gender}）` : ""}${npc.title ? `，${npc.title}` : ""}${npc.brief ? `，${npc.brief}` : ""}${npc.look ? `，外貌${npc.look}` : ""}` : `${role}：${role === "行凶者" ? active.perp : active.victim}`);
   const peacefulEnd = `你是曲措乡的说书人。下面一桩市井恶行已经由主角出面交涉平息，经过由系统定好。用白话古文写一段六十到一百二十字，写主角怎么开口说和或掏钱打发、行凶者怎么罢手离开、受害者怎样脱了身。这件事没有动手，不写打斗，不写谁胜谁负，也不写谁与谁结仇。照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const sys = phase !== "start" && peaceful ? peacefulEnd : phase === "start"
     ? `你是曲措乡的说书人。眼前地方上正冒出一桩市井恶行，事实已由系统定好。用白话古文写一段八十到一百四十字的现场，贴着双方真实人设与出身写，张力拉满，写到主角必须拿主意的那一刻收住，不替主角做决定，不写结果。主角称「你」。${type?.victimFemale ? "只写险境与挣扎，不写施暴得逞。" : ""}不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」），不写任何数字。只输出正文。`
-    : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结，以及两人从此结下了仇。胜负照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
+    : `你是曲措乡的说书人。下面一桩市井恶行已经收场，胜负由系统定好。用白话古文写一段六十到一百二十字，写清双方怎么交的手、谁占了上风、这件事怎么作结${slainNames.length ? `。${slainNames.join("、")}已经当场毙命，死人不再起身、不再开口，也不写和死人结仇` : "，以及两人从此结下了仇"}。胜负照事实写，不改判，不写任何数字，不用冒号破折号，凡人物开口一律用直角引号「」直接包住原话、禁无引号逗号转述（须写「喝道「……」」，禁写「喝道，……」）。只输出正文。`;
   const user = [
     `地点：${[active?.district, active?.inner].filter(Boolean).join("·")}`,
     `恶行：${type?.label || ""}。${type ? type.seedCue(active.perp, active.victim) : ""}`,
@@ -484,6 +484,11 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
   let flag = null;
   let charChange = null;
   const parleyed = out === "parley_reason" || out === "parley_pay";
+  // 生死簿：生死战里已垂死或身亡的人，收场与说书人都不许再写他逃走、爬起来放狠话
+  //（存档实录：战报三人气绝身亡，收场却写两人四散而逃、主犯捂脸爬起要报仇）。
+  const fateOf = (name) => state?.varTree?.世界?.生死?.[name]?.status;
+  const isSlain = (name) => fateOf(name) === "dying" || fateOf(name) === "dead";
+  const slainHere = [active.perp, ...(active.members || [])].filter(isSlain);
   if (out === "parley_reason") {
     fact = `你出面说和，劝住了${active.perp}，${active.victim}免了这一劫`;
     角色Fn = (r) => bumpAffection(r, active.victim, 5);
@@ -519,9 +524,14 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
   } else if (out === "parley_backdown") {
     fact = `你说和不成，又收手退开，${active.perp}得逞而去`;
   } else if (out === "brave_win") {
-    fact = active.members?.length
-      ? `你见义勇为，打赢了${active.perp}一伙，救下${active.victim}，${active.members.join("、")}四散而逃`
+    const members = active.members || [];
+    const slain = slainHere;
+    const fled = members.filter((m) => !isSlain(m));
+    fact = members.length
+      ? `你见义勇为，打赢了${active.perp}一伙，救下${active.victim}`
       : `你见义勇为，打赢了${active.perp}，救下${active.victim}`;
+    if (slain.length) fact += `，${slain.join("、")}当场毙命`;
+    if (fled.length) fact += `，${fled.join("、")}四散而逃`;
     角色Fn = (r) => bumpAffection(r, active.victim, 8);
     dao = { ...(state?.dao || {}), karma: ((state?.dao || {}).karma || 0) + 5 };
     logs.push({ t: "affection", text: `  💗 ${active.victim}被你救下，好感 +8` }, { t: "sys", text: "  见义勇为，善缘 +5" });
@@ -566,8 +576,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
   const grudge = { a: active.perp, b: active.victim, crimeId: active.id, since: time };
   const key = `${backfillKeyOf(active)}:end`;
   // 恶徒已在这一架里伏诛（生死簿记着垂死或身亡）：死人不再跟谁结仇，收场只写伏诛（#1007 存档审计第 2 条）
-  const perpFate = state?.varTree?.世界?.生死?.[active.perp]?.status;
-  const perpSlain = perpFate === "dying" || perpFate === "dead";
+  const perpSlain = isSlain(active.perp);
   const settledQuiet = parleyed || perpSlain;
   logs.unshift({ t: "sys", text: `  市井恶行收场：${fact}。${parleyed ? "这件事就此平息。" : perpSlain ? `${active.perp}已伏诛，这桩恶行就此了结。` : `${active.perp}与${active.victim}从此结了仇。`}`, fillKey: key, fillSlot: 0 });
   return {
@@ -596,7 +605,7 @@ export function closeCrime(state, active, { outcome = "standby", price = 0, help
     logs,
     // 出手之人收势后对主角说的那一两句，同这段收场一起交说书人现写（只给性情与胜负，零预制台词）
     crimeNarration: { key, request: crimeNarrationRequest(active, {
-      perpNpc, victimNpc, phase: "end", outcomeFact: fact, peaceful: parleyed,
+      perpNpc, victimNpc, phase: "end", outcomeFact: fact, peaceful: parleyed, slainNames: parleyed ? [] : slainHere,
       helper: helperNpc ? { name: helper, temper: helperTemper.label, knot: helperTemper.knot, won: helperWon } : null,
     }) },
   };

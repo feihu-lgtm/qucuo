@@ -236,3 +236,25 @@ describe("降频与免扰（玩家反馈：太频繁、新手村满是恶人、�
     if (again) expect(again.logs[0].text).not.toContain(withGiver.giver);
   });
 });
+
+describe("生死战收场按生死簿写（存档实录：三人气绝，收场却写两人逃走、主犯爬起放狠话）", () => {
+  it("主犯与同伙都已身亡：不写四散而逃，说书人被告知死人不起身不开口不结仇", () => {
+    const active = { id: "c1", type: CRIME_TYPES[0].id, perp: "罗壳宝", victim: "风吹雪", members: ["刘半仙", "王癞子"], district: "锦官城" };
+    const s = { time: 100, room: { npcs: [] }, varTree: { 世界: { 市井恶行: { active }, 生死: { 罗壳宝: { status: "dead" }, 刘半仙: { status: "dead" }, 王癞子: { status: "dying" } } } } };
+    const res = closeCrime(s, active, { outcome: "brave_win" });
+    const head = res.logs[0].text;
+    expect(head).not.toContain("四散而逃");
+    expect(head).toContain("罗壳宝、刘半仙、王癞子当场毙命");
+    expect(head).toContain("已伏诛");
+    expect(res.crimeNarration.request.sys).toContain("死人不再起身");
+    expect(res.crimeNarration.request.sys).not.toContain("两人从此结下了仇");
+  });
+
+  it("只有主犯死了：活着的同伙照写逃走", () => {
+    const active = { id: "c2", type: CRIME_TYPES[0].id, perp: "罗壳宝", victim: "风吹雪", members: ["刘半仙"], district: "锦官城" };
+    const s = { time: 100, room: { npcs: [] }, varTree: { 世界: { 市井恶行: { active }, 生死: { 罗壳宝: { status: "dead" } } } } };
+    const head = closeCrime(s, active, { outcome: "brave_win" }).logs[0].text;
+    expect(head).toContain("罗壳宝当场毙命");
+    expect(head).toContain("刘半仙四散而逃");
+  });
+});
