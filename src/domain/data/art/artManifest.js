@@ -12,7 +12,11 @@
 //                   用通用类型图会画错的地方单独配图
 //   HOME_ART        家园设施 id（HOMESTEAD_FEATURES 里的 id）→ 文件名
 //   ROOM_ART        外层据点名 → 内层房间显示名 → 文件名，放 public/art/room/（左栏位置模块在房间描写旁显示）
-//   ITEM_NAME_ART    具名物品 → 文件名；同名不同物品时用「名称:品质」，优先于 ITEM_ART 的通用图。
+//   ITEM_NAME_ART    具名物品 → 文件名；同名不同物品时用「名称:品质」，优先于形制图。
+//   FORM_ART         物品形制（src/domain/data/items/itemForms.js 的 id）→ 凡/精/珍 三档文件名列表；
+//                    同档多张时按物品 id 稳定取一张，本档缺图向邻档取。新出的形制图在这里登记。
+//   ITEM_FALLBACK_ART 形制分不出时按大类取的中性兜底图（布裹长兵、叠好的衣物等），未出图前为空。
+//   ITEM_ART         旧 36 张通用图的文件名清单，只供画廊与文件校验；取图一律经 FORM_ART。
 //   MAP_ART         舆图底卷（M01）文件名，放 public/art/map/；没有就为 null，大地图只用代码画
 
 export const PLACE_ART = Object.freeze({
@@ -580,6 +584,47 @@ export const NPC_ART_VARIANTS = Object.freeze({
 });
 
 export const ITEM_ART = Object.freeze(["accessory-beads","accessory-charm","accessory-fang","accessory-hairpin","accessory-jade","accessory-mirror","accessory-ring","accessory-sachet","accessory-token","armor-apron","armor-cloth","armor-fur","armor-guard","armor-heavy","armor-leather","armor-monk","armor-soft","armor-taoist","misc-food","misc-herb","misc-key","misc-letter","misc-pill","misc-silver","misc-sutra","misc-talisman","misc-wine","weapon-crossbow","weapon-dagger","weapon-hammer","weapon-hidden","weapon-saber","weapon-spear","weapon-staff","weapon-sword","weapon-whip"]);
+
+export const FORM_ART = Object.freeze({
+  "weapon.sword": { 凡: ["weapon-sword"] },
+  "weapon.saber": { 凡: ["weapon-saber"] },
+  "weapon.soft_whip": { 凡: ["weapon-whip"] },
+  "weapon.dagger": { 凡: ["weapon-dagger"] },
+  "weapon.spear": { 凡: ["weapon-spear"] },
+  "weapon.hammer": { 凡: ["weapon-hammer"] },
+  "weapon.monk_staff": { 凡: ["weapon-staff"] },
+  "weapon.crossbow": { 凡: ["weapon-crossbow"] },
+  "weapon.dart": { 凡: ["weapon-hidden"] },
+  "armor.soft_armor": { 凡: ["armor-soft"] },
+  "armor.jacket": { 凡: ["armor-cloth"] },
+  "armor.fur": { 凡: ["armor-fur"] },
+  "armor.bracer": { 凡: ["armor-guard"] },
+  "armor.monk_robe": { 凡: ["armor-monk"] },
+  "armor.heavy_armor": { 凡: ["armor-heavy"] },
+  "armor.taoist_robe": { 凡: ["armor-taoist"] },
+  "armor.leather_armor": { 凡: ["armor-leather"] },
+  "armor.apron": { 凡: ["armor-apron"] },
+  "accessory.charm": { 凡: ["accessory-charm"] },
+  "accessory.jade": { 凡: ["accessory-jade"] },
+  "accessory.sachet": { 凡: ["accessory-sachet"] },
+  "accessory.token": { 凡: ["accessory-token"] },
+  "accessory.beads": { 凡: ["accessory-beads"] },
+  "accessory.fang": { 凡: ["accessory-fang"] },
+  "accessory.hairpin": { 凡: ["accessory-hairpin"] },
+  "accessory.ring": { 凡: ["accessory-ring"] },
+  "accessory.mirror": { 凡: ["accessory-mirror"] },
+  "misc.herb": { 凡: ["misc-herb"] },
+  "misc.pill": { 凡: ["misc-pill"] },
+  "misc.sutra": { 凡: ["misc-sutra"] },
+  "misc.wine": { 凡: ["misc-wine"] },
+  "misc.letter": { 凡: ["misc-letter"] },
+  "misc.money": { 凡: ["misc-silver"] },
+  "misc.talisman": { 凡: ["misc-talisman"] },
+  "misc.key": { 凡: ["misc-key"] },
+  "food.ration": { 凡: ["misc-food"] },
+});
+
+export const ITEM_FALLBACK_ART = Object.freeze({});
 
 export const ITEM_NAME_ART = Object.freeze({
   "萨迦金铜飞轮": "萨迦金铜飞轮",

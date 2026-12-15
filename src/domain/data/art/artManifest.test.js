@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   BUILDING_ART,
   BUILDING_ID_ART,
+  FORM_ART,
   HOME_ART,
   ITEM_ART,
+  ITEM_FALLBACK_ART,
   ITEM_NAME_ART,
   MAP_ART,
   NPC_ART,
@@ -18,6 +20,7 @@ import {
   SUTANG_V3_INTIMATE,
 } from "./artManifest.js";
 import { QUCUO_MAP } from "../map/qucuoMap.js";
+import { FORM_BY_ID, TIER_BANDS } from "../items/itemForms.js";
 import { BUILDING_TYPE, getBuildingsForLocation } from "../buildings/qucuoBuildings.js";
 import { HOMESTEAD_FEATURES } from "../../rules/map/homestead.js";
 import { getInnerRoom } from "../../rules/map/innerMap.js";
@@ -85,8 +88,24 @@ describe("美术素材登记表", () => {
       const file = ITEM_NAME_ART[`${name}:${quality}`] ?? ITEM_NAME_ART[name];
       expect(file, name).toBeTruthy();
     }
-    const files = new Set([...ITEM_ART, ...Object.values(ITEM_NAME_ART)].map((name) => `${name}.webp`));
+    const formFiles = Object.values(FORM_ART).flatMap((tiers) => Object.values(tiers).flat());
+    const files = new Set([...ITEM_ART, ...formFiles, ...Object.values(ITEM_FALLBACK_ART), ...Object.values(ITEM_NAME_ART)].map((name) => `${name}.webp`));
     expect(readdirSync("public/art/item").sort()).toEqual([...files].sort());
+  });
+
+  it("形制图登记：键是已定义的形制，档位只用凡精珍，登记的文件都在目录里", () => {
+    for (const [form, tiers] of Object.entries(FORM_ART)) {
+      expect(FORM_BY_ID[form], form).toBeTruthy();
+      for (const [band, list] of Object.entries(tiers)) {
+        expect(TIER_BANDS, `${form} 的档位 ${band}`).toContain(band);
+        expect(list.length, `${form}·${band} 不能是空表`).toBeGreaterThan(0);
+        for (const file of list) expect(existsSync(webpFile("item", file)), `${form}·${band}·${file}`).toBe(true);
+      }
+    }
+    for (const [cat, file] of Object.entries(ITEM_FALLBACK_ART)) expect(existsSync(webpFile("item", file)), `${cat} 兜底图`).toBe(true);
+    // 旧 36 张通用图全部已经作为某个形制的凡档在用，不留无人认领的散件
+    const used = new Set(Object.values(FORM_ART).flatMap((tiers) => Object.values(tiers).flat()));
+    for (const key of ITEM_ART) expect(used.has(key), key).toBe(true);
   });
 
   it("开局预设里的每位 NPC 都能按游戏显示名找到立绘", () => {

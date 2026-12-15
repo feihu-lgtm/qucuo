@@ -191,3 +191,22 @@ describe("食物词条（Devin Review，PR 992）", () => {
   });
 });
 
+
+describe("奇遇新物的形制", () => {
+  const base = { warrantId: "W3_1", op: "GRANT_ITEM", category: "weapon", quality: "蓝", allowedAffixes: [], origin: { turn: 3 } };
+
+  it("说书人照抄本券形制名时挂到实例上", () => {
+    const item = compileEmergentItem(base, { name: "秋水", form: "刀", desc: "" });
+    expect(item.form).toBe("weapon.saber");
+  });
+
+  it("抄错或跨大类的形制不挂", () => {
+    expect(compileEmergentItem(base, { name: "秋水", form: "大砍刀" }).form).toBeUndefined();
+    expect(compileEmergentItem(base, { name: "秋水", form: "玉佩璧坠" }).form).toBeUndefined();
+  });
+
+  it("奇珍食材用母版作形制", () => {
+    const item = compileEmergentItem({ ...base, op: "GRANT_INGREDIENT", templateId: "ice_fish" }, {});
+    expect(item.form).toBe("ingredient.ice_fish");
+  });
+});

@@ -10,7 +10,8 @@ import {
   BUILDING_ART,
   BUILDING_ID_ART,
   HOME_ART,
-  ITEM_ART,
+  FORM_ART,
+  ITEM_FALLBACK_ART,
   ITEM_NAME_ART,
   MAP_ART,
   NPC_ART,
@@ -23,6 +24,7 @@ import {
   OUTLAW_ART,
 } from "../../domain/data/art/artManifest.js";
 import { CATALOG_INDEX } from "../../domain/data/items/catalog.js";
+import { itemFormOf, tierBandOf } from "../../domain/data/items/itemForms.js";
 import { npcArtVariantContext, npcArtVariantKey, privateVariantKeyOf, resolveFormArtName } from "../../domain/rules/npc/npcArtVariant.js";
 
 const ROOT = (import.meta.env && import.meta.env.BASE_URL) || "/";
@@ -30,7 +32,6 @@ const BASE = `${ROOT}art/`;
 
 const NPC_ART_SET = new Set(NPC_ART);
 const NPC_ART_LITE_SET = new Set(NPC_ART_LITE);
-const ITEM_ART_SET = new Set(ITEM_ART);
 const QUEST_ART_SET = new Set(QUEST_ART);
 const OUTLAW_ART_SET = new Set(OUTLAW_ART);
 
@@ -140,101 +141,68 @@ export function questArtUrl(questId) {
   return `${BASE}quest/${encodeURIComponent(questId)}.webp`;
 }
 
-const WEAPON_RULES = [
-  [/弩|箭|弓/, "weapon-crossbow"],
-  [/匕|短刀|短刃|爪|刺/, "weapon-dagger"],
-  [/锤|杵|鞭锏|铎/, "weapon-hammer"],
-  [/飞刀|暗器|针|镖|翎|算盘|折扇|扇/, "weapon-hidden"],
-  [/鞭|索|带|拂尘/, "weapon-whip"],
-  [/枪|矛|戟|叉/, "weapon-spear"],
-  [/刀|弯刀|猎刀|戒刀/, "weapon-saber"],
-  [/杖|棍|棒|拐|尺|勺/, "weapon-staff"],
-  [/剑/, "weapon-sword"],
-];
+// ── 物品图 ──
+// 取图只看三样：专图表、物品形制（form）与品阶档，不再按名字和描述里的字猜（设计稿「曲措物品图设计稿」）。
+//   1. 专图：ITEM_NAME_ART 按「名称:品质」或名称精确命中。
+//   2. 配方：取对应菜肴的图（配方笺外框由界面合成），菜肴自己没有专图时用菜肴的形制图。
+//   3. 形制图：FORM_ART[form] 本档有图用本档，没有向邻档取；同档多张按物品 id 稳定取一张。
+//   4. 形制分不出或该形制还没出图：按大类取中性兜底图；兜底图未入库前返回 null，界面退回线描图标。
+const BAND_ORDER = Object.freeze({ 凡: ["凡", "精", "珍"], 精: ["精", "凡", "珍"], 珍: ["珍", "精", "凡"] });
 
-const ARMOR_RULES = [
-  [/围裙|围腰|皮围/, "armor-apron"],
-  [/袈裟|僧袍|百衲|禅衣/, "armor-monk"],
-  [/道袍|法衣|鹤氅/, "armor-taoist"],
-  [/重甲|铁甲|锁甲|战铠|玄甲/, "armor-heavy"],
-  [/护腕|护肩|护臂|护腿|护膝|皮帽|头盔/, "armor-guard"],
-  [/裘|狐|貂|豹|狼|熊皮|羊皮|毛领/, "armor-fur"],
-  [/皮甲|皮衣|皮背心|革/, "armor-leather"],
-  [/软甲|纱衣|绸衣|锦衣|织锦/, "armor-soft"],
-  [/布|衫|袍|斗篷|短打|练功服|骑装/, "armor-cloth"],
-];
+function stableIndex(seed, n) {
+  if (n <= 1) return 0;
+  let h = 0;
+  const s = String(seed || "");
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h % n;
+}
 
-const ACCESSORY_RULES = [
-  [/念珠|佛珠|手串|珠/, "accessory-beads"],
-  [/护身符|平安符|符|红线|守宫砂|结/, "accessory-charm"],
-  [/牙|角|骨/, "accessory-fang"],
-  [/簪|钗|步摇|耳坠|流苏/, "accessory-hairpin"],
-  [/镜/, "accessory-mirror"],
-  [/戒|扳指|指环/, "accessory-ring"],
-  [/香囊|荷包|囊|袋/, "accessory-sachet"],
-  [/印|牌|帖|券|令|锁片|铃|地图|烟斗|火镰/, "accessory-token"],
-  [/玉|翠|翡|珏|璧|佩|石/, "accessory-jade"],
-];
+function exactItemArt(name, quality) {
+  if (!name) return null;
+  const variant = quality ? `${name}:${quality}` : null;
+  if (variant && Object.hasOwn(ITEM_NAME_ART, variant)) return ITEM_NAME_ART[variant];
+  return Object.hasOwn(ITEM_NAME_ART, name) ? ITEM_NAME_ART[name] : null;
+}
 
-const MISC_RULES = [
-  [/信|笺|柬|函|书信|急报|密折/, "misc-letter"],
-  [/钥|匙|密匙/, "misc-key"],
-  [/酒|茶|酿|酥油茶|酪/, "misc-wine"],
-  [/炒面|糌粑|糖|饼|干粮|肉|糕|果|面|菜|食/, "misc-food"],
-  [/银|钱|元宝|金子|铜板/, "misc-silver"],
-  [/经|谱|卷|册|书|秘籍|残页|贝叶/, "misc-sutra"],
-  [/草|花|参|归|莲|茸|苓|芪|木|根|叶|脂|皮|骨|胆/, "misc-herb"],
-  [/丹|丸|散|膏|药/, "misc-pill"],
-  [/符|咒|香|油|蜡/, "misc-talisman"],
-];
-
-function matchRule(text, rules) {
-  for (const [re, key] of rules) {
-    if (re.test(text)) return key;
+// 形制 + 品阶档 → 文件名（不含扩展名）；该形制还没有任何图时返回 null。
+export function formArtKey(form, quality, seed = "") {
+  const tiers = form && FORM_ART[form];
+  if (!tiers) return null;
+  for (const band of BAND_ORDER[tierBandOf(quality)]) {
+    const files = tiers[band];
+    if (files && files.length) return files[stableIndex(seed, files.length)];
   }
   return null;
 }
 
-export function classifyItemArtKey(itemOrName) {
-  if (!itemOrName) return null;
-  const rawName = typeof itemOrName === "object" ? itemOrName.name : String(itemOrName);
-  const catalogEntry = rawName ? CATALOG_INDEX[rawName] : null;
-  const obj = typeof itemOrName === "object"
-    ? { ...(catalogEntry || {}), ...itemOrName }
-    : { name: rawName, ...(catalogEntry || {}) };
-
-  const nameText = String(obj.name || "");
-  const descText = String(obj.desc || "");
-  const cat = obj.category;
-  const pick = (rules, fallback) =>
-    matchRule(nameText, rules) || matchRule(descText, rules) || fallback;
-  let key = null;
-  if (cat === "weapon") key = pick(WEAPON_RULES, "weapon-sword");
-  else if (cat === "armor") key = pick(ARMOR_RULES, "armor-cloth");
-  else if (cat === "accessory") key = pick(ACCESSORY_RULES, "accessory-jade");
-  else if (cat === "food") key = "misc-food";
-  else if (cat === "misc") key = pick(MISC_RULES, "misc-herb");
-  else {
-    key = matchRule(nameText, WEAPON_RULES)
-      || matchRule(nameText, ARMOR_RULES)
-      || matchRule(nameText, ACCESSORY_RULES)
-      || matchRule(nameText, MISC_RULES)
-      || matchRule(descText, WEAPON_RULES)
-      || matchRule(descText, ARMOR_RULES)
-      || matchRule(descText, ACCESSORY_RULES)
-      || matchRule(descText, MISC_RULES);
-  }
-  return key && ITEM_ART_SET.has(key) ? key : null;
+function recipeDishName(name) {
+  const entry = name ? CATALOG_INDEX[name] : null;
+  if (entry?.recipeName) return entry.recipeName;
+  const m = String(name || "").match(/^(.+?)(?:配方|秘方|食谱)$/);
+  return m ? m[1] : null;
 }
 
+const itemFileUrl = (file) => `${BASE}item/${encodeURIComponent(file)}.webp`;
+
 export function itemArtUrl(itemOrName) {
-  const name = typeof itemOrName === "string" ? itemOrName : itemOrName?.name;
-  const quality = itemOrName?.quality;
-  const variant = name && quality && `${name}:${quality}`;
-  const exact = variant && Object.hasOwn(ITEM_NAME_ART, variant)
-    ? ITEM_NAME_ART[variant]
-    : name && Object.hasOwn(ITEM_NAME_ART, name) && ITEM_NAME_ART[name];
-  if (exact) return `${BASE}item/${encodeURIComponent(exact)}.webp`;
-  const key = classifyItemArtKey(itemOrName);
-  return key ? `${BASE}item/${key}.webp` : null;
+  if (!itemOrName) return null;
+  const item = typeof itemOrName === "object" ? itemOrName : { name: String(itemOrName) };
+  const catalogEntry = item.name ? CATALOG_INDEX[item.name] : null;
+  const exact = exactItemArt(item.name, item.quality);
+  if (exact) return itemFileUrl(exact);
+  const form = itemFormOf(item.category ? item : { ...catalogEntry, ...item });
+  const quality = item.quality || catalogEntry?.quality;
+  const seed = item.id || item.name;
+  if (form === "recipe") {
+    const dish = recipeDishName(item.name);
+    const dishExact = exactItemArt(dish, null);
+    if (dishExact) return itemFileUrl(dishExact);
+    const dishFile = dish ? formArtKey(itemFormOf({ ...CATALOG_INDEX[dish], name: dish }), quality, dish) : null;
+    return dishFile ? itemFileUrl(dishFile) : null;
+  }
+  const file = formArtKey(form, quality, seed);
+  if (file) return itemFileUrl(file);
+  const category = item.category || catalogEntry?.category;
+  const fallback = category && ITEM_FALLBACK_ART[category];
+  return fallback ? itemFileUrl(fallback) : null;
 }

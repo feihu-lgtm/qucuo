@@ -7,7 +7,7 @@ import { createRng } from "../../utils/rng.js";
 import {
   npcDisplayArtUrl,
   buildingArtUrl,
-  classifyItemArtKey,
+  formArtKey,
   districtOfRoomLine,
   homeArtUrl,
   itemArtUrl,
@@ -155,15 +155,39 @@ describe("按字段查图", () => {
     expect(npcArtUrl(npc, { 韩石头: "data:image/png;base64,abc" })).toBe("data:image/png;base64,abc");
   });
 
-  it("物品按类别与关键词归入 36 类实物图标", () => {
-    expect(classifyItemArtKey({ name: "鱼定长枪", category: "weapon" })).toBe("weapon-spear");
-    expect(classifyItemArtKey({ name: "青布长衫", category: "armor" })).toBe("armor-cloth");
-    expect(classifyItemArtKey({ name: "玉器轩断簪", category: "accessory" })).toBe("accessory-hairpin");
-    expect(classifyItemArtKey("青稞炒面")).toBe("misc-food");
+  it("物品按形制与品阶档取图，不再按名字或描述里的字猜", () => {
+    expect(itemArtUrl({ name: "鱼定长枪", category: "weapon" })).toBe("/art/item/weapon-spear.webp");
+    expect(itemArtUrl({ name: "青布长衫", category: "armor" })).toBeNull(); // 长衫形制尚未出图，不再冒充短打
+    expect(itemArtUrl({ name: "玉器轩断簪", category: "accessory" })).toBe("/art/item/accessory-hairpin.webp");
     expect(itemArtUrl("雪山当归")).toMatch(/art\/item\/misc-herb\.webp$/);
+    // 旧规则的三类错配：杂物兜底成草药、描述误中、形制缺图落成剑
+    expect(itemArtUrl("半张欠条")).toBeNull();
+    expect(itemArtUrl("梅朵的马鞭")).toBeNull();
+    expect(itemArtUrl("玉钺")).toBeNull();
+    expect(itemArtUrl("翠玉扳指")).toBe("/art/item/accessory-ring.webp");
   });
 
-  it("具名物品优先显示专图，同名不同品质未匹配时仍走类别图", () => {
+  it("实例上的 form 优先于名字；说书人起的诗意名字猜不出形制时不硬塞图", () => {
+    expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝" })).toBeNull();
+    expect(itemArtUrl({ name: "秋水", category: "weapon", quality: "蓝", form: "weapon.saber" })).toBe("/art/item/weapon-saber.webp");
+    expect(itemArtUrl({ name: "寒鸦断水刀", category: "weapon" })).toBe("/art/item/weapon-saber.webp");
+    expect(itemArtUrl({ name: "冥斧随身符", category: "weapon" })).toBe("/art/item/accessory-charm.webp");
+  });
+
+  it("形制图按档取，本档缺图向邻档取", () => {
+    expect(formArtKey("weapon.sword", "红")).toBe("weapon-sword");
+    expect(formArtKey("weapon.sword", "白")).toBe("weapon-sword");
+    expect(formArtKey("weapon.axe", "白")).toBeNull();
+    expect(formArtKey(null, "白")).toBeNull();
+  });
+
+  it("配方取对应菜肴的图", () => {
+    expect(decodeURIComponent(itemArtUrl({ name: "麻婆豆腐配方", category: "misc" }))).toBe("/art/item/麻婆豆腐配方.webp");
+    expect(decodeURIComponent(itemArtUrl({ name: "经典过桥米线配方", category: "misc" }))).toBe("/art/item/经典过桥米线.webp");
+    expect(decodeURIComponent(itemArtUrl({ name: "某某不存在配方", category: "misc" }))).not.toMatch(/misc-herb/);
+  });
+
+  it("具名物品优先显示专图，同名不同品质未匹配时走形制图", () => {
     expect(decodeURIComponent(itemArtUrl("康巴厚背重刀"))).toBe("/art/item/康巴厚背重刀.webp");
     expect(decodeURIComponent(itemArtUrl({ name: "九眼天珠", quality: "紫" }))).toBe("/art/item/九眼天珠.webp");
     expect(itemArtUrl({ name: "九眼天珠", quality: "橙" })).toBe("/art/item/accessory-beads.webp");
