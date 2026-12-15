@@ -57,6 +57,9 @@ const S = {
   choice: { display: "flex", flexDirection: "column", gap: 4 },
 };
 
+// 「带着出错时进度」时留存的那份好档叫什么：撤销点叫出错前一步，退回来的自动存档照实叫上一次自动存档
+const keepKindFor = (lastGood) => (lastGood?.source === "undo" ? "出错前一步" : "上一次自动存档");
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -84,7 +87,7 @@ export default class ErrorBoundary extends React.Component {
     super(props);
     this.state = {
       hasError: false, error: null, info: null, caughtAt: null,
-      rescue: null, downloadedFile: "", downloadFailed: false, busy: "", note: "",
+      rescue: null, downloadedFile: "", downloadFailed: false, busy: "", note: "", failedResume: "",
     };
     this.rescuedFor = null;
   }
@@ -153,6 +156,14 @@ export default class ErrorBoundary extends React.Component {
     }
   };
 
+  handleDownloadCurrent = () => {
+    try {
+      downloadSaveSnapshot(this.state.rescue?.current, "出错时进度");
+    } catch (error) {
+      recordError(error, { source: "ErrorBoundary.downloadCurrent" });
+    }
+  };
+
   resume = async (which) => {
     const rescue = this.state.rescue;
     if (!rescue || this.state.busy) return;
@@ -161,15 +172,17 @@ export default class ErrorBoundary extends React.Component {
     if (!target) return;
     this.setState({ busy: which, note: rollback ? "正在回到出错前一步……" : "正在保留出错时的进度……" });
     try {
+      // 带着出错时进度续玩会盖掉自动存档：先把上一次还好的存档（撤销点，没有就是那份自动存档）留进槽位
       await resumeFromSnapshot(target, rollback
         ? { keep: rescue.current, keepKind: "出错时进度" }
-        : { keep: rescue.previous, keepKind: "出错前一步" });
+        : { keep: rescue.lastGood.snapshot, keepKind: keepKindFor(rescue.lastGood) });
       (this.props.reload || (() => window.location.reload()))();
     } catch (error) {
       recordError(error, { source: `ErrorBoundary.resume.${which}` });
       this.setState({
         busy: "",
-        note: `没能写入存档：${error?.message || error}。请用已下载的存档文件，回开始界面后在「设置 → 存档 → 从文件导入存档」导回。`,
+        note: `没能写入存档：${error?.message || error}。页面没有刷新，进度都还在。请点「下载${rollback ? "出错前存档" : "出错时进度"}」把文件存下来，回开始界面后在「设置 → 存档 → 从文件导入存档」导回。`,
+        failedResume: which,
       });
     }
   };
@@ -211,9 +224,10 @@ export default class ErrorBoundary extends React.Component {
             带着出错时的进度，继续玩
           </button>
           <div style={S.hint}>
-            {current
-              ? "保留崩之前已经发生的一切（比如刚说完的话）。如果一进去又崩，就回开始界面，读槽位「出错留存·出错前一步」。"
-              : "这次拿不到出错时的进度。"}
+            {!current && "这次拿不到出错时的进度。"}
+            {current && lastGood.snapshot
+              && `保留崩之前已经发生的一切（比如刚说完的话）。如果一进去又崩，就回开始界面，读槽位「出错留存·${keepKindFor(lastGood)}」。`}
+            {current && !lastGood.snapshot && "保留崩之前已经发生的一切（比如刚说完的话）。这次没有可留存的旧存档，一进去又崩的话只能回开始界面重来。"}
           </div>
         </div>
       </>
@@ -247,7 +261,12 @@ export default class ErrorBoundary extends React.Component {
             <button type="button" onClick={this.handleCopy} style={S.button}>复制报错全文</button>
             <button type="button" onClick={this.handleDownloadDebugBundle} style={S.button}>下载调试包</button>
             {this.props.rescue && this.state.rescue?.lastGood?.snapshot && (
-              <button type="button" onClick={this.handleRedownload} style={S.button}>再下载一次出错前存档</button>
+              <button type="button" onClick={this.handleRedownload} style={S.button}>
+                {this.state.failedResume === "previous" ? "下载出错前存档" : "再下载一次出错前存档"}
+              </button>
+            )}
+            {this.props.rescue && this.state.failedResume === "current" && this.state.rescue?.current && (
+              <button type="button" onClick={this.handleDownloadCurrent} style={S.button}>下载出错时进度</button>
             )}
             <button type="button" onClick={this.handleReset} style={S.button}>
               {this.props.rescue ? "回开始界面" : "关闭，返回"}

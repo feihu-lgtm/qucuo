@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import { _resetCrashRescueForTest, registerCrashRescue } from "../../store/crashRescue.js";
-import { importSave, listSlots, loadAutoSave, loadSlot } from "../../infra/saves.js";
+import { autoSave, importSave, listSlots, loadAutoSave, loadSlot } from "../../infra/saves.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const snap = (tag) => ({ preset: { id: "p", name: "曲措" }, char: { name: tag }, savedAt: 1, time: 255 });
@@ -63,7 +63,7 @@ describe("最外层出错页的救援", () => {
     await flush();
     expect(reload).toHaveBeenCalledTimes(1);
     expect(loadAutoSave().char.name).toBe("出错前一步");
-    const kept = listSlots().find((s) => s.label.startsWith("出错留存·出错时进度"));
+    const kept = listSlots().find((s) => s.rescueKind === "出错时进度");
     expect(loadSlot(kept.id).char.name).toBe("出错时");
   });
 
@@ -75,7 +75,7 @@ describe("最外层出错页的救援", () => {
     await flush();
     expect(reload).toHaveBeenCalledTimes(1);
     expect(loadAutoSave().char.name).toBe("出错时");
-    const kept = listSlots().find((s) => s.label.startsWith("出错留存·出错前一步"));
+    const kept = listSlots().find((s) => s.rescueKind === "出错前一步");
     expect(loadSlot(kept.id).char.name).toBe("出错前一步");
   });
 
@@ -84,6 +84,32 @@ describe("最外层出错页的救援", () => {
     mount();
     expect(button("回到出错前一步").disabled).toBe(true);
     expect(host.textContent).toContain("最后一次自动存档");
+  });
+
+  it("没有撤销点时带着出错时进度续玩：先把那份自动存档留进槽位再覆盖（Devin Review #1166）", async () => {
+    autoSave(snap("旧自动存档"));
+    registerCrashRescue({ previous: () => null, current: () => snap("出错时") });
+    const reload = vi.fn();
+    mount({ reload });
+    expect(host.textContent).toContain("出错留存·上一次自动存档");
+    await act(async () => { button("带着出错时的进度").click(); });
+    await flush();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(loadAutoSave().char.name).toBe("出错时");
+    const kept = listSlots().find((s) => s.rescueKind === "上一次自动存档");
+    expect(loadSlot(kept.id).char.name).toBe("旧自动存档");
+  });
+
+  it("存档写不进去就不刷新，留在出错页并给下载按钮（Devin Review #1166）", async () => {
+    registerCrashRescue({ previous: () => snap("出错前一步"), current: () => snap("出错时") });
+    const reload = vi.fn();
+    mount({ reload });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    await act(async () => { button("带着出错时的进度").click(); });
+    await flush();
+    expect(reload).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("页面没有刷新，进度都还在");
+    expect(button("下载出错时进度")).toBeTruthy();
   });
 
   it("局部出错页（不开 rescue）不下载存档、不给续玩按钮，但照样给白话与原文", () => {

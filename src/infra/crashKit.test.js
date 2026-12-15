@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   crashReportText, downloadSaveSnapshot, explainCrash, lastGoodSnapshot, RESCUE_SLOT_PREFIX, resumeFromSnapshot,
 } from "./crashKit.js";
-import { autoSave, importSave, listSlots, loadAutoSave, loadSlot } from "./saves.js";
+import { autoSave, importSave, listSlots, loadAutoSave, loadSlot, saveToSlot } from "./saves.js";
 
 const snap = (tag, savedAt = 1000) => ({ preset: { id: "p", name: "曲措" }, char: { name: tag }, savedAt, time: 255 });
 
@@ -78,10 +78,29 @@ describe("resumeFromSnapshot", () => {
     const auto = loadAutoSave();
     expect(auto.char.name).toBe("undo");
     expect(auto.savedAt).toBeGreaterThanOrEqual(before);
-    const kept = listSlots().filter((s) => s.label.startsWith(`${RESCUE_SLOT_PREFIX}出错时进度`));
+    const kept = listSlots().filter((s) => s.rescueKind === "出错时进度");
     expect(kept).toHaveLength(1);
     expect(loadSlot(kept[0].id).char.name).toBe("crash-2");
   });
+  it("只清救援自己写的留存槽：同名前缀的导入文件与手动存档不碰（Devin Review #1166）", async () => {
+    const manual = saveToSlot(snap("手动"), `${RESCUE_SLOT_PREFIX}出错前一步 我自己留的`);
+    const text = JSON.stringify({ kind: "qucuo-save-export", label: `${RESCUE_SLOT_PREFIX}出错前一步 旧文件`, snapshot: snap("导入") });
+    const imported = importSave(text);
+    await resumeFromSnapshot(snap("当下"), { keep: snap("前一步-1"), keepKind: "出错前一步" });
+    await resumeFromSnapshot(snap("当下"), { keep: snap("前一步-2"), keepKind: "出错前一步" });
+    expect(loadSlot(manual).char.name).toBe("手动");
+    expect(loadSlot(imported).char.name).toBe("导入");
+    const rescue = listSlots().filter((s) => s.rescueKind === "出错前一步");
+    expect(rescue).toHaveLength(1);
+    expect(loadSlot(rescue[0].id).char.name).toBe("前一步-2");
+  });
+
+  it("存储写不进去就抛错，不让调用方刷新（Devin Review #1166）", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    await expect(resumeFromSnapshot(snap("当下"), { keep: snap("前一步"), keepKind: "出错前一步" })).rejects.toThrow("没能写入");
+    await expect(resumeFromSnapshot(snap("当下"))).rejects.toThrow("自动存档没能写入");
+  });
+
   it("没有快照时拒绝", async () => {
     await expect(resumeFromSnapshot(null)).rejects.toThrow("没有可用的快照");
   });

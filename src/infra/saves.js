@@ -51,6 +51,16 @@ function idbPut(key, value) {
     req.onerror = () => reject(req.error);
   }));
 }
+// 以事务提交为准的写（崩溃救援用：写完要立刻刷新页面，单条请求 onsuccess 还不等于落盘）
+function idbPutCommitted(key, value) {
+  return openDb().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).put({ key, value });
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("IndexedDB 事务中止"));
+  }));
+}
 function idbDel(key) {
   return openDb().then(db => new Promise((resolve, reject) => {
     const req = db.transaction(STORE, "readwrite").objectStore(STORE).delete(key);
@@ -69,17 +79,7 @@ function _lsGet(key) { try { const raw = localStorage.getItem(key); return raw ?
 function _lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 // WO-19：所有异步落盘写/删同时转发存储驱动镜像（local 档 no-op、cloud 档入队推送）。
 // 内存 _cache 同步读源完全不变——驱动抽象只接管异步落盘这一层。
-// 在飞的 IDB 写：崩溃救援写完存档要立刻刷新页面，刷新前须等这些写真正落盘（whenSavesFlushed）
-const _pendingPuts = new Set();
-function _idbPutBg(key, value) {
-  if (_idbAvailable) {
-    const put = idbPut(key, value).catch(e => console.warn("[saves][IDB] 写入失败 " + key, e?.message || e));
-    _pendingPuts.add(put);
-    put.finally(() => _pendingPuts.delete(put));
-  }
-  mirrorSaveWrite(key, value);
-}
-export function whenSavesFlushed() { return Promise.allSettled([..._pendingPuts]); }
+function _idbPutBg(key, value) { if (_idbAvailable) idbPut(key, value).catch(e => console.warn("[saves][IDB] 写入失败 " + key, e?.message || e)); mirrorSaveWrite(key, value); }
 function _idbDelBg(key) { if (_idbAvailable) idbDel(key).catch(() => {}); mirrorSaveRemove(key); }
 
 // ── 初始化（启动时 await 一次）───────────────────────────────────────────────
@@ -198,10 +198,15 @@ function setSlotsIndex(index) { _cache[K_SLOTS_INDEX] = index; _idbPutBg(K_SLOTS
 
 export function listSlots() { return getSlotsIndex().slice().sort((a, b) => b.savedAt - a.savedAt); }
 
+function slotEntry(id, snap, label, { rescueKind = "" } = {}) {
+  // rescueKind：只有崩溃救援自己写的留存槽才带（手动存档、文件导入一律不带），清理旧留存只认它
+  return { id, label: label || `存档 ${new Date(snap.savedAt).toLocaleString()}`, savedAt: snap.savedAt, presetName: snap.preset.name, ...(rescueKind ? { rescueKind } : {}) };
+}
+
 export function saveToSlot(snapshot, label) {
   const id = `slot_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const snap = _clone(snapshot);
-  const entry = { id, label: label || `存档 ${new Date(snap.savedAt).toLocaleString()}`, savedAt: snap.savedAt, presetName: snap.preset.name };
+  const entry = slotEntry(id, snap, label);
   _cache[slotKey(id)] = snap;
   _idbPutBg(slotKey(id), snap);
   _lsSet(SLOT_PREFIX + id, snap); // 尽力 LS 兜底（超额跳过）
@@ -209,6 +214,31 @@ export function saveToSlot(snapshot, label) {
   index.push(entry);
   setSlotsIndex(index);
   return id;
+}
+
+// ── 可确认落盘的写（崩溃救援）────────────────────────────────────────────────
+// 刷新后读得回才算写成：IDB 可用时以事务提交为准（自动存档另认 LS，init 会取较新的那份），
+// IDB 不可用时以 LS 写成为准。返回 false 时调用方不得刷新页面。
+async function _persistDurably(key, value, lsKey, { lsCountsWithIdb = false } = {}) {
+  _cache[key] = value;
+  mirrorSaveWrite(key, value);
+  const lsOk = lsKey ? _lsSet(lsKey, value) : false;
+  if (!_idbAvailable) return lsOk;
+  const idbOk = await idbPutCommitted(key, value).then(() => true, () => false);
+  return idbOk || (lsCountsWithIdb && lsOk);
+}
+
+export async function autoSaveDurably(snapshot) {
+  return _persistDurably(K_AUTOSAVE, _clone(snapshot), AUTOSAVE_KEY, { lsCountsWithIdb: true });
+}
+
+export async function saveToSlotDurably(snapshot, label, meta = {}) {
+  const id = `slot_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const snap = _clone(snapshot);
+  const snapOk = await _persistDurably(slotKey(id), snap, SLOT_PREFIX + id);
+  const index = [...getSlotsIndex(), slotEntry(id, snap, label, meta)];
+  const indexOk = await _persistDurably(K_SLOTS_INDEX, index, SLOTS_INDEX_KEY);
+  return { ok: snapOk && indexOk, id };
 }
 
 export function loadSlot(id) { return _cache[slotKey(id)] || null; }

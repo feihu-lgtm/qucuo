@@ -12,6 +12,13 @@ const undoDayMaterials = new WeakMap();
 // 撤销点 → 立下它的那句话（重来用）。只有玩家一句话走完整回合的撤销点才挂；
 // 走路、买卖、落账卡这类没有「原话」，重来时如实说明、只许回滚。
 const undoReplays = new WeakMap();
+// 撤销点 → 捕获它时的会话代次。读档、新开局后旧会话的撤销点不许拿去做崩溃救援（Devin Review #1166）。
+const undoSessions = new WeakMap();
+const stampSession = (snapshot) => { if (snapshot) undoSessions.set(snapshot, getSessionEpoch()); return snapshot; };
+export function rescueUndoSnapshot(snapshot) {
+  if (!snapshot || !undoSessions.has(snapshot)) return null;
+  return isSessionEpochStale(undoSessions.get(snapshot)) ? null : snapshot;
+}
 
 // 重来要原样再走一遍的命令：只收纯文字与平铺的开关（talk/forceAction/targetHint 之类），
 // 带函数、对象或追加回话的（任务面板阶段句柄等）判不可重来，宁缺勿错。
@@ -67,7 +74,7 @@ export function createUndoController({
     const replay = stampReplay(rawReplay);
     try {
       const prev = undoSnapshotRef.current;
-      const snapshot = structuredClone(buildCurrentSnapshot());
+      const snapshot = stampSession(structuredClone(buildCurrentSnapshot()));
       undoSnapshotRef.current = snapshot;
       slotRev += 1;
       if (undoSnapshotRef.current) {
@@ -104,7 +111,7 @@ export function createUndoController({
   const captureUndoDeferred = (turn = getTurnContext(), { replay: rawReplay = null } = {}) => {
     const replay = stampReplay(rawReplay);
     try {
-      const snapshot = structuredClone(buildCurrentSnapshot());
+      const snapshot = stampSession(structuredClone(buildCurrentSnapshot()));
       const dayMaterial = snapshot ? snapshotDayMaterial() : null;
       const revAtCapture = slotRev;
       let installed = false;
@@ -127,7 +134,7 @@ export function createUndoController({
           }
           if (mode === "fresh") {
             try {
-              point = structuredClone(buildCurrentSnapshot());
+              point = stampSession(structuredClone(buildCurrentSnapshot()));
               pointMaterial = point ? snapshotDayMaterial() : null;
             } catch { mode = "cleared"; }
           }
@@ -290,7 +297,7 @@ export function useUndo(deps) {
   // 崩溃救援：顶层出错页要能拿到「出错前一步」（撤销点）与「出错时进度」两份快照
   const { undoSnapshotRef, buildCurrentSnapshot } = deps;
   useEffect(() => {
-    registerCrashRescue({ previous: () => undoSnapshotRef.current, current: () => buildCurrentSnapshot() });
+    registerCrashRescue({ previous: () => rescueUndoSnapshot(undoSnapshotRef.current), current: () => buildCurrentSnapshot() });
   }, [undoSnapshotRef, buildCurrentSnapshot]);
   return { captureUndo, rollbackOneStep, prepareReroll, rerollOneStep, invalidateTurns, onTurnsInvalidated, turnGenerationRef };
 }

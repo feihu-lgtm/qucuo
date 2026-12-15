@@ -2,8 +2,9 @@
 //   explainCrash      —— 把常见报错翻成白话原因（没归过类的照实说没归类）；
 //   crashReportText   —— 出错页「复制全文」与调试用的完整报错原文；
 //   downloadSaveSnapshot —— 把一份整局快照按「设置 → 存档 → 从文件导入存档」认得的格式下载成 .json；
-//   resumeFromSnapshot   —— 把选中的快照写成自动存档（另一份留进槽位以便反悔），等落盘后由调用方刷新续玩。
-import { autoSave, deleteSlot, exportSave, listSlots, loadAutoSave, saveToSlot, whenSavesFlushed } from "./saves.js";
+//   resumeFromSnapshot   —— 把选中的快照写成自动存档（另一份留进槽位以便反悔），确认落盘后由调用方刷新续玩；
+//                           任何一份没写成就抛错，调用方留在出错页让玩家下载文件。
+import { autoSaveDurably, deleteSlot, exportSave, listSlots, loadAutoSave, saveToSlotDurably } from "./saves.js";
 import { turnMonitor } from "./turnMonitor.js";
 
 export { buildDebugBundle, downloadDebugBundle } from "./debugBundle.js";
@@ -115,22 +116,20 @@ export function downloadSaveSnapshot(snapshot, kind = "出错前存档") {
   return filename;
 }
 
-// 同一类留存只留最新一份，免得每崩一次就多一个槽位
-function keepAsRescueSlot(snapshot, kind) {
-  if (!snapshot) return null;
-  const label = `${RESCUE_SLOT_PREFIX}${kind}`;
-  for (const slot of listSlots()) {
-    if (typeof slot.label === "string" && slot.label.startsWith(label)) deleteSlot(slot.id);
-  }
-  return saveToSlot({ ...snapshot, savedAt: Date.now() }, `${label} ${new Date().toLocaleString()}`);
+// 同一类留存只留最新一份：只清救援自己写的槽（索引带 rescueKind），手动存档与导入的文件一律不碰
+async function keepAsRescueSlot(snapshot, kind) {
+  const previous = listSlots().filter((slot) => slot.rescueKind === kind);
+  const { ok } = await saveToSlotDurably({ ...snapshot, savedAt: Date.now() }, `${RESCUE_SLOT_PREFIX}${kind} ${new Date().toLocaleString()}`, { rescueKind: kind });
+  if (!ok) throw new Error(`留存槽「${kind}」没能写入浏览器存储`);
+  for (const slot of previous) deleteSlot(slot.id);
 }
 
-// 把 snapshot 写成自动存档（盖上当前时间，保证刷新后读到的是它），另一份 keep 留进槽位以便反悔；
-// 等 IDB 写真正落盘后返回，调用方随即刷新页面，游戏从这份自动存档续上。
+// 先把 keep 留进槽位（以便反悔），再把 snapshot 写成自动存档（盖上当前时间，保证刷新后读到的是它）。
+// 两份都确认落盘才返回；任何一份没写成就抛错，调用方不得刷新。
 export async function resumeFromSnapshot(snapshot, { keep = null, keepKind = "" } = {}) {
   if (!snapshot) throw new Error("没有可用的快照");
-  if (keep && keepKind) keepAsRescueSlot(keep, keepKind);
-  autoSave({ ...snapshot, savedAt: Date.now() });
-  await whenSavesFlushed();
+  if (keep && keepKind) await keepAsRescueSlot(keep, keepKind);
+  const ok = await autoSaveDurably({ ...snapshot, savedAt: Date.now() });
+  if (!ok) throw new Error("自动存档没能写入浏览器存储（可能是存储空间满了）");
   return true;
 }
