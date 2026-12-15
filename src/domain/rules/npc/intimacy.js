@@ -33,7 +33,8 @@ export function resolveIntimateTarget({ targetName = "", cmd = "", npcs = [], co
   const cmdText = String(cmd);
   const visibleNames = new Set((npcs || []).map((n) => n?.name).filter(Boolean));
   const resolvedTargetName = (() => {
-    if (!targetName || targetName === "无") return targetName;
+    // intake 用「无」表示未给出对象：与空值同口径，交回后续显名/唯一在场回落。
+    if (!targetName || targetName === "无") return "";
     if (visibleNames.has(targetName)) return targetName;
     const byAlias = (npcs || []).find((n) => namesOf(n).includes(targetName));
     return byAlias?.name || targetName;

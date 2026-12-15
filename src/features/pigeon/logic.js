@@ -12,7 +12,7 @@ import { makeItemSmart } from "../../domain/data/items/catalog.js";
 import { NOTE_SOURCE, VIA } from "../../domain/rules/memory/note.js";
 import { QUCUO_MAP } from "../../domain/data/map/qucuoMap.js";
 import { carryEntryOf, deliverItemChanges, liveCarryOf, mergeChangeSets, npcGiftChanges, npcGiftEntry, takeFromInv } from "../../domain/rules/npc/itemDelivery.js";
-import { planNpcGift, readFavorLedger, repayNpcGifts } from "../../domain/rules/life/favorLedger.js";
+import { GIFT_TIERS, giftTierOf, planNpcGift, readFavorLedger, repayNpcGifts } from "../../domain/rules/life/favorLedger.js";
 import { questPropHolder } from "../npc/exchange.js";
 import { isPoliteNpc, parsePromise, promiseFromLetter } from "./letterPromises.js";
 import { itemTier } from "../../domain/data/items/tierNames.js";
@@ -205,7 +205,9 @@ export function applyPigeonReply(state, letter, responseText) {
   const canReturnGift = !!giftName;
   // COOK-6：回礼只取此人身份家当——AI 标的⟦回礼⟧只作挑选偏好，家当里没有就按档另挑一件或不回。
   const day = Math.floor((state.time || 0) / 24);
-  const giftPlan = canReturnGift && (taggedGift || polite) && (polite || newAff >= 50)
+  // 回礼：知礼的人收礼必回；交好及以上的朋友也必回（12-16 定案，不再等说书人点头）；其余看说书人是否写了回礼
+  const friendly = newAff >= GIFT_TIERS[1].min;
+  const giftPlan = canReturnGift && (polite || friendly || (taggedGift && giftTierOf(newAff)))
     ? planNpcGift({
       ledger: readFavorLedger(state.varTree), npc: findNpcObject(state, npcName), npcName, affection: newAff, day,
       source: "returnGift", rng: random, live: liveCarryOf(state, npcName), preferName: taggedGift?.name, floorTier: polite,

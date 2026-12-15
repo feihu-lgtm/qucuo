@@ -56,6 +56,7 @@ const createSetter = (key) => (next) => gameStore.setState((state) => ({
 import { martialV2On } from "../domain/rules/combat/martialScale.js";
 import { applyPotSink } from "../domain/rules/combat/martialPractice.js";
 import { stampLogEntries } from "../domain/rules/log/logTypes.js";
+import { hydrateRoomNpcs } from "../domain/rules/npc/cacheRef.js";
 const setPotRaw = createSetter("pot");
 function setPot(next, opts) {
   if (opts?.raw || !martialV2On()) return setPotRaw(next);
@@ -145,7 +146,10 @@ export const gameActions = {
   setInv: createSetter("inv"),
   setCompanionState: createSetter("companionState"),
   setPreset: createSetter("preset"),
-  setRoom: createSetter("room"),
+  // 房间写入口统一补全缓存人物的档案字段（见 hydrateRoomNpcs）：各条进门路径都从缓存搬人，在这里一处收口
+  setRoom: (next) => gameStore.setState((state) => ({
+    room: hydrateRoomNpcs(typeof next === "function" ? next(state.room) : next),
+  })),
   setInnerRoomName: createSetter("innerRoomName"),
   setMapData: createSetter("mapData"),
   setDungeonRun: createSetter("dungeonRun"),

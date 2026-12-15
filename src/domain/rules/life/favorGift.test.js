@@ -21,11 +21,11 @@ const NPC = {
 const gift = (over) => ({ from: "掌柜", to: PLAYER_ID, kind: "gift", weight: 1, day: 0, reason: "", settled: false, source: "npcGift", item: "x", ...over });
 
 describe("COOK-6 四档关系赠礼档位", () => {
-  it("30/60/80/95 分档，低于 30 不送", () => {
-    expect(giftTierOf(29)).toBeNull();
-    expect([30, 59, 60, 79, 80, 94, 95, 100].map((a) => giftTierOf(a).label))
+  it("20/45/70/90 分档（12-16 放低门槛），低于 20 不送", () => {
+    expect(giftTierOf(19)).toBeNull();
+    expect([20, 44, 45, 69, 70, 89, 90, 100].map((a) => giftTierOf(a).label))
       .toEqual(["相识", "相识", "交好", "交好", "莫逆", "莫逆", "生死之交", "生死之交"]);
-    expect(GIFT_TIERS.map((t) => t.min)).toEqual([30, 60, 80, 95]);
+    expect(GIFT_TIERS.map((t) => t.min)).toEqual([20, 45, 70, 90]);
   });
 
   it("相识送最便宜的吃食；交好不超蓝；莫逆不超紫；生死之交可送红品传家锅", () => {
