@@ -118,10 +118,11 @@ const QUALITY_RANK = ["白", "绿", "蓝", "紫", "橙", "红"];
 const rankOf = (q) => Math.max(0, QUALITY_RANK.indexOf(q || "白"));
 
 export const GIFT_TIERS = Object.freeze([
-  Object.freeze({ id: "acquainted", label: "相识", min: 30, maxQuality: "白", foodOnly: true, weight: 1 }),
-  Object.freeze({ id: "close", label: "交好", min: 60, maxQuality: "蓝", weight: 1 }),
-  Object.freeze({ id: "sworn", label: "莫逆", min: 80, maxQuality: "紫", weight: 2 }),
-  Object.freeze({ id: "lifebound", label: "生死之交", min: 95, maxQuality: "红", weight: 3 }),
+  // 12-16 玩家定案：门槛整体放低，交好就该送礼（原 30/60/80/95）
+  Object.freeze({ id: "acquainted", label: "相识", min: 20, maxQuality: "白", foodOnly: true, weight: 1 }),
+  Object.freeze({ id: "close", label: "交好", min: 45, maxQuality: "蓝", weight: 1 }),
+  Object.freeze({ id: "sworn", label: "莫逆", min: 70, maxQuality: "紫", weight: 2 }),
+  Object.freeze({ id: "lifebound", label: "生死之交", min: 90, maxQuality: "红", weight: 3 }),
 ]);
 
 export function giftTierOf(affection) {

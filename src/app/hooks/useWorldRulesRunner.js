@@ -32,6 +32,7 @@ import { funeralLifeEventRule } from "../../plugins/dungeon/rules/funeralLifeEve
 import { ceremonySightRule } from "../../domain/rules/festival/ceremonyKnowledge.js";
 import { cookoffRule } from "../../plugins/dungeon/rules/cookoffEvents.js";
 import { npcLetterRule } from "../../features/pigeon/inbound.js";
+import { inPersonGiftRule } from "../../features/npc/inPersonGift.js";
 import { questNudgeRule } from "../../domain/rules/letters/questNudge.js";
 import { questInviteRule } from "../../domain/rules/letters/questInvite.js";
 import { companionTrustRule } from "../../domain/rules/companion/companionTrustGrowth.js";
@@ -134,6 +135,7 @@ export function useWorldRulesRunner({
         ...(weddingRuleEnabled(import.meta.env) ? [weddingLifeEventRule, feastVariantLifeEventRule, paomaFairRule, funeralLifeEventRule, lifeEventsRule, cookoffRule, ceremonySightRule] : []),
         followFavorDriftRule,
         npcLetterRule,
+        inPersonGiftRule, // 12-16：交好及以上见面常常当面塞一件心意，与来信附礼同一本人情账
         rendezvousRule,
         pactWatchRule,
         nemesisDailyRule,
