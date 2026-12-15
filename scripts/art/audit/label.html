@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R0x 立绘盲测标注工具</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11100e;
+      --panel: #1b1916;
+      --border: #332e27;
+      --text: #ece6dc;
+      --muted: #a39a8c;
+      --accent: #d49b54;
+      --good: #4f8f5b;
+      --mid: #b88a3a;
+      --bad: #a64b4b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .progress-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .progress-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .file-btn {
+      background: #28241e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    button:hover, .file-btn:hover {
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: var(--accent);
+      color: #16130f;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .canvas-box {
+      width: 512px;
+      height: 512px;
+      max-width: calc(100vw - 68px);
+      max-height: calc(100vw - 68px);
+      background: #0c0b09;
+      border: 1px solid #2b2620;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .canvas-box img {
+      width: 512px;
+      height: 512px;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .fallback-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .fallback-box.visible {
+      display: flex;
+    }
+    .fallback-box code {
+      background: #0c0b09;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-size: 12px;
+      word-break: break-all;
+      user-select: all;
+    }
+    .grade-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 512px;
+    }
+    .grade-btn {
+      padding: 12px 10px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 9px;
+      border-width: 2px;
+    }
+    .grade-btn[data-grade="好"].active {
+      background: var(--good);
+      border-color: #7cc489;
+      color: #fff;
+    }
+    .grade-btn[data-grade="可用"].active {
+      background: var(--mid);
+      border-color: #e4b868;
+      color: #fff;
+    }
+    .grade-btn[data-grade="不行"].active {
+      background: var(--bad);
+      border-color: #df8282;
+      color: #fff;
+    }
+    .tags-panel {
+      width: 100%;
+      max-width: 512px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .tags-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tag-add-row {
+      display: flex;
+      gap: 8px;
+    }
+    .tag-add-row input {
+      flex: 1;
+      background: #0c0b09;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 28px;
+    }
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #25211c;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tag-chip.selected {
+      background: #3d3121;
+      border-color: var(--accent);
+      color: #ffd9a6;
+    }
+    .tag-del {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 2px;
+      border: none;
+      background: transparent;
+    }
+    .nav-row {
+      width: 100%;
+      max-width: 512px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .nav-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    label.auto-next {
+      font-size: 13px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="progress-wrap">
+        <div class="progress-title" id="cellCounter">第 1 / 138 格</div>
+        <div class="progress-sub" id="doneCounter">已标注 0 / 138</div>
+      </div>
+      <div class="top-actions">
+        <label class="file-btn" for="dirPicker">选择图格目录</label>
+        <input id="dirPicker" type="file" webkitdirectory multiple accept="image/png" />
+        <button id="jumpUnlabeledBtn" type="button">跳到下一未标</button>
+        <button id="exportBtn" class="primary" type="button">导出 labels.csv</button>
+        <button id="resetBtn" type="button">清空重标</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="canvas-box">
+        <img id="cellImg" alt="盲测待标立绘格" />
+        <div id="fallbackBox" class="fallback-box">
+          <div>当前浏览器拦截了跨目录本地图片直读，请点击右上角「选择图格目录」选中 <code>_wo2_blind_cells</code> 文件夹即可直接加载。</div>
+          <div>或在该目录上级运行极简本地服务后打开：</div>
+          <code id="serverCmd"></code>
+        </div>
+      </div>
+
+      <div class="grade-row" role="group" aria-label="分级按钮">
+        <button class="grade-btn" type="button" data-grade="好">1 好</button>
+        <button class="grade-btn" type="button" data-grade="可用">2 可用</button>
+        <button class="grade-btn" type="button" data-grade="不行">3 不行</button>
+      </div>
+
+      <div class="tags-panel">
+        <div class="tags-head">
+          <span>理由标签（可多选，首次使用由你自行添加）</span>
+          <span id="tagCount">0 个标签</span>
+        </div>
+        <div class="tag-add-row">
+          <input id="newTagInput" type="text" placeholder="输入自定义理由标签后按 Enter 或点击添加" />
+          <button id="addTagBtn" type="button">添加标签</button>
+        </div>
+        <div class="tag-list" id="tagList"></div>
+      </div>
+
+      <div class="nav-row">
+        <div class="nav-group">
+          <button id="prevBtn" type="button">← 上一格</button>
+          <button id="nextBtn" type="button">下一格 →</button>
+        </div>
+        <label class="auto-next">
+          <input id="autoNextChk" type="checkbox" />
+          选档后自动下一格
+        </label>
+      </div>
+
+      <div class="hint">快捷键：1 好 / 2 可用 / 3 不行 · ← / → 切换格 · U 跳到下一未标 · 进度自动保存至本地浏览器</div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const TOTAL_CELLS = 138;
+      const STORAGE_LABELS_KEY = "r0x_wo2_labels_v1";
+      const STORAGE_TAGS_KEY = "r0x_wo2_custom_tags_v1";
+      const STORAGE_INDEX_KEY = "r0x_wo2_cursor_v1";
+      const STORAGE_AUTONEXT_KEY = "r0x_wo2_autonext_v1";
+      const DEFAULT_LOCAL_BASE = "file:///Users/sagev/Documents/%E9%80%9F%E5%88%9B%E7%94%BB%E5%BB%8A/%E8%B6%A3%E6%8E%AA/_wo2_blind_cells/";
+
+      const cellIds = Array.from({ length: TOTAL_CELLS }, (_, i) => "C" + String(i + 1).padStart(3, "0"));
+      let labels = loadJson(STORAGE_LABELS_KEY, {});
+      let customTags = loadJson(STORAGE_TAGS_KEY, []);
+      if (!Array.isArray(customTags)) customTags = [];
+      let currentIdx = Math.min(Math.max(0, Number(localStorage.getItem(STORAGE_INDEX_KEY) || 0)), TOTAL_CELLS - 1);
+      let blobMap = Object.create(null);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramBase = urlParams.get("base");
+      const baseImgUrl = paramBase
+        ? (paramBase.endsWith("/") ? paramBase : paramBase + "/")
+        : (window.location.protocol === "file:" ? DEFAULT_LOCAL_BASE : "./_wo2_blind_cells/");
+
+      const elCounter = document.getElementById("cellCounter");
+      const elDone = document.getElementById("doneCounter");
+      const elImg = document.getElementById("cellImg");
+      const elFallback = document.getElementById("fallbackBox");
+      const elServerCmd = document.getElementById("serverCmd");
+      const elTagList = document.getElementById("tagList");
+      const elTagCount = document.getElementById("tagCount");
+      const elNewTag = document.getElementById("newTagInput");
+      const elAutoNext = document.getElementById("autoNextChk");
+      const gradeBtns = Array.from(document.querySelectorAll(".grade-btn"));
+
+      elServerCmd.textContent = "python3 -m http.server 8765 --directory \"/Users/sagev/Documents/速创画廊/趣措\"";
+      elAutoNext.checked = localStorage.getItem(STORAGE_AUTONEXT_KEY) === "1";
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveLabels() {
+        localStorage.setItem(STORAGE_LABELS_KEY, JSON.stringify(labels));
+      }
+
+      function saveTags() {
+        localStorage.setItem(STORAGE_TAGS_KEY, JSON.stringify(customTags));
+      }
+
+      function currentCellId() {
+        return cellIds[currentIdx];
+      }
+
+      function getImgSrc(cid) {
+        const fname = cid + ".png";
+        if (blobMap[fname]) return blobMap[fname];
+        return baseImgUrl + fname;
+      }
+
+      elImg.addEventListener("load", () => {
+        elImg.style.display = "block";
+        elFallback.classList.remove("visible");
+      });
+
+      elImg.addEventListener("error", () => {
+        elImg.style.display = "none";
+        elFallback.classList.add("visible");
+      });
+
+      document.getElementById("dirPicker").addEventListener("change", (ev) => {
+        const files = Array.from(ev.target.files || []);
+        if (!files.length) return;
+        for (const k of Object.keys(blobMap)) {
+          URL.revokeObjectURL(blobMap[k]);
+        }
+        blobMap = Object.create(null);
+        for (const file of files) {
+          if (/^C\d{3}\.png$/i.test(file.name)) {
+            blobMap[file.name] = URL.createObjectURL(file);
+          }
+        }
+        render();
+      });
+
+      function renderTags(selectedSet) {
+        elTagList.innerHTML = "";
+        elTagCount.textContent = customTags.length + " 个标签";
+        for (const tag of customTags) {
+          const chip = document.createElement("div");
+          chip.className = "tag-chip" + (selectedSet.has(tag) ? " selected" : "");
+          chip.setAttribute("role", "button");
+          chip.setAttribute("tabindex", "0");
+
+          const span = document.createElement("span");
+          span.textContent = tag;
+          chip.appendChild(span);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "tag-del";
+          delBtn.textContent = "×";
+          delBtn.title = "移除标签";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            customTags = customTags.filter((t) => t !== tag);
+            saveTags();
+            for (const cid of Object.keys(labels)) {
+              if (Array.isArray(labels[cid].tags)) {
+                labels[cid].tags = labels[cid].tags.filter((t) => t !== tag);
+              }
+            }
+            saveLabels();
+            render();
+          });
+          chip.appendChild(delBtn);
+
+          const toggle = () => toggleTag(tag);
+          chip.addEventListener("click", toggle);
+          chip.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggle();
+            }
+          });
+          elTagList.appendChild(chip);
+        }
+      }
+
+      function render() {
+        const cid = currentCellId();
+        const doneCount = cellIds.filter((id) => labels[id] && labels[id].grade).length;
+        elCounter.textContent = "第 " + (currentIdx + 1) + " / " + TOTAL_CELLS + " 格（" + cid + "）";
+        elDone.textContent = "已标注 " + doneCount + " / " + TOTAL_CELLS;
+        localStorage.setItem(STORAGE_INDEX_KEY, String(currentIdx));
+
+        elImg.src = getImgSrc(cid);
+
+        const rec = labels[cid] || { grade: "", tags: [] };
+        for (const btn of gradeBtns) {
+          btn.classList.toggle("active", btn.dataset.grade === rec.grade);
+        }
+        renderTags(new Set(Array.isArray(rec.tags) ? rec.tags : []));
+      }
+
+      function setGrade(grade) {
+        const cid = currentCellId();
+        const prev = labels[cid] || { tags: [] };
+        labels[cid] = {
+          grade,
+          tags: Array.isArray(prev.tags) ? prev.tags : [],
+          labeled_at: new Date().toISOString(),
+        };
+        saveLabels();
+        if (elAutoNext.checked && currentIdx < TOTAL_CELLS - 1) {
+          currentIdx += 1;
+        }
+        render();
+      }
+
+      function toggleTag(tag) {
+        const cid = currentCellId();
+        const prev = labels[cid] || { grade: "", tags: [] };
+        const set = new Set(Array.isArray(prev.tags) ? prev.tags : []);
+        if (set.has(tag)) set.delete(tag);
+        else set.add(tag);
+        labels[cid] = {
+          grade: prev.grade || "",
+          tags: Array.from(set),
+          labeled_at: prev.labeled_at || new Date().toISOString(),
+        };
+        saveLabels();
+        render();
+      }
+
+      function addCustomTag() {
+        const val = elNewTag.value.trim();
+        if (!val) return;
+        if (!customTags.includes(val)) {
+          customTags.push(val);
+          saveTags();
+        }
+        const cid = currentCellId();
+        const prev = labels[cid] || { grade: "", tags: [] };
+        const set = new Set(Array.isArray(prev.tags) ? prev.tags : []);
+        set.add(val);
+        labels[cid] = {
+          grade: prev.grade || "",
+          tags: Array.from(set),
+          labeled_at: prev.labeled_at || new Date().toISOString(),
+        };
+        saveLabels();
+        elNewTag.value = "";
+        render();
+      }
+
+      function csvCell(v) {
+        const s = String(v ?? "");
+        if (/[",\r\n]/.test(s)) {
+          return "\"" + s.replace(/"/g, "\"\"") + "\"";
+        }
+        return s;
+      }
+
+      function exportCsv() {
+        const labeled = cellIds.filter((cid) => labels[cid] && labels[cid].grade);
+        if (labeled.length < TOTAL_CELLS) {
+          const ok = window.confirm("当前已标注 " + labeled.length + " / " + TOTAL_CELLS + " 格，确认现在导出已标记录吗？");
+          if (!ok) return;
+        }
+        const lines = ["cell_id,grade,tags,labeled_at"];
+        for (const cid of labeled) {
+          const rec = labels[cid];
+          const tagsStr = Array.isArray(rec.tags) ? rec.tags.join(";") : "";
+          lines.push([cid, rec.grade, tagsStr, rec.labeled_at || ""].map(csvCell).join(","));
+        }
+        const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "labels.csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      for (const btn of gradeBtns) {
+        btn.addEventListener("click", () => setGrade(btn.dataset.grade));
+      }
+      document.getElementById("addTagBtn").addEventListener("click", addCustomTag);
+      elNewTag.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addCustomTag();
+        }
+      });
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        if (currentIdx > 0) {
+          currentIdx -= 1;
+          render();
+        }
+      });
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        if (currentIdx < TOTAL_CELLS - 1) {
+          currentIdx += 1;
+          render();
+        }
+      });
+      document.getElementById("jumpUnlabeledBtn").addEventListener("click", () => {
+        const after = cellIds.findIndex((cid, idx) => idx > currentIdx && !(labels[cid] && labels[cid].grade));
+        const anyIdx = after !== -1 ? after : cellIds.findIndex((cid) => !(labels[cid] && labels[cid].grade));
+        if (anyIdx !== -1) {
+          currentIdx = anyIdx;
+          render();
+        } else {
+          window.alert("全部 " + TOTAL_CELLS + " 格已标注完成，可点击「导出 labels.csv」。");
+        }
+      });
+      document.getElementById("exportBtn").addEventListener("click", exportCsv);
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        if (!window.confirm("确认清空已标注进度？（自定义标签列表将保留）")) return;
+        labels = {};
+        saveLabels();
+        currentIdx = 0;
+        render();
+      });
+      elAutoNext.addEventListener("change", () => {
+        localStorage.setItem(STORAGE_AUTONEXT_KEY, elAutoNext.checked ? "1" : "0");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (document.activeElement === elNewTag) return;
+        if (e.key === "1") setGrade("好");
+        else if (e.key === "2") setGrade("可用");
+        else if (e.key === "3") setGrade("不行");
+        else if (e.key === "ArrowLeft") {
+          if (currentIdx > 0) { currentIdx -= 1; render(); }
+        } else if (e.key === "ArrowRight" || e.key === "Enter") {
+          if (currentIdx < TOTAL_CELLS - 1) { currentIdx += 1; render(); }
+        } else if (e.key === "u" || e.key === "U") {
+          document.getElementById("jumpUnlabeledBtn").click();
+        }
+      });
+
+      // 首次打开时优先定位到第一个未标格
+      const firstUnlabeled = cellIds.findIndex((cid) => !(labels[cid] && labels[cid].grade));
+      if (firstUnlabeled !== -1 && !(labels[cellIds[currentIdx]] && labels[cellIds[currentIdx]].grade)) {
+        currentIdx = firstUnlabeled;
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
