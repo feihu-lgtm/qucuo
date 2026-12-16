@@ -1,6 +1,6 @@
 // 小模型渠道：结构化小调用（听意、赔罪仲裁、行动识别、回合记账、心账、事实摘要、盛事风声等）
 // 可以走一条与主叙事分开的渠道——大模型写正文，免费小模型做判断题。
-// 开放智谱 GLM、OpenRouter、英伟达 NIM 与自定义 OpenAI 兼容四路，均走 OpenAI 兼容协议。
+// 开放智谱 GLM、OpenRouter、英伟达 NIM、自定义 OpenAI 兼容，以及各家编程套餐，均走 OpenAI 兼容协议。
 // 密钥、自定义地址与模型名都由玩家自己填，代码里不带任何默认值；任一必填项缺失就整条不生效，所有小调用沿用主配置。
 // 纯数据与纯函数（各层都可引用）；三家预设地址与 src/infra/providers.js 由测试锁同步。
 export const SMALL_CHANNEL_ENDPOINTS = Object.freeze({
@@ -8,6 +8,27 @@ export const SMALL_CHANNEL_ENDPOINTS = Object.freeze({
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
   nvidia: "https://integrate.api.nvidia.com/v1/chat/completions",
 });
+
+// 编程套餐（包月订阅）也能当小模型渠道：判断题按次扣套餐额度，不另花钱。预设地址与 src/infra/providers.js 由测试锁同步。
+// 套餐有的分地区（z.ai、海外、新加坡……）、有的以套餐页面显示为准，所以玩家在小模型卡里改过地址就用玩家的。
+export const SMALL_CHANNEL_PLAN_ENDPOINTS = Object.freeze({
+  "volc-coding": "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions",
+  "volc-agent": "https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions",
+  "zhipu-coding": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
+  "bailian-coding": "https://coding.dashscope.aliyuncs.com/v1/chat/completions",
+  "bailian-tokenplan": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions",
+  "kimi-code": "https://api.kimi.com/coding/v1/chat/completions",
+  "minimax-tokenplan": "https://api.minimaxi.com/v1/chat/completions",
+  "tencent-coding": "https://api.lkeap.cloud.tencent.com/coding/v3/chat/completions",
+  "qianfan-coding": "https://qianfan.baidubce.com/v2/coding/chat/completions",
+  "xfyun-coding": "https://maas-coding-api.cn-huabei-1.xf-yun.com/v2/chat/completions",
+  "stepfun-plan": "https://api.stepfun.com/step_plan/v1/chat/completions",
+  "mimo-tokenplan": "https://token-plan-cn.xiaomimimo.com/v1/chat/completions",
+});
+
+export function isSmallChannelPlan(provider) {
+  return Object.prototype.hasOwnProperty.call(SMALL_CHANNEL_PLAN_ENDPOINTS, provider);
+}
 
 // 预制的免费小模型名，只是一键填进「模型名」的候选，不是默认值：玩家不点就不生效，密钥照旧自己填。
 // 2026 年 12 月按各家公开页面整理（OpenRouter 免费合集、智谱免费模型），免费名单变得快，
@@ -35,6 +56,7 @@ export function freeModelsFrom(provider, list) {
 export const SMALL_CHANNEL_PROVIDERS = Object.freeze([
   ...Object.keys(SMALL_CHANNEL_ENDPOINTS),
   "custom",
+  ...Object.keys(SMALL_CHANNEL_PLAN_ENDPOINTS),
 ]);
 
 const NON_OPENAI_CFG_FIELDS = Object.freeze([
@@ -62,22 +84,26 @@ function readDraftFields(ch = {}) {
   };
 }
 
-// 自定义 OpenAI 兼容地址规整：支持完整 /chat/completions 地址，也兼容填到 /v1 自动补 /chat/completions；
-// 其余非标准路径保持原样，避免误补出 404。
+// 自定义 OpenAI 兼容地址规整：支持完整 /chat/completions 地址，也兼容填到 /v1、/v3 这类版本号为止自动补 /chat/completions；
+// 其余非标准路径保持原样，避免误补出 404（发请求时传输层还会按 providers 的 smart 档认一遍各家官方 Base URL）。
 export function normalizeSmallChannelEndpoint(raw) {
   const url = String(raw || "").trim().replace(/\/+$/, "");
   if (!url) return "";
   if (url.endsWith("/chat/completions")) return url;
-  if (url.endsWith("/v1")) return `${url}/chat/completions`;
+  if (/\/v\d+$/.test(url)) return `${url}/chat/completions`;
   return url;
+}
+
+function channelEndpoint(provider, raw) {
+  if (provider === "custom") return normalizeSmallChannelEndpoint(raw);
+  if (isSmallChannelPlan(provider)) return normalizeSmallChannelEndpoint(raw) || SMALL_CHANNEL_PLAN_ENDPOINTS[provider];
+  return SMALL_CHANNEL_ENDPOINTS[provider] || "";
 }
 
 export function smallChannelOf(apiCfg) {
   const ch = apiCfg?.smallChannel || {};
   const provider = SMALL_CHANNEL_PROVIDERS.includes(ch.provider) ? ch.provider : "";
-  const endpoint = provider === "custom"
-    ? normalizeSmallChannelEndpoint(ch.endpoint)
-    : (SMALL_CHANNEL_ENDPOINTS[provider] || "");
+  const endpoint = channelEndpoint(provider, ch.endpoint);
   return {
     provider,
     endpoint,

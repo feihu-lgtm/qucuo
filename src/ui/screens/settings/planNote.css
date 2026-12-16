@@ -1,0 +1,8 @@
+/* 编程套餐：选中后写明密钥格式与使用须知（主钥匙下拉下方、自添钥匙卡里） */
+.api-plan-note {
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--ink-note-teal);
+  margin: 6px 0 4px;
+}
+.api-plan-note > div + div { margin-top: 2px; }

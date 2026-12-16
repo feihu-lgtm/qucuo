@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { orderedProviders, resolveOpenAIEndpoint } from "./settings/apiKit.js";
+import { providerGroups, resolveOpenAIEndpoint } from "./settings/apiKit.js";
 import { switchMainProvider } from "../../content/apiMemory.js";
 import { DEFAULT_VERTEX_MODEL } from "../../content/apiModel.js";
 import { FieldLabel } from "../primitives/index.js";
 import { Button } from "../primitives/index.js";
+import "./settings/planNote.css";
 
 const VERTEX_MODELS = [
   [DEFAULT_VERTEX_MODEL],
@@ -71,8 +72,18 @@ export default function ApiProviderSettings({
     <>
       <label className="ui-field-label ui-field-label--block" htmlFor="api-provider">服务商</label>
       <select id="api-provider" className="ui-input" value={provider.id} onChange={e => selectProvider(e.target.value)}>
-        {orderedProviders(providers).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        {providerGroups(providers).map(group => (
+          <optgroup key={group.id} label={group.label}>
+            {group.items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </optgroup>
+        ))}
       </select>
+      {provider.plan && (
+        <div className="api-plan-note" data-testid="api-plan-note">
+          <div>密钥：{provider.planKeyHint}</div>
+          {provider.planTerms && <div>须知：{provider.planTerms}</div>}
+        </div>
+      )}
       {vertex ? (
         <>
           <label htmlFor="vertex-adc" className="ui-field-label ui-field-label--block">导入 ADC JSON</label>
@@ -151,7 +162,7 @@ export default function ApiProviderSettings({
             </div>
           )}
           <FieldLabel>API Key</FieldLabel>
-          <input id="api-key" className="ui-input" type="password" value={cfg.apiKey || ""} onChange={e => patch({ apiKey: e.target.value })} placeholder="sk-..." />
+          <input id="api-key" className="ui-input" type="password" value={cfg.apiKey || ""} onChange={e => patch({ apiKey: e.target.value })} placeholder={provider.plan ? provider.planKeyHint : "sk-..."} />
         </>
       )}
     </>

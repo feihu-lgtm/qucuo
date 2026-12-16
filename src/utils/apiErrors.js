@@ -243,7 +243,7 @@ function localNotice(err, code, vendor, n) {
 }
 
 // 设置页检测 / 测试失败时的完整说明：在 connectionError 的一行摘要之外，补上「为什么」和「怎么办」。
-// opts.provider：{ label, corsProxyRequired, id }，用来给跨域、限流这类与厂商有关的情形补一句针对性的话；
+// opts.provider：{ label, corsProxyRequired, id, planKeyHint, thinking }，用来给跨域、限流这类与厂商有关的情形补一句针对性的话；
 // opts.proxied：这次请求是否经过了 CORS 代理。文字只说事实与操作，不替玩家猜处境。
 export function failureNotice(err, { apiKey = "", provider = null, proxied = false } = {}) {
   const c = connectionError(err, apiKey);
@@ -274,7 +274,7 @@ export function failureNotice(err, { apiKey = "", provider = null, proxied = fal
       if (/think|思考|reasoning/i.test(vendor)) {
         return n("接口收到了请求，但不认其中的思考参数",
           `${name}的原话：「${vendor}」`,
-          [provider?.id === "zhipu"
+          [(provider?.id === "zhipu" || provider?.thinking === "zhipu")
             ? "这个模型对思考档位有自己的要求，曲措已按它允许的档位自动重试；仍然失败请换一个模型"
             : "这个模型对思考档位有自己的要求，到「生成参数」换一档思考档位再试，或换一个模型",
           "核对模型名，或点「自动检测」从列表里挑"]);
@@ -285,11 +285,13 @@ export function failureNotice(err, { apiKey = "", provider = null, proxied = fal
     case "401":
       return n("密钥被拒（401）",
         "接口不认这把密钥：可能抄错了、多了空格、已经过期，或密钥与所选服务商不是同一家。",
-        [`到${name}后台重新复制密钥`, "确认上面选中的服务商就是这把密钥的出处"]);
+        [`到${name}后台重新复制密钥`, "确认上面选中的服务商就是这把密钥的出处",
+          provider?.planKeyHint && `套餐要用套餐专属的密钥：${provider.planKeyHint}；同一家的按量 Key 不通用，套餐过期后 Key 也会失效`]);
     case "403":
       return n("没有权限（403）",
         "密钥本身有效，但账号没开通这个模型或这项服务，也可能是所在地区受限。",
-        [`到${name}后台确认已开通该模型`, "换一个账号下确定能用的模型再试"]);
+        [`到${name}后台确认已开通该模型`, "换一个账号下确定能用的模型再试",
+          provider?.planKeyHint && `套餐要用套餐专属的密钥（${provider.planKeyHint}），且模型名要与套餐清单逐字一致`]);
     case "404":
       return n("地址或模型名对不上（404）",
         err?.requestUrl ? `请求发到了 ${redactRequestUrl(err.requestUrl, apiKey)}，对方说找不到。` : "对方说找不到这个地址或这个模型。",

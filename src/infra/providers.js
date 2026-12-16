@@ -6,6 +6,11 @@ const OPENAI = (id, label, endpoint, options = {}) => ({
   corsProxyRequired: false, models: [], ...options,
 });
 
+// 编程套餐（包月订阅）：OpenAI 兼容，Bearer 鉴权，额外带密钥格式与使用条款两句提示，界面在下拉里单列一组。
+const PLAN = (id, label, endpoint, options = {}) => OPENAI(id, label, endpoint, {
+  plan: true, planKeyHint: "", planTerms: "", ...options,
+});
+
 export const PROVIDERS = {
   openai: OPENAI("openai", "OpenAI 官方（ChatGPT）", "https://api.openai.com/v1/chat/completions", {
     thinking: "openai-effort", maxTokensField: "max_completion_tokens",
@@ -100,7 +105,86 @@ export const PROVIDERS = {
   custom: OPENAI("custom", "自定义（OpenAI 兼容 · PG、中转站选这个）", "https://api.openai.com/v1/chat/completions", {
     thinking: "openai-effort",
   }),
+
+  // ── 编程套餐（包月订阅）──────────────────────────────────────────────
+  // 各家套餐都有独立的对话地址与专属密钥，和同一家的按量接口不通用：地址填错不扣套餐、另行计费，密钥混用直接被拒。
+  // 地址、模型名、密钥格式均按 2026 年 12 月各家官方文档整理；套餐页面另有显示的，以套餐页面为准（地址可在「接口地址」里改）。
+  // 思考字段：除智谱沿用智谱口径外一律不发（thinking: "none"），这些套餐背后挂着多家模型，乱发思考参数容易被拒。
+  "volc-coding": PLAN("volc-coding", "火山方舟 Coding Plan", "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions", {
+    planKeyHint: "方舟控制台的 API Key（企业版用 Coding Plan 专属 Key）",
+    planTerms: "官方定位是个人开发、编程工具场景。地址不能填成方舟的 /api/v3，那条是按量接口，不扣套餐额度、另行计费。",
+    models: [
+      "ark-code-latest", "doubao-seed-2.1-pro", "doubao-seed-evolving", "glm-5.3", "glm-5.3-flash",
+      "deepseek-v4-pro", "deepseek-v4-flash", "deepseek-v4.1-flash", "kimi-k3.1-pro", "kimi-k2.8-preview",
+    ],
+  }),
+  "volc-agent": PLAN("volc-agent", "火山方舟 Agent Plan", "https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions", {
+    planKeyHint: "Agent Plan 专属 Key（与方舟按量 Key 不通用）",
+    planTerms: "官方文档以编程与智能体工具为主要场景。",
+    models: ["ark-code-latest"],
+  }),
+  "zhipu-coding": PLAN("zhipu-coding", "智谱 GLM Coding Plan", "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions", {
+    altEndpoints: [{ label: "z.ai 国际站", url: "https://api.z.ai/api/coding/paas/v4/chat/completions" }],
+    extraHeaders: { "Accept-Language": "en-US,en" }, thinking: "zhipu", corsProxyRequired: true,
+    planKeyHint: "订阅了 Coding Plan 的智谱 API Key",
+    planTerms: "国内站条款写明只限官方列出的工具使用；国际站 z.ai 把 SillyTavern 列为尽力服务的通用工具。地址里少了 /coding 就走按量接口。",
+    models: ["glm-5.2", "glm-5.1", "glm-5", "glm-5-turbo", "glm-4.7", "glm-4.5-air"],
+  }),
+  "bailian-coding": PLAN("bailian-coding", "阿里云百炼 Coding Plan", "https://coding.dashscope.aliyuncs.com/v1/chat/completions", {
+    planKeyHint: "sk-sp- 开头的 Coding Plan 专属 Key",
+    planTerms: "条款写明严禁以 API 调用的形式用于自定义应用，只限编程工具，违规可能暂停订阅或封禁 Key。模型名区分大小写、须与清单逐字一致。",
+    models: ["qwen3.7-plus", "qwen3.6-plus", "kimi-k2.5", "glm-5", "MiniMax-M2.5", "qwen3.5-plus"],
+  }),
+  "bailian-tokenplan": PLAN("bailian-tokenplan", "阿里云百炼 Token Plan", "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions", {
+    planKeyHint: "Token Plan 专属 Key（sk-sp- 开头，个人版与团队版各自专属）",
+    planTerms: "条款写明严禁 API 调用，只限编程工具与智能体工具，违规可能暂停订阅或封禁 Key。",
+  }),
+  "kimi-code": PLAN("kimi-code", "Kimi Code 会员", "https://api.kimi.com/coding/v1/chat/completions", {
+    altEndpoints: [{ label: "海外", url: "https://api.kimi.ai/coding/v1/chat/completions" }],
+    planKeyHint: "Kimi Code 控制台创建的 Key（sk-kimi- 开头）",
+    planTerms: "会员权益专为编程场景设计，篡改客户端标识算违规。网页发出的请求带的是浏览器真实标识，官方是否放行未经验证。",
+    models: ["kimi-for-coding", "kimi-for-coding-highspeed", "k3", "k3-256k"],
+  }),
+  "minimax-tokenplan": PLAN("minimax-tokenplan", "MiniMax Token Plan", "https://api.minimaxi.com/v1/chat/completions", {
+    altEndpoints: [{ label: "国际", url: "https://api.minimax.io/v1/chat/completions" }],
+    planKeyHint: "sk-cp- 开头的 Token Plan Key（与按量 Key 不通用）",
+    planTerms: "地址与按量接口相同，靠 Key 区分扣套餐还是扣余额。Token Plan 面向智能体、编程与多模态应用。",
+    models: ["MiniMax-M2.7", "MiniMax-M2.7-highspeed"],
+  }),
+  "tencent-coding": PLAN("tencent-coding", "腾讯云 Coding Plan", "https://api.lkeap.cloud.tencent.com/coding/v3/chat/completions", {
+    planKeyHint: "sk-sp- 开头的 Coding Plan 专属 Key",
+    planTerms: "条款写明严禁以 API 调用的形式用于自定义应用，只限编程工具，违规可能暂停订阅或封禁 Key。",
+    models: ["tc-code-latest", "glm-5", "kimi-k2.5", "minimax-m2.5"],
+  }),
+  "qianfan-coding": PLAN("qianfan-coding", "百度千帆 Coding / Token Plan", "https://qianfan.baidubce.com/v2/coding/chat/completions", {
+    altEndpoints: [{ label: "Token Plan 个人版", url: "https://qianfan.baidubce.com/v2/tokenplan/personal/chat/completions" }],
+    planKeyHint: "千帆订阅管理页的套餐专属 Key",
+    planTerms: "条款写明只可在编程工具中使用，禁止用于自定义应用，违规可能限流、停用订阅或封号。",
+    models: ["qianfan-code-latest", "glm-5", "minimax-m2.5", "kimi-k2.5"],
+  }),
+  "xfyun-coding": PLAN("xfyun-coding", "讯飞星辰 Coding Plan", "https://maas-coding-api.cn-huabei-1.xf-yun.com/v2/chat/completions", {
+    planKeyHint: "Coding Plan 专属 Key（只能用于套餐接口）",
+    planTerms: "套餐走独立的 maas-coding-api 地址，与常规推理的 maas-api 不能混用。",
+    models: ["astron-code-latest", "xsparkx2", "xsparkx2flash", "xopglm51", "xopglm5", "xopdeepseekv4pro", "xopdeepseekv4flash"],
+  }),
+  "stepfun-plan": PLAN("stepfun-plan", "阶跃星辰 Step Plan", "https://api.stepfun.com/step_plan/v1/chat/completions", {
+    altEndpoints: [{ label: "国际", url: "https://api.stepfun.ai/step_plan/v1/chat/completions" }],
+    planKeyHint: "阶跃开放平台的 API Key（与按量同一把）",
+    planTerms: "同一把 Key 走普通的 /v1 地址扣现金余额，走 /step_plan/v1 才扣套餐额度。官方定位是 AI 编码智能体场景。",
+    models: ["step-3.5-flash-2603", "step-3.5-flash", "step-3.7-flash", "step-router-v1"],
+  }),
+  "mimo-tokenplan": PLAN("mimo-tokenplan", "小米 MiMo Token Plan", "https://token-plan-cn.xiaomimimo.com/v1/chat/completions", {
+    altEndpoints: [
+      { label: "新加坡", url: "https://token-plan-sgp.xiaomimimo.com/v1/chat/completions" },
+      { label: "欧洲", url: "https://token-plan-ams.xiaomimimo.com/v1/chat/completions" },
+    ],
+    planKeyHint: "tp-（个人版）或 ttp-（团队版）开头的 Token Plan Key",
+    planTerms: "官方说明地址以套餐页面显示为准；和这里预设的不一样时，到「接口地址」里改成页面上那条。",
+  }),
 };
+
+// 编程套餐的 id，按 PROVIDERS 里的书写顺序
+export const PLAN_PROVIDER_IDS = Object.freeze(Object.values(PROVIDERS).filter((p) => p.plan).map((p) => p.id));
 
 // 服务商下拉的展示顺序：国内可直连的在前，海外的在后，自定义压底。
 // 只管界面上怎么排，不改 PROVIDERS 本身（迁移、端点匹配等逻辑照旧按对象遍历）。
@@ -108,6 +192,8 @@ export const PROVIDER_DISPLAY_ORDER = Object.freeze([
   "custom", "deepseek", "qwen", "moonshot", "zhipu", "siliconflow", "volcengine", "minimax", "qianfan",
   "openrouter", "gemini", "vertex", "openai", "anthropic", "xai", "mistral", "groq",
   "perplexity", "fireworks", "together", "cohere", "nvidia",
+  "volc-coding", "volc-agent", "zhipu-coding", "bailian-coding", "bailian-tokenplan", "kimi-code",
+  "minimax-tokenplan", "tencent-coding", "qianfan-coding", "xfyun-coding", "stepfun-plan", "mimo-tokenplan",
 ]);
 
 export function orderedProviders(providers = PROVIDERS) {
@@ -182,16 +268,37 @@ function isBareOrigin(url) {
 
 // autoComplete 三档：
 // - true：用户勾了「自动补全地址」，缺什么补什么；
-// - "smart"：自定义渠道默认档，只补两种必然发错的地址——只填域名（会把对话发到站点首页）和填到 /v1 为止；
+// - "smart"：自定义渠道默认档，只补必然发错的地址——只填域名（会把对话发到站点首页）、填到 /v1 /v2 /v3 这类
+//   版本号为止，以及各家官方文档原样给出的 Base URL（含各编程套餐）；
 //   填了完整地址或任何别的路径（如 /api/openai）一律原样发送，老用户行为不变；
 // - false：不补（现已不用于 OpenAI 兼容服务商）。
 // 内置服务商也走 smart：玩家选了「OpenAI」等内置项却把地址改成中转站的域名或 /v1，
 // 原样发送会打到网页（HTTP 404）；内置默认地址都是完整路径，smart 不会改动它们。
+// 各家官方文档给的 Base URL（内置地址去掉 /chat/completions）：玩家照文档原样贴进来时，认得出就补全。
+// 套餐的 Base URL 五花八门（/api/coding/v3、/api/coding/paas/v4、/v2/coding、/step_plan/v1……），
+// 只认 /v1 会把它们原样发出去打成 404，所以先查这张表。
+let knownBases = null;
+function knownOpenAIBases() {
+  if (!knownBases) {
+    knownBases = new Set();
+    for (const provider of Object.values(PROVIDERS)) {
+      if (provider.protocol !== "openai") continue;
+      for (const url of [provider.endpoint, ...provider.altEndpoints.map((alt) => alt.url)]) {
+        if (!url.includes("{") && url.endsWith("/chat/completions")) knownBases.add(url.slice(0, -"/chat/completions".length));
+      }
+    }
+  }
+  return knownBases;
+}
+
+// 以 /v加数字 收尾（/v1、/v2、/v3、/v4）是 OpenAI 式带版本号的 Base URL，后面接 /chat/completions。
+const VERSIONED_BASE = /\/v\d+$/;
+
 export function normalizeOpenAIEndpoint(endpoint, autoComplete = false) {
   const url = String(endpoint || "").trim().replace(/\/+$/, "");
   if (!autoComplete || !url) return url;
   if (url.endsWith("/chat/completions")) return url;
-  if (url.endsWith("/v1")) return url + "/chat/completions";
+  if (knownOpenAIBases().has(url) || VERSIONED_BASE.test(url)) return url + "/chat/completions";
   if (autoComplete === "smart" && !isBareOrigin(url)) return url;
   return url + "/v1/chat/completions";
 }
