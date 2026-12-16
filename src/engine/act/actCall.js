@@ -1,4 +1,5 @@
 import { buildSysBase } from "../../domain/rules/prompt/sysBase.js";
+import { perTurnOnly } from "../../content/perTurn.js";
 import { createStorytellerStream, splitStorytellerText } from "../turn/storytellerStream.js";
 import { renderFieldScales, renderPromptTemplate } from "../../domain/rules/prompt/promptRefs.js";
 import { step as traceStep, attachInjectionSnapshot } from "../../infra/actionTrace.js";
@@ -88,6 +89,7 @@ export function buildMainCallPayload(extraNudge, narrativeOnly = false, d) {
       inSeaOfMind: !!d.inSeaOfMind,
       gm: d.gm,
       judgeActive: !!d.judgeRuleBlock,
+      perTurnLedger: perTurnOnly(d.apiCfg) && d.apiCfg?.bookkeepEnabled !== false,
       groupTalkActive: !!d.groupTalkRuleBlock,
       playerName: d.charName || "主角", // memory摘要统一用这个称呼，不用你/我，避免人称混乱
       activePreset: d.activePreset,

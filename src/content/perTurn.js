@@ -10,8 +10,10 @@ export function perTurnOnly(cfg) {
   return typeof cfg?.perTurnOnly === "boolean" ? cfg.perTurnOnly : usesPerRequestQuota(cfg);
 }
 
-// 不按回车也会发的调用：地图预跑、端详（含后台预跑）、休整期备料、日总结、人物主动来信、润色短句。
-const DEFERRED_CALLS = new Set(["map.prerun", "inspect.describe", "world.prep", "day.summary", "pigeon.inbound"]);
+// 不按回车也会发的调用：地图预跑、端详（含后台预跑）、休整期备料、日总结、人物主动来信、润色短句；外加心账具体内容。
+// 回合记账不在这里：它并进主叙事那一次（sysBase 的 perTurnLedger），不另请。
+// 心账具体内容要等本回合落账后才知道写哪几条，进不了同一次请求：一回车一次下不写，只留系统那行事实。
+const DEFERRED_CALLS = new Set(["map.prerun", "inspect.describe", "world.prep", "day.summary", "pigeon.inbound", "ledger.detail"]);
 const DEFERRED_TYPES = new Set(["flavor"]);
 
 export function deferredInPerTurn(callId, typeId) {

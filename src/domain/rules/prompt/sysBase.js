@@ -337,5 +337,9 @@ JSON后若需维护角色/世界状态变量，另起一行独立输出 <mvu> �
 
   const totalLen = messages.reduce((sum, b) => sum + (b.content?.length || 0), 0);
   if (opts.onSnapshot) opts.onSnapshot({ sys: messages, meta: { scope, narrativeOnly, isSettle, wantCatalog, wantIsolation, wantMvu, settleKind: opts.settleKind || null, len: totalLen } });
-  return { sysBlocks: messages, phiBlock: makeBlock("phi", schemaBlock), phiRules, dynBlocks };
+  // 一回车一次：回合记账不另请，由这一次的 JSON 顺带交出（engine/act/bookkeepTurn 读 p.ledger）。
+  const ledgerLine = !narrativeOnly && opts.perTurnLedger
+    ? `\n另在同一个JSON里加 "ledger":{"人名":["一句≤40字的新账"]}：只给在场人物记这一轮值得留下的旧账（恩怨、人情、承诺、怒气缘由），每人至多一句，只能写在场人物的全名；没有新事就写 "ledger":{}。`
+    : "";
+  return { sysBlocks: messages, phiBlock: makeBlock("phi", schemaBlock + ledgerLine), phiRules, dynBlocks };
 }
