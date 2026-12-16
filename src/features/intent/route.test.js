@@ -46,4 +46,10 @@ describe("shouldRecognize", () => {
     // 本地直达本就不识别——两路一致
     expect(shouldRecognize(judgeCfg, "n")).toBe(false);
   });
+
+  it("一回车一次：不另请行动识别，打的字直接交给主叙事", () => {
+    const on = { intentRecognitionEnabled: true, provider: "custom", model: "pg-gemini-3.8-flash" };
+    expect(shouldRecognize(on, "沿着溪边四处走走")).toBe(false);
+    expect(shouldRecognize({ ...on, perTurnOnly: false }, "沿着溪边四处走走")).toBe(true);
+  });
 });

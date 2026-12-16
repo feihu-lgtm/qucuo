@@ -111,7 +111,7 @@ export default function ApiFlowGuide({ modal = false, onClose, initialMode = "du
           {MEASURED.map((m) => <li key={m.name} data-tone={m.tone}><i aria-hidden="true" />{m.name} {m.n}</li>)}
         </ul>
       </figure>
-      <p className="flow-pg">用 PG 渠道的话：它按次计额度，免费号每个型号一天几十次，不建议只靠它玩。</p>
+      <p className="flow-pg">用 PG 这类按次计额度的渠道，请在章法里选「一回车一次」：像酒馆一样按回车才推进，后台这几项全停，只有你按回车才调用。</p>
     </div>
   );
   if (!modal) return body;

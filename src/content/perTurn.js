@@ -1,0 +1,25 @@
+// 一回车一次：像酒馆一样，玩家按下回车才推进一回合；不按回车，一次模型请求都不发。
+// 主钥匙是按次计额度的网页执行端渠道（型号名带 pg-、假流式、抗截断 一类前缀）时默认开启；玩家在设置里选过就以玩家为准。
+// 开着时：游戏走单调用（不另请听意、不另请行动识别）；后台自己跑的那几类调用一律不发，像离线时一样安静退场。
+// 纯数据与纯函数，各层可引用。
+export function usesPerRequestQuota(cfg) {
+  return cfg?.provider === "custom" && /(?:^|[-/])pg-|假流式|抗截断/i.test(String(cfg?.model || ""));
+}
+
+export function perTurnOnly(cfg) {
+  return typeof cfg?.perTurnOnly === "boolean" ? cfg.perTurnOnly : usesPerRequestQuota(cfg);
+}
+
+// 不按回车也会发的调用：地图预跑、端详（含后台预跑）、休整期备料、日总结、人物主动来信、润色短句。
+const DEFERRED_CALLS = new Set(["map.prerun", "inspect.describe", "world.prep", "day.summary", "pigeon.inbound"]);
+const DEFERRED_TYPES = new Set(["flavor"]);
+
+export function deferredInPerTurn(callId, typeId) {
+  return DEFERRED_CALLS.has(callId) || DEFERRED_TYPES.has(typeId);
+}
+
+// 游戏运行时用的配置：一回车一次开着时，回合走单调用。设置页里玩家看到的仍是原配置。
+export function runtimeApiCfg(cfg) {
+  if (!cfg || !perTurnOnly(cfg) || !cfg.extractionEnabled) return cfg;
+  return { ...cfg, extractionEnabled: false };
+}

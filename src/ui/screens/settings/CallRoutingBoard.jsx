@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CALL_GROUPS, CALL_TYPES, callRouteOf, callTypeOf, setCallRoute } from "../../../content/callTypes.js";
 import { keyringOf } from "../../../content/keyring.js";
+import { deferredInPerTurn, perTurnOnly } from "../../../content/perTurn.js";
 import { getAiGenRecords, getAiUsageSnapshot, PROVIDERS, subscribeAiGen, subscribeAiUsage, todayUsage } from "./apiKit.js";
 import "./routeBoard.css";
 
@@ -60,9 +61,11 @@ function ModelInput({ id, value, models, placeholder, onChange, label }) {
 
 function RouteRow({ cfg, type, route, keys, count, example, onChange }) {
   const [open, setOpen] = useState(false);
+  const paused = perTurnOnly(cfg) && (type.calls || []).some((id) => deferredInPerTurn(id, type.id)) && type.id !== "letters";
   const key = keys.find((k) => k.id === route.key) || keys[0];
   const fbKey = route.fallback ? keys.find((k) => k.id === route.fallback.key) : null;
-  const sub = route.key === "small" && !key?.ready ? "小钥匙没配好，暂由主钥匙兼任" : type.desc;
+  const sub = paused ? "一回车一次下停用（不按回车不调用）"
+    : route.key === "small" && !key?.ready ? "小钥匙没配好，暂由主钥匙兼任" : type.desc;
   return (
     <li className="route-row" data-open={open ? "" : undefined} data-changed={route.changed ? "" : undefined}>
       <div className="route-cell route-cell-name">
@@ -122,7 +125,7 @@ export default function CallRoutingBoard({ cfg, patch }) {
   return (
     <div className="route-board">
       <div className="route-board-top">
-        <p className="route-board-lead">每类调用先选钥匙，再选型号。主选限额、报错或超时时改用兜底，只换一次；已经吐出字的不换。</p>
+        <p className="route-board-lead">每类调用先选钥匙，再选型号。主选限额、报错或超时时改用兜底，只换一次；已经吐出字的不换。{perTurnOnly(cfg) ? "眼下是「一回车一次」：地图预跑、端详、备料、日总结、人物主动来信、润色短句都停用。" : ""}</p>
         <div className="route-presets" role="group" aria-label="一键分派">
           <button type="button" className="route-preset" aria-pressed={!changed} onClick={() => patch({ callRouting: {} })}>出厂分派</button>
           <button type="button" className="route-preset" onClick={allMain}>全用主钥匙</button>

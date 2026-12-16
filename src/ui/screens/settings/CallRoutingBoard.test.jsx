@@ -11,7 +11,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host;
 let root;
 let patches;
-const cfg = { provider: "custom", apiType: "openai", apiKey: "gg", model: "pg-gemini-3.8-flash", callRouting: {},
+const cfg = { provider: "custom", apiType: "openai", apiKey: "gg", model: "pg-gemini-3.8-flash", perTurnOnly: false, callRouting: {},
   keyring: [{ id: "k1", name: "智谱", provider: "zhipu", apiType: "openai", apiKey: "z", model: "glm-4.7-flash", models: ["glm-4.7-flash"] }] };
 const render = (c = cfg) => act(() => root.render(createElement(CallRoutingBoard, { cfg: c, patch: (p) => patches.push(p) })));
 const rowOf = (name) => [...host.querySelectorAll(".route-row")].find((r) => r.querySelector(".route-row-title").textContent === name);
@@ -62,5 +62,11 @@ describe("调用分派（第三步）", () => {
   it("小钥匙没配时提示由主钥匙兼任", () => {
     render();
     expect(rowOf("端详").textContent).toContain("暂由主钥匙兼任");
+  });
+
+  it("一回车一次下，后台类别标停用", () => {
+    render({ ...cfg, perTurnOnly: true });
+    expect(rowOf("地图预跑").textContent).toContain("一回车一次下停用");
+    expect(rowOf("主叙事").textContent).not.toContain("停用");
   });
 });

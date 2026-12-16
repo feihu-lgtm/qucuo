@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { perTurnOnly } from "../../content/perTurn.js";
 import { getCachedInspect, setCachedInspect } from "../../infra/inspectCache.js";
 import { NOTE_SOURCE } from "../../domain/rules/memory/note.js";
 import { startTrace, step as traceStep, endTrace } from "../../infra/actionTrace.js";
@@ -77,6 +78,18 @@ export function useAiInspect({
       return;
     }
 
+    // 一回车一次：查看只给系统裁决的硬属性与这件东西本身的资料描述，不请模型（不按回车不调用）。
+    if (perTurnOnly(apiCfg)) {
+      const dataDesc = String(itemObj?.desc || itemObj?.description || "").trim();
+      addLog([
+        { t: "cmd", text: `> 查看${kindLabel}：${name}` },
+        ...factLogs,
+        ...(dataDesc ? [{ t: "desc", text: "  " + dataDesc }] : []),
+      ]);
+      endTrace(turn, "一回车一次：只给资料");
+      return;
+    }
+
     setInspecting(name);
     // 与看人一致：现场请 AI 时在硬属性下垫一行「正在端详」，描述落下或这次没成都撤掉。
     // 读档时 useAutosave 按 lookPending 把残留的这行滤掉。
@@ -110,7 +123,7 @@ export function useAiInspect({
     }
     endTrace(turn);
     setInspecting(null);
-  }, [inspecting, addLog, jotNote, genInspectText, setFlags, setLog]);
+  }, [inspecting, addLog, jotNote, genInspectText, setFlags, setLog, apiCfg]);
 
   // ── 端详描述后台预跑 ──
   // 背包/武学/装备里只要出现"该有描述但还没缓存"的东西，就在后台悄悄把它的端详
@@ -155,6 +168,9 @@ export function useAiInspect({
   useEffect(() => { collectInspectablesRef.current = collectInspectables; }, [collectInspectables]);
   const genInspectTextRef = useRef(genInspectText);
   useEffect(() => { genInspectTextRef.current = genInspectText; }, [genInspectText]);
+  // 一回车一次开着时后台预跑停转（不标记已试过，关掉后照常补跑）
+  const perTurnRef = useRef(perTurnOnly(apiCfg));
+  useEffect(() => { perTurnRef.current = perTurnOnly(apiCfg); }, [apiCfg]);
 
   useEffect(() => {
     // 挂载时起一个自维持的定时循环：每 20 秒醒一次，扫当前清单，取第一件没缓存的跑掉。
@@ -164,7 +180,7 @@ export function useAiInspect({
     let timer = null;
     const tick = async () => {
       if (stopped) return;
-      if (!prewarmingRef.current) {
+      if (!prewarmingRef.current && !perTurnRef.current) {
         const pending = collectInspectablesRef.current()
           .filter(x => !prewarmTriedRef.current.has(inspectPrewarmKey(x)))
           .filter(x => !getCachedInspect(x.kind, x.name, x.extra, x.itemObj));
