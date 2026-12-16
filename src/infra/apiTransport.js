@@ -200,6 +200,23 @@ export { withProxy };
 
 export const isOpenAICompatible = type => [API_TYPES.OPENAI, API_TYPES.QWEN, API_TYPES.VERTEX].includes(type);
 
+// 自定义渠道的附加参数自愈：有的网页逆向/公益站中转对 OpenAI 扩展字段校验很严，
+// 带了统计用量、JSON 格式或思考档就整条 400「Request contains an invalid argument」/「request body is not valid JSON」。
+// 被这样拒收时去掉这三类字段当场重发一次；本次会话里该地址之后都不再带。
+const OPTIONAL_OPENAI_FIELDS = ["stream_options", "response_format", "reasoning_effort"];
+const STRICT_RELAY_RE = /invalid argument|not valid json|unknown (?:name|field|parameter)|unrecognized (?:field|parameter|argument)/i;
+const strictRelayEndpoints = new Set();
+function stripOptionalFields(body) {
+  let stripped = false;
+  for (const field of OPTIONAL_OPENAI_FIELDS) {
+    if (field in body) { delete body[field]; stripped = true; }
+  }
+  return stripped;
+}
+export function resetStrictRelayMemory() {
+  strictRelayEndpoints.clear();
+}
+
 export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = false, thinkingRetried = false) {
   const provider = PROVIDERS[cfg.provider] || PROVIDERS.custom;
   const vertex = provider.protocol === "vertex" ? await import("./vertexAdc.js") : null;
@@ -219,6 +236,8 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
     if (value != null) body[field] = value;
   }
   applyThinkingOpenAI(body, cfg, provider, vertex, opts);
+  const strictRelay = provider.id === "custom" && !vertex;
+  if (strictRelay && strictRelayEndpoints.has(url)) stripOptionalFields(body);
   const auth = vertex ? await (opts.getVertexHeaders || (() => getStoredVertexHeaders(fetchWithTimeout)))()
     : { Authorization: `Bearer ${cfg.apiKey}` };
   try {
@@ -232,6 +251,13 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
     if (!thinkingRetried && provider.thinking === "zhipu" && res.status === 400 && typeof res.clone === "function") {
       const refusal = parseZhipuThinkingRefusal(await res.clone().text().catch(() => ""));
       if (refusal && rememberZhipuEfforts(body.model, refusal)) {
+        return fetchOpenAI(cfg, systemPrompt, messages, opts, stream, true);
+      }
+    }
+    if (!thinkingRetried && strictRelay && res.status === 400 && typeof res.clone === "function") {
+      const text = await res.clone().text().catch(() => "");
+      if (STRICT_RELAY_RE.test(text) && stripOptionalFields({ ...body })) {
+        strictRelayEndpoints.add(url);
         return fetchOpenAI(cfg, systemPrompt, messages, opts, stream, true);
       }
     }
