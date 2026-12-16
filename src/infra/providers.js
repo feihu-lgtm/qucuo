@@ -169,12 +169,39 @@ export function isDefaultEndpoint(endpoint) {
   ) || normalized === "https://api.deepseek.com/v1/chat/completions";
 }
 
+// 地址只有域名（没有路径、查询串）时为真。
+function isBareOrigin(url) {
+  try {
+    const parsed = new URL(url);
+    return (parsed.pathname === "" || parsed.pathname === "/") && !parsed.search && !parsed.hash;
+  } catch {
+    return false;
+  }
+}
+
+// autoComplete 三档：
+// - true：用户勾了「自动补全地址」，缺什么补什么；
+// - "smart"：自定义渠道默认档，只补两种必然发错的地址——只填域名（会把对话发到站点首页）和填到 /v1 为止；
+//   填了完整地址或任何别的路径（如 /api/openai）一律原样发送，老用户行为不变；
+// - false：内置服务商，原样发送。
 export function normalizeOpenAIEndpoint(endpoint, autoComplete = false) {
   const url = String(endpoint || "").trim().replace(/\/+$/, "");
   if (!autoComplete || !url) return url;
   if (url.endsWith("/chat/completions")) return url;
   if (url.endsWith("/v1")) return url + "/chat/completions";
+  if (autoComplete === "smart" && !isBareOrigin(url)) return url;
   return url + "/v1/chat/completions";
+}
+
+// 自定义渠道的补全档位：勾了开关就全补，没勾走 smart；内置服务商不补。
+export function openAIAutoCompleteMode(cfg, provider = PROVIDERS[cfg?.provider] || PROVIDERS.custom) {
+  if (provider.id !== "custom") return false;
+  return cfg?.openaiAutoComplete ? true : "smart";
+}
+
+// OpenAI 兼容渠道实际发对话的地址（不含 CORS 代理改写）。发对话、列模型、设置页预览共用这一条规则。
+export function resolveOpenAIEndpoint(cfg, provider = PROVIDERS[cfg?.provider] || PROVIDERS.custom) {
+  return normalizeOpenAIEndpoint(cfg?.endpoint || provider.endpoint, openAIAutoCompleteMode(cfg, provider));
 }
 
 export function normalizeAnthropicEndpoint(endpoint) {

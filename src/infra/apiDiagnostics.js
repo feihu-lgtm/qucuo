@@ -8,7 +8,7 @@ import {
 } from "./apiTransport.js";
 import {
   API_TYPES, migrateProvider, DEFAULT_CALL_TOKEN_LIMITS, PROVIDERS,
-  normalizeOpenAIEndpoint, normalizeGeminiBase, ANTHROPIC_KNOWN_MODELS,
+  normalizeOpenAIEndpoint, normalizeGeminiBase, ANTHROPIC_KNOWN_MODELS, openAIAutoCompleteMode, resolveOpenAIEndpoint,
 } from "./providers.js";
 
 // W-FIX3 协调裁决（方案 c）：首包看门狗随用户超时缩放 min(用户超时, max(18000, 用户超时/3))——
@@ -125,20 +125,28 @@ export async function listModels(cfg) {
   }
 
   if (provider.protocol === "openai") {
-    // 模型列表要请求 <base>/models。base 从用户地址稳妥推导，不走自动补全逻辑：
-    // 地址里含 /chat/completions 就砍掉取 base；否则把用户填的（去尾斜杠）直接当 base。
-    const endpoint = config.endpoint || provider.endpoint;
-    const base = normalizeOpenAIEndpoint(endpoint, provider.id === "custom" && config.openaiAutoComplete)
-      .replace(/\/chat\/completions$/, "");
-    const url = withProxy(`${base}/models`, config);
-    const res = await fetchWithTimeout(url, {
-      headers: { ...provider.extraHeaders, Authorization: `Bearer ${config.apiKey}` },
-    });
-    const data = await readJsonOrThrow(res, "获取模型列表", url);
-    if (data.error) throw new Error(data.error.message || "获取模型列表失败");
-    const list = (data.data || []).map(m => m.id).sort();
-    if (!list.length) throw new Error("接口返回了空的模型列表");
-    return list;
+    // 模型列表请求 <base>/models，base 取发对话的同一个地址再砍掉 /chat/completions，
+    // 保证「能拉出模型」与「发得出对话」走同一条地址规则。
+    const base = resolveOpenAIEndpoint(config, provider).replace(/\/chat\/completions$/, "");
+    const fetchList = async (listBase) => {
+      const url = withProxy(`${listBase}/models`, config);
+      const res = await fetchWithTimeout(url, {
+        headers: { ...provider.extraHeaders, Authorization: `Bearer ${config.apiKey}` },
+      });
+      const data = await readJsonOrThrow(res, "获取模型列表", url);
+      if (data.error) throw new Error(data.error.message || "获取模型列表失败");
+      const list = (data.data || []).map(m => m.id).sort();
+      if (!list.length) throw new Error("接口返回了空的模型列表");
+      return list;
+    };
+    // smart 档替只填了域名的地址补了 /v1；个别站把 /models 只挂在根路径下，补过的取不到时退回原样再试一次。
+    const rawBase = normalizeOpenAIEndpoint(config.endpoint || provider.endpoint, false).replace(/\/chat\/completions$/, "");
+    if (openAIAutoCompleteMode(config, provider) !== "smart" || rawBase === base) return fetchList(base);
+    try {
+      return await fetchList(base);
+    } catch (err) {
+      try { return await fetchList(rawBase); } catch { throw err; }
+    }
   }
 
   if (provider.protocol === "gemini") {

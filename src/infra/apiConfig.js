@@ -10,7 +10,7 @@ export { importVertexCredential } from "./vertexCredentials.js";
 export {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_ENDPOINTS,
   isDefaultEndpoint, MAX_TOKENS_HARD_CAP, migrateProvider, orderedProviders, providerApiType, PROVIDERS,
-  QWEN_DEFAULT_ENDPOINT, QWEN_MAX_TOKENS_CAP,
+  QWEN_DEFAULT_ENDPOINT, QWEN_MAX_TOKENS_CAP, resolveOpenAIEndpoint,
 } from "./providers.js";
 export { callModel } from "./apiTransport.js";
 export { describeZhipuThinking, zhipuCanDisableThinking } from "./zhipuThinking.js";
@@ -78,9 +78,9 @@ export function defaultConfig() {
     rerankApiKey: "",     // 留空则复用 embedding 的 key
     rerankModel: "BAAI/bge-reranker-v2-m3",
     corsProxy: "", // 可选：形如 https://your-proxy.com/?url=
-    // OpenAI 兼容地址是否自动补全 /v1/chat/completions 那半句。默认关：
-    // 有的中转站/供应商地址本就是完整或非标准路径，自动补反而变 404，
-    // 所以改成显式勾选、勾了才补，不勾就用户填什么原样发什么。
+    // OpenAI 兼容地址是否一律补全 /v1/chat/completions。默认关：
+    // 有的中转站/供应商地址本就是完整或非标准路径，一律补反而变 404。
+    // 关着时自定义渠道仍只补两种必然发错的地址（只填域名、填到 /v1 为止），见 providers.js 的 smart 档。
     openaiAutoComplete: false,
     streamEnabled: true, // 流式输出开关，出厂默认开启，降低首字延迟
     // 流式默认迁移标记：v0.30 起旧配置统一打开一次流式输出；打了标记之后玩家再手动关掉，照旧尊重
