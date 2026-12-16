@@ -48,7 +48,7 @@ describe("SmallChannelFields", () => {
     expect(host.textContent).not.toMatch(/CORS|代理/);
     const buttons = [...host.querySelectorAll(".small-channel-tabs button")];
     expect(buttons.map((b) => b.textContent)).toEqual([
-      "沿用主配置", "智谱 GLM", "OpenRouter 免费模型", "英伟达 NIM", "自定义 OpenAI 兼容",
+      "沿用主配置", "智谱 GLM", "OpenRouter 免费模型", "英伟达 NIM", "自定义 OpenAI 兼容", "编程套餐",
     ]);
 
     // 先测通智谱，出现连接成功提示
@@ -221,5 +221,39 @@ describe("SmallChannelFields 列表标题", () => {
     await act(async () => { root.render(createElement(Harness, { initialCfg: cfgOf("openrouter"), onTest: async () => "好", onDetect })); });
     await detect();
     expect(title()).toBe("免费模型（预制与检测到的）");
+  });
+});
+
+describe("SmallChannelFields 编程套餐", () => {
+  it("点「编程套餐」进第一家，换家、换地区，实际请求地址跟着变，写明密钥格式与须知", async () => {
+    const initial = { ...defaultConfig(), smallChannel: { provider: "", endpoint: "", apiKey: "", model: "", corsProxy: "" } };
+    await act(async () => { root.render(createElement(Harness, { initialCfg: initial })); });
+    const tab = () => [...host.querySelectorAll(".small-channel-tabs button")].find((b) => b.textContent === "编程套餐");
+    await act(async () => { tab().click(); });
+    expect(tab().getAttribute("data-on")).toBe("true");
+    const select = host.querySelector("#small-channel-plan");
+    expect(select.value).toBe("volc-coding");
+    const preview = () => host.querySelector("[data-testid='small-channel-endpoint-preview']").textContent;
+    expect(preview()).toContain("https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions");
+    expect(host.querySelector("#small-channel-key").getAttribute("placeholder")).toContain("方舟");
+
+    // 换成 Kimi，再点「海外」
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set;
+      setter.call(select, "kimi-code");
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(preview()).toContain("https://api.kimi.com/coding/v1/chat/completions");
+    expect(host.textContent).toContain("篡改客户端标识");
+    const overseas = [...host.querySelectorAll("[aria-label='套餐地区'] button")].find((b) => b.textContent === "海外");
+    await act(async () => { overseas.click(); });
+    expect(preview()).toContain("https://api.kimi.ai/coding/v1/chat/completions");
+    // 预制套餐模型可一键选用
+    expect(host.textContent).toContain("kimi-for-coding");
+
+    // 照文档贴 Base URL 也补全
+    const endpoint = host.querySelector("#small-channel-endpoint");
+    await act(async () => { setNativeInput(endpoint, "https://api.kimi.com/coding/v1"); });
+    expect(preview()).toContain("https://api.kimi.com/coding/v1/chat/completions");
   });
 });

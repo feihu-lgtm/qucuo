@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { listModels, noticeFor, orderedProviders, probeConnection, providerApiType, PROVIDERS } from "./apiKit.js";
+import { listModels, noticeFor, probeConnection, providerApiType, providerGroups, PROVIDERS } from "./apiKit.js";
 import { keyCfg, removeKey, upsertKey } from "../../../content/keyring.js";
+import "./planNote.css";
 
 // 钥匙匣里自己添的一把钥匙：收起时一行摘要，展开填名号、服务商、地址、密钥、默认型号，可检测型号、测连通。
 // Vertex 要凭证文件，只能当主钥匙用，这里不列。
-const KEY_PROVIDERS = () => orderedProviders(PROVIDERS).filter((p) => p.id !== "vertex");
+const KEY_PROVIDER_GROUPS = () => providerGroups(PROVIDERS, (p) => p.id !== "vertex");
 
 export default function ExtraKeyCard({ cfg, patch, keyItem, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -50,7 +51,11 @@ export default function ExtraKeyCard({ cfg, patch, keyItem, defaultOpen = false 
             </label>
             <label className="key-field"><span>服务商</span>
               <select className="ui-input" value={keyItem.provider || "custom"} onChange={(e) => update({ provider: e.target.value })}>
-                {KEY_PROVIDERS().map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                {KEY_PROVIDER_GROUPS().map((g) => (
+                  <optgroup key={g.id} label={g.label}>
+                    {g.items.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label className="key-field key-field-wide"><span>地址</span>
@@ -58,11 +63,12 @@ export default function ExtraKeyCard({ cfg, patch, keyItem, defaultOpen = false 
                 onChange={(e) => update({ endpoint: e.target.value })} />
             </label>
             <label className="key-field key-field-wide"><span>密钥</span>
-              <input className="ui-input" type="password" autoComplete="off" value={keyItem.apiKey || ""} placeholder="sk-..." onChange={(e) => update({ apiKey: e.target.value })} />
+              <input className="ui-input" type="password" autoComplete="off" value={keyItem.apiKey || ""} placeholder={provider.plan ? provider.planKeyHint : "sk-..."} onChange={(e) => update({ apiKey: e.target.value })} />
             </label>
+            {provider.plan && provider.planTerms && <div className="key-field key-field-wide api-plan-note">须知：{provider.planTerms}</div>}
             <label className="key-field key-field-wide"><span>默认型号</span>
               <input className="ui-input" list={listId} value={keyItem.model || ""} placeholder="检测后从列表挑，或手填" onChange={(e) => update({ model: e.target.value })} />
-              <datalist id={listId}>{(keyItem.models || []).map((m) => <option key={m} value={m} />)}</datalist>
+              <datalist id={listId}>{[...new Set([...(keyItem.models || []), ...(provider.plan ? provider.models : [])])].map((m) => <option key={m} value={m} />)}</datalist>
             </label>
           </div>
           <div className="key-actions">

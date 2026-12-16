@@ -20,13 +20,25 @@ export {
   getAiUsageSnapshot, subscribeAiUsage, todayUsage, getAiGenRecords, subscribeAiGen,
 };
 
+// 服务商下拉分两组：按量计费的在前（顺序同 orderedProviders），编程套餐（包月订阅）单列一组。
+// 两个下拉（主钥匙、自添钥匙）共用，免得套餐混在按量里认不出。
+export function providerGroups(providers = PROVIDERS, filter = () => true) {
+  const list = orderedProviders(providers).filter(filter);
+  return [
+    { id: "metered", label: "按量计费", items: list.filter((p) => !p.plan) },
+    { id: "plan", label: "编程套餐（包月订阅）", items: list.filter((p) => p.plan) },
+  ].filter((g) => g.items.length > 0);
+}
+
+export const PLAN_PROVIDER_IDS = Object.freeze(Object.values(PROVIDERS).filter((p) => p.plan).map((p) => p.id));
+
 // 检测 / 测试失败的完整说明（标题、原因、可照做的几步），按服务商补针对性的话。
 // providerId 缺省时从 cfg 推；小模型渠道传自己的 providerId / apiKey / corsProxy。
 export function noticeFor(error, { cfg = {}, apiKey = cfg.apiKey, providerId = migrateProvider(cfg).provider, corsProxy = cfg.corsProxy } = {}) {
   const p = PROVIDERS[providerId];
   return failureNotice(error, {
     apiKey,
-    provider: p ? { id: p.id, label: p.label, corsProxyRequired: !!p.corsProxyRequired } : null,
+    provider: p ? { id: p.id, label: p.label, corsProxyRequired: !!p.corsProxyRequired, planKeyHint: p.planKeyHint || "", thinking: p.thinking } : null,
     proxied: Boolean(String(corsProxy || "").trim()),
   });
 }

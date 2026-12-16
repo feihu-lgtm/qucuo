@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applySmallChannel, normalizeSmallChannelEndpoint, setSmallThinkingChoice, smallChannelOf, smallChannelProbesOf,
   smallChannelReady, smallThinkingChoice, SMALL_CHANNEL_ENDPOINTS, SMALL_CHANNEL_PROVIDERS, switchSmallChannelProvider,
-  withSmallChannelProbes,
+  withSmallChannelProbes, SMALL_CHANNEL_PLAN_ENDPOINTS,
 } from "./smallChannel.js";
 import { PROVIDERS, providerApiType } from "../infra/providers.js";
 import { defaultConfig } from "../infra/apiConfig.js";
@@ -18,8 +18,9 @@ const main = {
 };
 
 describe("小模型渠道", () => {
-  it("出厂留空：开放智谱、OpenRouter、英伟达与自定义四路，不带任何默认密钥或模型", () => {
-    expect(SMALL_CHANNEL_PROVIDERS).toEqual(["zhipu", "openrouter", "nvidia", "custom"]);
+  it("出厂留空：开放智谱、OpenRouter、英伟达、自定义四路与各家编程套餐，不带任何默认密钥或模型", () => {
+    expect(SMALL_CHANNEL_PROVIDERS.slice(0, 4)).toEqual(["zhipu", "openrouter", "nvidia", "custom"]);
+    expect(SMALL_CHANNEL_PROVIDERS.slice(4)).toEqual(Object.keys(SMALL_CHANNEL_PLAN_ENDPOINTS));
     expect(defaultConfig().smallChannel).toEqual({
       provider: "", endpoint: "", apiKey: "", model: "", corsProxy: "", thinkingByModel: {},
     });

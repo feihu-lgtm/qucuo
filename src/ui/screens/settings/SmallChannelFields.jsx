@@ -2,9 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   SMALL_CHANNEL_FREE_MODELS, SMALL_CHANNEL_PROVIDERS, SMALL_THINKING_CHOICES, freeModelsFrom, setSmallThinkingChoice,
   smallChannelOf, smallChannelProbesOf, smallChannelReady, smallThinkingChoice, switchSmallChannelProvider,
-  withSmallChannelProbes,
+  withSmallChannelProbes, isSmallChannelPlan, SMALL_CHANNEL_PLAN_ENDPOINTS,
 } from "../../../content/smallChannel.js";
-import { describeZhipuThinking, noticeFor, zhipuCanDisableThinking } from "./apiKit.js";
+import { describeZhipuThinking, noticeFor, PROVIDERS, resolveOpenAIEndpoint, zhipuCanDisableThinking } from "./apiKit.js";
 import FailureNotice from "./FailureNotice.jsx";
 import { usesPerRequestQuota as mainUsesPerRequestQuota } from "../../../content/perTurn.js";
 import { Button, FieldLabel } from "../../primitives/index.js";
@@ -38,6 +38,21 @@ const CHANNEL_GUIDE = Object.freeze({
   },
 });
 
+// 编程套餐不逐个写指路：名称、密钥格式、使用须知都取服务商表里那一家的
+const PLAN_IDS = Object.keys(SMALL_CHANNEL_PLAN_ENDPOINTS);
+function guideOf(provider) {
+  if (CHANNEL_GUIDE[provider]) return CHANNEL_GUIDE[provider];
+  const p = isSmallChannelPlan(provider) ? PROVIDERS[provider] : null;
+  if (!p) return null;
+  return {
+    label: p.label,
+    keyHint: p.planKeyHint,
+    modelHint: p.models.length ? `如 ${p.models[0]}，以套餐页面列出的为准` : "填套餐页面列出的模型名",
+    note: p.planTerms,
+    plan: true,
+  };
+}
+
 const THINKING_LABEL = Object.freeze({ auto: "自动（最低档）", low: "低", medium: "中", high: "高" });
 const THINKING_WHERE = "这里只管判官（小模型）的判断题；说书人写正文的思考在上方「说书人 · 主模型」卡里设，两边互不影响。";
 const THINKING_NOTE = "小模型只做判断，思考档默认「自动」，即所选模型允许的最低一档：能关思考的就关，"
@@ -45,7 +60,7 @@ const THINKING_NOTE = "小模型只做判断，思考档默认「自动」，即
   + "这里的档位按模型各记一份，换模型时取回它自己那一档。";
 
 function smallThinkingLine(provider, model) {
-  if (provider !== "zhipu") return "「自动」不额外要求思考；选了档位就按这一档向接口要求思考，接口不支持时可能报错。";
+  if (PROVIDERS[provider]?.thinking !== "zhipu") return "「自动」不额外要求思考；选了档位就按这一档向接口要求思考，接口不支持时可能报错。";
   const line = describeZhipuThinking(model);
   if (!line) return null;
   if (/不支持思考参数/.test(line)) return line;
@@ -101,7 +116,10 @@ function RowStatus({ row, label, model }) {
 
 export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showIntro = true }) {
   const ch = smallChannelOf(cfg);
-  const guide = CHANNEL_GUIDE[ch.provider];
+  const guide = guideOf(ch.provider);
+  const planProvider = isSmallChannelPlan(ch.provider) ? PROVIDERS[ch.provider] : null;
+  // 「编程套餐」页签记住上次选的那家，没选过就取第一家
+  const lastPlan = isSmallChannelPlan(cfg.smallChannel?.lastPlan) ? cfg.smallChannel.lastPlan : PLAN_IDS[0];
   // 各渠道的检测列表与测试结论存在配置里（smallChannelProbes），切渠道、刷新页面都取得回来
   const [rows, setRows] = useState(() => smallChannelProbesOf(cfg, ch.provider).tests);
   const [detected, setDetected] = useState(() => smallChannelProbesOf(cfg, ch.provider).detected);
@@ -128,7 +146,8 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
     setRows(kept.tests);
     setDetected(kept.detected);
     setDetect({ state: "idle", text: "" });
-    patch({ smallChannel: switchSmallChannelProvider(cfg.smallChannel, nextProvider) });
+    const next = switchSmallChannelProvider(cfg.smallChannel, nextProvider);
+    patch({ smallChannel: isSmallChannelPlan(nextProvider) ? { ...next, lastPlan: nextProvider } : next });
   };
   const channelNotice = (error) => noticeFor(error, {
     apiKey: ch.apiKey, providerId: ch.provider, corsProxy: ch.corsProxy || cfg.corsProxy,
@@ -154,7 +173,8 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
     saveProbes(provider, { tests: { ...smallChannelProbesOf({ smallChannelProbes: probesRef.current }, provider).tests, [model]: next } });
   };
 
-  const candidates = [...new Set([...(SMALL_CHANNEL_FREE_MODELS[ch.provider] || []), ...(detected || [])])];
+  const presetModels = SMALL_CHANNEL_FREE_MODELS[ch.provider] || planProvider?.models || [];
+  const candidates = [...new Set([...presetModels, ...(detected || [])])];
   const testAll = async () => {
     const seq = ++seqRef.current;
     setBatch(true);
@@ -186,7 +206,9 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
 
   const currentRow = rows[ch.model] || IDLE;
   // 只有 OpenRouter 的检测结果滤成了免费款；其余渠道检测回来的是这把 Key 能看到的全部模型，含付费
-  const listTitle = ch.provider === "openrouter" || !detected
+  const listTitle = planProvider
+    ? `套餐模型${detected ? "（预制与检测到的）" : "（预制，以套餐页面为准）"}`
+    : ch.provider === "openrouter" || !detected
     ? `免费模型${detected ? "（预制与检测到的）" : "（预制）"}`
     : "可用模型（预制的免费款与检测到的全部，含付费）";
   const thinking = smallThinkingChoice(cfg);
@@ -210,11 +232,43 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
       )}
       <div className="small-channel-tabs" role="group" aria-label="小模型渠道">
         <button type="button" className="api-generation-fields-1" data-on={!ch.provider} onClick={() => selectProvider("")}>沿用主配置</button>
-        {SMALL_CHANNEL_PROVIDERS.map((id) => (
+        {SMALL_CHANNEL_PROVIDERS.filter((id) => !isSmallChannelPlan(id)).map((id) => (
           <button key={id} type="button" className="api-generation-fields-1" data-on={ch.provider === id}
             onClick={() => selectProvider(id)}>{CHANNEL_GUIDE[id].label}</button>
         ))}
+        <button type="button" className="api-generation-fields-1" data-on={Boolean(planProvider)}
+          onClick={() => { if (!planProvider) selectProvider(lastPlan); }}>编程套餐</button>
       </div>
+      {planProvider && (
+        <>
+          <FieldLabel as="label" htmlFor="small-channel-plan">哪家套餐</FieldLabel>
+          <div className="small-channel-row">
+            <select id="small-channel-plan" className="ui-input" value={ch.provider} onChange={(e) => selectProvider(e.target.value)}>
+              {PLAN_IDS.map((id) => <option key={id} value={id}>{PROVIDERS[id].label}</option>)}
+            </select>
+          </div>
+          <div className="small-channel-hint">判断题按次扣套餐额度，不另花钱；密钥要用套餐专属的那把，和同一家的按量 Key 不通用。</div>
+          <FieldLabel as="label" htmlFor="small-channel-endpoint">API 地址</FieldLabel>
+          <div className="small-channel-row">
+            <input id="small-channel-endpoint" className="ui-input"
+              value={cfg.smallChannel?.endpoint || ""} placeholder={`留空用默认：${SMALL_CHANNEL_PLAN_ENDPOINTS[ch.provider]}`}
+              onChange={(e) => set({ endpoint: e.target.value })} />
+          </div>
+          {planProvider.altEndpoints.length > 0 && (
+            <div className="small-channel-tabs" role="group" aria-label="套餐地区">
+              <button type="button" className="api-generation-fields-1" data-on={!cfg.smallChannel?.endpoint}
+                onClick={() => set({ endpoint: "" })}>默认</button>
+              {planProvider.altEndpoints.map((alt) => (
+                <button key={alt.url} type="button" className="api-generation-fields-1" data-on={cfg.smallChannel?.endpoint === alt.url}
+                  onClick={() => set({ endpoint: alt.url })}>{alt.label}</button>
+              ))}
+            </div>
+          )}
+          <div className="small-channel-status" data-state="idle" data-testid="small-channel-endpoint-preview">
+            实际请求地址：{resolveOpenAIEndpoint({ provider: ch.provider, endpoint: ch.endpoint }, planProvider)}
+          </div>
+        </>
+      )}
       {guide && (
         <>
           {ch.provider === "custom" && (
