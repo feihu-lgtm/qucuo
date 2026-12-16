@@ -34,6 +34,16 @@ export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false
 
   return (
     <div className="api-board">
+      <div className="api-pg-note" role="note">
+        <div className="api-pg-note-title">不建议用 PG 渠道玩曲措</div>
+        <p>
+          PG（AI Studio 网页执行端）按次计额度，免费账号每个模型一天只有几十次。曲措每写一回合正文，背后还有记账、端详、地图描写等调用，
+          12 月中旬实测平均每回合要调用八次上下，玩不了多久额度就会用完。
+        </p>
+        <p>
+          若一定要用，请选双调用并给小模型另配一条渠道分流；主界面右下角的调用球会显示今天已经用了多少次。
+        </p>
+      </div>
       <CallModeChooser cfg={cfg} patch={patch} />
 
       <section className="api-card" data-role="main" data-open={mainOpen ? "" : undefined}>

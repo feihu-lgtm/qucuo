@@ -390,3 +390,18 @@
 .api-thinking-modes { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 .api-thinking-model-line { font-size: var(--fs-xs); color: var(--accent); margin-top: 4px; line-height: 1.6; }
 .api-thinking-note { font-size: var(--fs-xs); color: var(--text-dim); margin-top: 4px; line-height: 1.6; }
+
+/* API 设置最前面的 PG 提醒：琥珀色细边，不抢单/双调用选择的视线 */
+.api-pg-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ember) 45%, var(--border));
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ember) 7%, var(--bg-panel));
+  color: var(--text-sub);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+.api-pg-note p { margin: 4px 0 0; }
+.api-pg-note-title { color: var(--ember); font-size: var(--fs-md); letter-spacing: 0.04em; }

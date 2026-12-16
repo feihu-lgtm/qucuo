@@ -2,12 +2,14 @@ import { turnMonitor } from "./turnMonitor.js";
 import { getApiModel } from "./apiModel.js";
 import { scrubCredentialPatterns } from "./textRedaction.js";
 import { normalizeCacheUsage, prefixFingerprint, staticPrefixText } from "./promptCache.js";
+import { beginAiUsage, recordAiUsage } from "./aiUsage.js";
 
 export const observed = Symbol("observed-ai");
 
 export async function observeAi(messages, opts, request) {
   if (opts[observed]) return request(opts.onChunk);
   const { cfg = {}, modelOptions = {} } = opts;
+  const startedAt = Date.now();
   const call = turnMonitor.beginAi(opts.turn, {
     apiType: cfg.apiType,
     model: opts.model || getApiModel(cfg),
@@ -19,6 +21,15 @@ export async function observeAi(messages, opts, request) {
     maxTokens: modelOptions.maxTokens ?? opts.maxTokens ?? cfg.maxTokens,
     temperature: modelOptions.temperature ?? opts.temperature ?? cfg.temperature,
     streamed: !!opts.stream,
+  });
+  const endInflight = beginAiUsage();
+  // 用量账：主模型 / 小模型渠道 / 其他（记忆向量、召回精排这类不带对话配置的请求）
+  const usageBase = () => ({
+    label: opts.callLabel || modelOptions.callLabel || "AI 调用",
+    channel: !cfg.apiType ? "other" : (cfg.smallChannelApplied ? "small" : "main"),
+    background: !!call.background,
+    model: opts.model || getApiModel(cfg),
+    ms: Date.now() - startedAt,
   });
   try {
     const result = await request((...args) => {
@@ -48,9 +59,14 @@ export async function observeAi(messages, opts, request) {
       });
     }
     call.end({ success: true, response: result.text, finishReason: result.finishReason, usage, cachedTokens, cacheWriteTokens, promptTokens, prefixHash });
+    recordAiUsage({ ...usageBase(), usage, ok: true });
     return result;
   } catch (error) {
-    call.end({ success: false, error: scrubCredentialPatterns(String(error?.message || error)), httpStatus: error?.httpStatus });
+    const message = scrubCredentialPatterns(String(error?.message || error));
+    call.end({ success: false, error: message, httpStatus: error?.httpStatus });
+    recordAiUsage({ ...usageBase(), ok: false, error: message });
     throw error;
+  } finally {
+    endInflight();
   }
 }
