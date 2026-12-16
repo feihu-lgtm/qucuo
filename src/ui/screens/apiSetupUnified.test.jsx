@@ -22,8 +22,11 @@ describe("开局与设置用同一套四步 API 配置", () => {
     }
   });
 
-  it("开局停在第一步：图解铺开在章法上面；设置页停在钥匙匣", () => {
-    const first = onboarding(defaultConfig());
+  it("开局停在第一步：图解铺开在章法上面；设置页停在钥匙匣；开局没填密钥时也停在钥匙匣并写明缘由", () => {
+    const empty = onboarding(defaultConfig());
+    expect(empty).toContain('id="api-key"');
+    expect(empty).toContain("主钥匙还没填 API Key");
+    const first = onboarding({ ...defaultConfig(), apiKey: "sk-x" });
     expect(first).toContain("一回合里，模型被叫了几次");
     expect(first.indexOf("一回合里，模型被叫了几次")).toBeLessThan(first.indexOf("荐用双调用"));
     expect(first).not.toContain('id="api-key"');
@@ -34,11 +37,13 @@ describe("开局与设置用同一套四步 API 配置", () => {
     expect(set).not.toContain("一回合里，模型被叫了几次");
   });
 
-  it("服务商下拉 DeepSeek 打头、默认选中，Anthropic 不在前列", () => {
+  it("服务商下拉自定义（OpenAI 兼容）打头、默认选中，OpenAI 写明是官方 ChatGPT", () => {
     const html = settings(defaultConfig());
     const ids = options(html).filter((id) => !id.startsWith("gemini") && !id.includes("."));
-    expect(ids[0]).toBe("deepseek");
-    expect(ids.indexOf("anthropic")).toBeGreaterThan(8);
-    expect(html).toMatch(/<option value="deepseek" selected="">/);
+    expect(ids[0]).toBe("custom");
+    expect(ids[1]).toBe("deepseek");
+    expect(html).toMatch(/<option value="custom" selected="">/);
+    expect(html).toContain("OpenAI 官方（ChatGPT）");
+    expect(html).toContain("PG、中转站选这个");
   });
 });

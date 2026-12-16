@@ -16,19 +16,19 @@ beforeEach(() => {
 afterEach(() => { delete globalThis.localStorage; });
 
 describe("服务商顺序与出厂默认", () => {
-  it("出厂默认是 DeepSeek / deepseek-chat", () => {
+  it("出厂默认是自定义（OpenAI 兼容），地址与型号留空给玩家填", () => {
     const cfg = defaultConfig();
-    expect(cfg.provider).toBe("deepseek");
+    expect(cfg.provider).toBe("custom");
     expect(cfg.apiType).toBe("openai");
-    expect(cfg.endpoint).toBe(PROVIDERS.deepseek.endpoint);
-    expect(cfg.model).toBe("deepseek-chat");
+    expect(cfg.endpoint).toBe("");
+    expect(cfg.model).toBe("");
   });
 
-  it("下拉顺序：DeepSeek 打头，Anthropic 不在前列，自定义压底，所有服务商都在", () => {
+  it("下拉顺序：自定义打头、DeepSeek 第二，Anthropic 不在前列，所有服务商都在", () => {
     const ids = orderedProviders().map((p) => p.id);
-    expect(ids[0]).toBe("deepseek");
+    expect(ids[0]).toBe("custom");
+    expect(ids[1]).toBe("deepseek");
     expect(ids.indexOf("anthropic")).toBeGreaterThan(ids.indexOf("openrouter"));
-    expect(ids.at(-1)).toBe("custom");
     expect([...ids].sort()).toEqual(Object.keys(PROVIDERS).sort());
     expect(new Set(PROVIDER_DISPLAY_ORDER).size).toBe(PROVIDER_DISPLAY_ORDER.length);
   });
@@ -36,8 +36,8 @@ describe("服务商顺序与出厂默认", () => {
   it("没动过的旧 Anthropic 出厂默认迁到新默认", () => {
     store[CONFIG_KEY] = JSON.stringify({ provider: "anthropic", apiType: "anthropic", endpoint: PROVIDERS.anthropic.endpoint, apiKey: "", model: "claude-sonnet-4-6", corsProxy: "https://p/?url=" });
     const cfg = loadConfig();
-    expect(cfg.provider).toBe("deepseek");
-    expect(cfg.model).toBe("deepseek-chat");
+    expect(cfg.provider).toBe("custom");
+    expect(cfg.model).toBe("");
     expect(cfg.corsProxy).toBe("https://p/?url="); // 别的字段原样保留
   });
 

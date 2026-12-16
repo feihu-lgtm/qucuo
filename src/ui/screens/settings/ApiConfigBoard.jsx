@@ -25,7 +25,7 @@ export const API_STEPS = Object.freeze([
 
 export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false, mainLead = null, mainFooter = null, firstRun = false, initialStep }) {
   const mainReady = hasApiCredentials(cfg);
-  const [step, setStep] = useState(() => initialStep || (firstRun ? 1 : 2));
+  const [step, setStep] = useState(() => initialStep || (firstRun && mainReady ? 1 : 2));
   const [dir, setDir] = useState("fwd");
   const [guideOpen, setGuideOpen] = useState(false);
   const [newKeyOpen, setNewKeyOpen] = useState(null);

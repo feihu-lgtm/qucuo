@@ -23,10 +23,10 @@ describe("自定义渠道地址 smart 档", () => {
     expect(resolveOpenAIEndpoint(customCfg("https://relay.example/?key=1"))).toBe("https://relay.example/?key=1");
   });
 
-  it("勾了自动补全仍一律补；内置服务商从不补", () => {
+  it("勾了自动补全仍一律补；内置服务商走 smart（只补域名与 /v1）", () => {
     expect(resolveOpenAIEndpoint(customCfg("https://relay.example/api/openai", { openaiAutoComplete: true })))
       .toBe("https://relay.example/api/openai/v1/chat/completions");
-    expect(openAIAutoCompleteMode({ provider: "deepseek" })).toBe(false);
+    expect(openAIAutoCompleteMode({ provider: "deepseek" })).toBe("smart");
     expect(normalizeOpenAIEndpoint("https://relay.example", false)).toBe("https://relay.example");
     expect(resolveOpenAIEndpoint({ provider: "deepseek", endpoint: "" })).toBe(PROVIDERS.deepseek.endpoint.replace(/\/+$/, ""));
   });
@@ -66,5 +66,15 @@ describe("发对话与列模型走同一条地址规则", () => {
     }));
     await listModels(customCfg("https://relay.example/v1/chat/completions"));
     expect(urls).toEqual(["https://relay.example/v1/models"]);
+  });
+});
+
+describe("内置服务商接中转站", () => {
+  it("选了 OpenAI 却把地址改成中转的 /v1 或域名：补到对话路径；内置默认地址原样", async () => {
+    const { resolveOpenAIEndpoint, PROVIDERS } = await import("./providers.js");
+    expect(resolveOpenAIEndpoint({ provider: "openai", endpoint: "https://gcli.ggchan.dev/v1" })).toBe("https://gcli.ggchan.dev/v1/chat/completions");
+    expect(resolveOpenAIEndpoint({ provider: "openai", endpoint: "https://gcli.ggchan.dev" })).toBe("https://gcli.ggchan.dev/v1/chat/completions");
+    expect(resolveOpenAIEndpoint({ provider: "openai", endpoint: "https://relay.example/api/openai" })).toBe("https://relay.example/api/openai");
+    expect(resolveOpenAIEndpoint({ provider: "openai", endpoint: "" })).toBe(String(PROVIDERS.openai.endpoint).replace(/\/+$/, ""));
   });
 });

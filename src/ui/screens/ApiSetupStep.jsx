@@ -104,6 +104,9 @@ export default function ApiSetupStep({ cfg, setCfg, newGame = true, onDone, onBa
             )} />
         </fieldset>
 
+        {!ready && (
+          <p className="api-setup-missing" role="note">主钥匙还没填 API Key：在上方「二 钥匙匣」的主钥匙里填好，按钮就能点了。换过服务商的话，密钥按服务商各存一份，要在当前服务商下重填。</p>
+        )}
         <div className="api-setup-status" role="status" aria-live="polite" data-state={phase}>
           {testing && "正在请说书人开口"}
           {phase === "error" && failure && (

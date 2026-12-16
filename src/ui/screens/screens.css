@@ -2795,3 +2795,6 @@
 .attr-face-tab { all: unset; cursor: pointer; color: var(--text-dim); }
 .attr-face-tab[data-on="true"] { color: var(--text); }
 .attr-face-tab:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* 开局接通：主钥匙没填密钥时，按钮上方说明缘由 */
+.api-setup-missing { margin: 8px 0 0; font-size: var(--fs-xs); line-height: 1.7; color: var(--ember); }

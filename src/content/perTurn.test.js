@@ -27,4 +27,10 @@ describe("一回车一次", () => {
     expect(deferredInPerTurn("storyteller.flavor", "flavor")).toBe(true);
     for (const id of ["turn.main", "pigeon.reply", "duel.report", "bookkeep.turn", "dungeon.event"]) expect(deferredInPerTurn(id, null)).toBe(false);
   });
+
+  it("选了内置服务商接中转站也认得出（认型号名不认服务商）", () => {
+    expect(usesPerRequestQuota({ provider: "openai", apiType: "openai", model: "抗截断-agy-gemini-4-neon-xhigh" })).toBe(true);
+    expect(usesPerRequestQuota({ provider: "vertex", model: "pg-x" })).toBe(false);
+    expect(usesPerRequestQuota({ provider: "gemini", apiType: "gemini", model: "pg-x" })).toBe(false);
+  });
 });

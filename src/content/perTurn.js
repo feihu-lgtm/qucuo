@@ -2,8 +2,10 @@
 // 主钥匙是按次计额度的网页执行端渠道（型号名带 pg-、假流式、抗截断 一类前缀）时默认开启；玩家在设置里选过就以玩家为准。
 // 开着时：游戏走单调用（不另请听意、不另请行动识别）；后台自己跑的那几类调用一律不发，像离线时一样安静退场。
 // 纯数据与纯函数，各层可引用。
+// 认型号名，不认服务商：玩家可能选了「OpenAI」等内置项去接中转站。Vertex / Gemini 原生等不走这类中转的不算。
 export function usesPerRequestQuota(cfg) {
-  return cfg?.provider === "custom" && /(?:^|[-/])pg-|假流式|抗截断/i.test(String(cfg?.model || ""));
+  if (cfg?.provider === "vertex" || (cfg?.apiType && cfg.apiType !== "openai")) return false;
+  return /(?:^|[-/])pg-|假流式|抗截断/i.test(String(cfg?.model || ""));
 }
 
 export function perTurnOnly(cfg) {

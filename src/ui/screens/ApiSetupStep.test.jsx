@@ -135,6 +135,7 @@ describe("ApiSetupStep 开局接通说书人", () => {
 
   it("来回切服务商：各家的 Key 与模型各记各的，不串号", () => {
     render({});
+    act(() => setNativeInput(host.querySelector("#api-provider"), "deepseek"));
     act(() => setNativeInput(host.querySelector("#api-key"), "sk-deepseek"));
     act(() => setNativeInput(host.querySelector("#api-provider"), "zhipu"));
     expect(latestCfg.provider).toBe("zhipu");
