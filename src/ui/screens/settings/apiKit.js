@@ -7,7 +7,7 @@ import {
   describeZhipuThinking, zhipuCanDisableThinking,
   deleteConfigProfile, exportConfigProfiles, hasApiCredentials, importConfigProfiles, importVertexCredential,
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
-  saveConfigProfile, testConnection, wordCountToMaxTokens,
+  resolveOpenAIEndpoint, saveConfigProfile, testConnection, wordCountToMaxTokens,
 } from "../../../infra/apiConfig.js";
 
 export {
@@ -15,7 +15,7 @@ export {
   describeZhipuThinking, zhipuCanDisableThinking,
   deleteConfigProfile, exportConfigProfiles, getApiModel, hasApiCredentials, importConfigProfiles, importVertexCredential,
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
-  saveConfigProfile, testConnection, wordCountToMaxTokens,
+  resolveOpenAIEndpoint, saveConfigProfile, testConnection, wordCountToMaxTokens,
 };
 
 // 检测 / 测试失败的完整说明（标题、原因、可照做的几步），按服务商补针对性的话。

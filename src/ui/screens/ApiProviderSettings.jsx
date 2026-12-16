@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { orderedProviders } from "./settings/apiKit.js";
+import { orderedProviders, resolveOpenAIEndpoint } from "./settings/apiKit.js";
 import { switchMainProvider } from "../../content/apiMemory.js";
 import { DEFAULT_VERTEX_MODEL } from "../../content/apiModel.js";
 import { FieldLabel } from "../primitives/index.js";
@@ -139,8 +139,13 @@ export default function ApiProviderSettings({
               <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3 }}>
                 {cfg.openaiAutoComplete
                   ? "已开启：地址缺路径时自动补 /v1/chat/completions。填的是完整/非标准路径的家请关掉，否则可能补出 404。"
-                : "默认不补：填什么就原样发什么。多数中转站需要填完整地址（含 /chat/completions）。若你的家只给了 base 地址，可勾上让它自动补。"}
+                : "默认：只填了域名，或填到 /v1 为止时，自动补成 /v1/chat/completions；填了完整地址或其他路径则原样发送。若你的家给的是别的 base 路径，可勾上让它一律补全。"}
               </div>
+              {(cfg.endpoint || "").trim() && (
+                <div data-testid="api-endpoint-preview" style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3, wordBreak: "break-all" }}>
+                  实际请求地址：{resolveOpenAIEndpoint(cfg, provider)}
+                </div>
+              )}
             </>
               )}
             </div>

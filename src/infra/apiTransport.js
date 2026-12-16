@@ -12,7 +12,7 @@ import { withProxy, localTargetOf, targetAddressSpaceFor } from "./proxyUrl.js";
 import {
   API_TYPES, applyThinkingAnthropic, applyThinkingGemini, applyThinkingOpenAI,
   clampMaxTokensForProvider, DEFAULT_CALL_TOKEN_LIMITS, migrateProvider,
-  normalizeAnthropicEndpoint, normalizeGeminiBase, normalizeOpenAIEndpoint, PROVIDERS,
+  normalizeAnthropicEndpoint, normalizeGeminiBase, PROVIDERS, resolveOpenAIEndpoint,
   ANTHROPIC_KNOWN_MODELS,
 } from "./providers.js";
 import { parseZhipuThinkingRefusal, rememberZhipuEfforts } from "./zhipuThinking.js";
@@ -204,10 +204,7 @@ export async function fetchOpenAI(cfg, systemPrompt, messages, opts, stream = fa
   const provider = PROVIDERS[cfg.provider] || PROVIDERS.custom;
   const vertex = provider.protocol === "vertex" ? await import("./vertexAdc.js") : null;
   const url = vertex ? vertex.buildVertexEndpoint(cfg.vertexProject, cfg.vertexLocation)
-    : withProxy(normalizeOpenAIEndpoint(
-      cfg.endpoint || provider.endpoint,
-      provider.id === "custom" && cfg.openaiAutoComplete,
-    ), cfg);
+    : withProxy(resolveOpenAIEndpoint(cfg, provider), cfg);
   const system = Array.isArray(systemPrompt) ? systemPrompt.map(formatBlock) : [systemPrompt];
   const maxTokens = opts.maxTokens ?? cfg.maxTokens;
   const tokenField = provider.maxTokensField;
