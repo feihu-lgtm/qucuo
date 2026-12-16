@@ -9,12 +9,26 @@ import {
 import {
   API_TYPES, migrateProvider, DEFAULT_CALL_TOKEN_LIMITS, PROVIDERS,
   normalizeOpenAIEndpoint, normalizeGeminiBase, ANTHROPIC_KNOWN_MODELS, openAIAutoCompleteMode, resolveOpenAIEndpoint,
+  isGemini25Model, isGeminiLevelThinkingModel, thinkingEffort,
 } from "./providers.js";
 
 // W-FIX3 协调裁决（方案 c）：首包看门狗随用户超时缩放 min(用户超时, max(18000, 用户超时/3))——
 // 慢思考模型首 token 合法晚到不该被硬 18s 误杀；假死连接（永远零字节）必须快切。
-export const firstByteWatchdogMs = () => {
+// 例外：首字注定晚到的请求，首包等待直接放宽到用户设定的整包超时——
+//   ① 型号名带「假流式」：后端生成完才吐字；
+//   ② 自定义渠道上开着思考的 Gemini：思考期间中转可能一个字节都不发。
+// 这类请求被短看门狗误判假死会自动重试，按次计额度的公益站渠道等于白扣一次。
+// 任何字节（含 SSE 心跳注释）到达即算首包，见 apiSse.readSSE。
+function firstTokenComesLate(cfg) {
+  const model = String(getApiModel(cfg) || cfg?.model || "");
+  if (/假流式|fake[-_ ]?stream/i.test(model)) return true;
+  const provider = PROVIDERS[migrateProvider(cfg).provider] || PROVIDERS.custom;
+  return provider.id === "custom" && thinkingEffort(cfg) !== "off" && (isGeminiLevelThinkingModel(model) || isGemini25Model(model));
+}
+
+export const firstByteWatchdogMs = (cfg) => {
   const t = getRequestTimeout();
+  if (cfg && firstTokenComesLate(cfg)) return t;
   return Math.min(t, Math.max(18000, Math.floor(t / 3)));
 };
 
@@ -48,7 +62,7 @@ async function requestStream(cfg, systemPrompt, messages, onChunk, opts) {
     let finishReason, usage; // 捕获停止原因与 token 用量，供 Pipeline 判断"是正常收尾还是被 length 截断"
     // idle 超时与请求超时同值：流式期间每次等 chunk 也受约束，持续有字不误杀长正文。
     // W-FIX3 协调裁决（方案 c）：首包看门狗随用户超时缩放，见模块级 firstByteWatchdogMs。
-    const sse = (res, handler) => readSSE(res, handler, { idleTimeoutMs: getRequestTimeout(), firstByteTimeoutMs: firstByteWatchdogMs() });
+    const sse = (res, handler) => readSSE(res, handler, { idleTimeoutMs: getRequestTimeout(), firstByteTimeoutMs: firstByteWatchdogMs(cfg) });
 
     if (cfg.apiType === API_TYPES.ANTHROPIC) {
       const { url, headers, body: abody } = buildAnthropicRequest(cfg, systemPrompt, messages, opts, true);
