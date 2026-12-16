@@ -6,6 +6,7 @@ import {
 } from "../../../content/smallChannel.js";
 import { describeZhipuThinking, noticeFor, zhipuCanDisableThinking } from "./apiKit.js";
 import FailureNotice from "./FailureNotice.jsx";
+import { usesPerRequestQuota as mainUsesPerRequestQuota } from "../../../content/perTurn.js";
 import { Button, FieldLabel } from "../../primitives/index.js";
 import "./smallChannel.css";
 
@@ -97,9 +98,6 @@ function RowStatus({ row, label, model }) {
 // 主叙事仍用上面的主配置。没选渠道或必填项没填全，一律沿用主配置。
 // 免费模型一键选用、现拉检测、逐个测试，每个模型的未测 / 测试中 / 通 / 不通都写在它自己那一行。
 // 主配置是按次计额度的网页执行端渠道（型号名带 pg-、假流式、抗截断 一类前缀）：判断题沿用主配置会每回合多扣几次。
-function mainUsesPerRequestQuota(cfg) {
-  return cfg?.provider === "custom" && /(?:^|[-/])pg-|假流式|抗截断/i.test(String(cfg?.model || ""));
-}
 
 export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showIntro = true }) {
   const ch = smallChannelOf(cfg);

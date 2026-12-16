@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_PRESETS } from "../../engine/newGame.js";
+import { runtimeApiCfg } from "../../content/perTurn.js";
 import { canBypassExclusive, getCurrentStage, isQuestGateOpen } from "../../domain/rules/quests/questEngine.js";
 import { QUCUO_QUESTS } from "../../domain/data/quests/qucuoQuests.js";
 import { getLocalQuestStage } from "../../domain/rules/quests/localStages.js";
@@ -113,7 +114,9 @@ export function useGameUi({
   const [portraits, setPortraits] = useState(loadPortraits());
   const [narratorImgErr, setNarratorImgErr] = useState(false);
   const portraitTarget = useSessionUi(s => s.portraitTarget);
-  const apiCfg = useSessionUi(s => s.apiCfg);
+  // 一回车一次开着时，游戏按单调用跑（content/perTurn）；设置页仍看玩家存的原配置。
+  const storedApiCfg = useSessionUi(s => s.apiCfg);
+  const apiCfg = useMemo(() => runtimeApiCfg(storedApiCfg), [storedApiCfg]);
   const uiScale = useSessionUi(s => s.uiScale);
   const font = useSessionUi(s => s.font);
   const isDayMode = useSessionUi(s => s.isDayMode);

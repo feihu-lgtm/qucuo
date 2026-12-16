@@ -4,6 +4,7 @@ import { validateJsonSchema } from "../../utils/schemaValidate.js";
 import { recordIntakeMetric } from "./releaseMetrics.js";
 import { resolveCallRoute, withModelOverride } from "../../content/callTypes.js";
 import { keyCfg } from "../../content/keyring.js";
+import { deferredInPerTurn, perTurnOnly } from "../../content/perTurn.js";
 import { emitAiGeneration } from "./aiGenSink.js";
 
 const THINKING_TAG_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>|<think(?:ing)?\b[^>]*>[\s\S]*$/gi;
@@ -162,6 +163,11 @@ async function runWithAI(
   }
   if (isStale?.()) {
     return { ok: false, text: "", finishReason: "stale", data: null, promptMeta };
+  }
+  // 一回车一次：不按回车也会发的调用（地图预跑、端详、备料、日总结、主动来信、润色短句）不发，
+  // 像离线一样安静退场——有离线兜底的用兜底，没有的返回空，不报错、不抛、不记用量。
+  if (perTurnOnly(apiCfg) && deferredInPerTurn(callId, route.typeId)) {
+    return { ok: false, text: "", finishReason: "deferred", data: call.offline ? call.offline(ctx, "deferred") : null, promptMeta };
   }
 
   try {

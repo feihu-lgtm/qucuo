@@ -5,7 +5,7 @@ import { buildWorldPrepInput } from "../../domain/rules/prompt/calls/prepCalls.j
 
 const ctx = { prep: buildWorldPrepInput({ room: { name: "广汉", npcs: [] }, char: { name: "你" } }) };
 const okText = JSON.stringify({ npcPlans: [], tavernRumors: [], prepItems: [] });
-const mainCfg = { provider: "custom", apiType: "openai", endpoint: "https://relay.example/v1/chat/completions", apiKey: "k", model: "pg-gemini-3.8-flash" };
+const mainCfg = { provider: "custom", apiType: "openai", endpoint: "https://relay.example/v1/chat/completions", apiKey: "k", model: "pg-gemini-3.8-flash", perTurnOnly: false };
 const withSmall = { ...mainCfg, smallChannel: { provider: "zhipu", apiKey: "z", model: "glm-4-flash" } };
 
 async function run(apiCfg) {
@@ -65,6 +65,18 @@ describe("withAI 按调用分派选渠道", () => {
     const cfg = { ...mainCfg, callRouting: { prep: { key: "main", fallback: { key: "main", model: "pg-gemini-3.5-flash-lite" } } } };
     const halfway = { chat: async (_m, opts) => { calls += 1; opts.onChunk?.("半截"); throw new Error("stream cut"); } };
     await withAI("world.prep", ctx, { ai: halfway, apiCfg: cfg, throwOnError: false, onChunk: () => {} });
+    expect(calls).toBe(1);
+  });
+
+  it("一回车一次：后台类调用不发、不抛、有离线兜底给兜底", async () => {
+    let calls = 0;
+    const counting = { chat: async () => { calls += 1; return { text: okText }; } };
+    const pgCfg = { ...mainCfg, perTurnOnly: null };
+    const res = await withAI("world.prep", ctx, { ai: counting, apiCfg: pgCfg });
+    expect(res).toMatchObject({ ok: false, finishReason: "deferred" });
+    expect(calls).toBe(0);
+    const off = await withAI("world.prep", ctx, { ai: counting, apiCfg: { ...pgCfg, perTurnOnly: false } });
+    expect(off.ok).toBe(true);
     expect(calls).toBe(1);
   });
 });

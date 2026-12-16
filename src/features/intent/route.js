@@ -1,3 +1,4 @@
+import { perTurnOnly } from "../../content/perTurn.js";
 // web 与 CLI 共用的识别+闸门编排（不含 UI）：返回 { route, recognition, plan, confirm } 供各端执行。
 import { recognizeIntent, clampConfidence } from "../../domain/rules/intent/recognizer.js";
 import { HARD_ACTION_RE } from "../../domain/rules/intent/actionKinds.js";
@@ -12,6 +13,8 @@ import { turnRuntime } from "../turnRuntime.js";
 // 纯亲密描写（搂抱/亲吻…）里没有任何封闭行动的关键词时，整句不值得问分类模型：
 // 那类输入走亲密路径，分类只会白耗一次调用还回落自由行动。带关键词（如「亲她一下再送她一壶酒」）仍照常识别。
 export function shouldRecognize(apiCfg, cmd, opts = {}) {
+  // 一回车一次：不另请行动识别，玩家打的字直接交给这一回合的主叙事。
+  if (perTurnOnly(apiCfg)) return false;
   // WO-16G-G2 前哨合一（裁决 A）：判官链激活（judgePipelineEnabled && extractionEnabled）时
   // 整链绕过旧 intent.classify 平行执行子系统——自由行动由 turn.intake+判官单链处理，
   // 不再先串行调一次行动识别。行为变化：确认栏/多步计划/条件触发器在判官世界退役

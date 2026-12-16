@@ -237,3 +237,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ai-orb, .ai-orb-count, .ai-orb-panel, .ai-orb-bar i, .ai-orb[data-busy] .ai-orb-ring { animation: none; transition: none; }
 }
+
+.ai-orb-hero-turns { font-size: var(--fs-xs); color: var(--text-sub); margin-top: 6px; }
+.ai-orb-hero-turns b { color: var(--gold); font-weight: 600; }

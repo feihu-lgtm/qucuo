@@ -119,10 +119,13 @@ function UsagePanel({ snap, onClose, tier, setTier }) {
         </div>
         <div className="ai-orb-hero-side">
           <div className="ai-orb-chips">
-            <span className="ai-orb-chip" data-tone="main"><i />主模型 <b>{today.main}</b></span>
-            <span className="ai-orb-chip" data-tone="small"><i />小模型 <b>{today.small}</b></span>
+            <span className="ai-orb-chip" data-tone="main"><i />主钥匙 <b>{today.main}</b></span>
+            <span className="ai-orb-chip" data-tone="small"><i />其他钥匙 <b>{today.small}</b></span>
             <span className="ai-orb-chip" data-tone="bg"><i />后台 <b>{today.background}</b></span>
             <span className="ai-orb-chip" data-tone="fail"><i />失败 <b>{today.failed}</b></span>
+          </div>
+          <div className="ai-orb-hero-turns">
+            今天写了 <b>{today.types?.main || 0}</b> 回合正文{today.types?.main ? `，平均每回合 ${(today.calls / today.types.main).toFixed(1)} 次` : ""}
           </div>
           <div className="ai-orb-hero-tok">
             token {formatTokens(today.tokensIn)} → {formatTokens(today.tokensOut)}

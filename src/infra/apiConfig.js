@@ -129,6 +129,8 @@ export function defaultConfig() {
     callRouting: {},
     // 钥匙匣里自己添的钥匙：[{ id, name, provider, apiType, endpoint, apiKey, model, models, openaiAutoComplete }]，主钥匙、小钥匙不在这里
     keyring: [],
+    // 一回车一次：null = 按主钥匙自动判（按次计额度的渠道默认开）；true/false = 玩家选过
+    perTurnOnly: null,
     // 向量化记忆（可选）
     embeddingEnabled: false,
     embeddingEndpoint: "",

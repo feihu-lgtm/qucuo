@@ -405,3 +405,7 @@
 }
 .api-pg-note p { margin: 4px 0 0; }
 .api-pg-note-title { color: var(--ember); font-size: var(--fs-md); letter-spacing: 0.04em; }
+
+/* 三种章法：电脑三列，窄屏一列 */
+.call-mode-cards[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 767px) { .call-mode-cards[data-count="3"] { grid-template-columns: minmax(0, 1fr); } }
