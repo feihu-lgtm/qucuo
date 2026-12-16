@@ -130,6 +130,7 @@ export function createTurnMonitor({ now = Date.now, strict = !!import.meta.env?.
     node.pipeline = { ...request, ...ids, ts: startedAt };
     publish();
     return {
+      background,
       chunk() {
         if (!background && turn.phase === AI_WAIT) transition(turn, AI_STREAM);
       },

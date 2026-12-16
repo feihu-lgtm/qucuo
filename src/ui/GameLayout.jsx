@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import TopBar from "./panels/TopBar.jsx";
 import { LeftPanel, CenterPanel, RightPanel, MobileTabBar, usePanelFaces } from "./panels/gamePanels.js";
 import NoticeToast from "./components/NoticeToast.jsx";
+import AiUsageOrb from "./components/AiUsageOrb.jsx";
 import { isMobileKeyboardOpen } from "../utils/mobileKeyboard.js";
 import { didOpenCenterContent } from "../utils/mobileColumn.js";
 import { isStandaloneDisplay, subscribeStandaloneDisplay } from "../utils/viewport.js";
@@ -222,6 +223,7 @@ export default function GameLayout({ layout }) {
       )}
 
       <NoticeToast />
+      <AiUsageOrb />
 
       <style>{`
         @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
