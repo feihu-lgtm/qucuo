@@ -177,8 +177,7 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .team-aff-label { color: var(--text-sub); }
 .team-aff-num { color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .team-row-ctrl { display: flex; gap: 6px; min-width: 0; }
-.team-btn,
-.team-station-select {
+.team-btn {
   height: 30px;
   min-width: 0;
   padding: 0 10px;
@@ -195,12 +194,10 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .team-btn { flex: none; }
 .team-btn:hover:not(:disabled) { border-color: var(--text-dim); color: var(--text); }
 .team-btn[data-variant="on"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--card-border)); }
-.team-btn:disabled,
-.team-station-select:disabled { opacity: 0.5; cursor: not-allowed; }
-.team-station-select { flex: 1; text-overflow: ellipsis; }
+.team-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.team-btn.team-station-btn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-detail-btn { margin-left: auto; }
-.team-btn:focus-visible,
-.team-station-select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.team-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* ui/panels/right/SkillsModule.jsx */
 .skills-idle-toggle {

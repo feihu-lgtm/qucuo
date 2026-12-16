@@ -82,7 +82,7 @@ describe("队友装备面板", () => {
     expect([...panel.querySelectorAll("button")].every((b) => b.disabled)).toBe(true);
   });
 
-  it("队伍竖卡：每位都有出战/换下与详情；出战的那位标「出战中」、没有留守下拉，另一位有", () => {
+  it("队伍竖卡：每位都有出战/换下与详情；出战的那位标「出战中」、没有留守按钮，另一位有", () => {
     const two = { ...cs(), snowLeopard: { unlocked: true, active: false, data: { name: "雪豹" } } };
     act(() => root.render(<TeamModule companionState={two} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={vi.fn()} />));
     const rows = [...host.querySelectorAll(".team-row")];
@@ -95,9 +95,23 @@ describe("队友装备面板", () => {
     const on = rows.find((r) => r.dataset.on === "true");
     const off = rows.find((r) => r.dataset.on === "false");
     expect(on.querySelector(".team-status").textContent).toBe("出战中");
-    expect(on.querySelector(".team-station-select")).toBeNull();
-    expect(off.querySelector(".team-station-select")).not.toBeNull();
+    expect(on.querySelector(".team-station-btn")).toBeNull();
+    expect(off.querySelector(".team-station-btn").textContent).toBe("留守");
     expect(off.querySelector(".team-status").textContent).toBe("随行");
+  });
+
+  it("点「留守」打开选址菜单（不再是下拉），关掉菜单不改动", () => {
+    const two = { ...cs(), snowLeopard: { unlocked: true, active: false, data: { name: "雪豹" } } };
+    const onStation = vi.fn();
+    act(() => root.render(<TeamModule companionState={two} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={onStation} />));
+    const off = [...host.querySelectorAll(".team-row")].find((r) => r.dataset.on === "false");
+    act(() => off.querySelector(".team-station-btn").click());
+    const title = [...document.querySelectorAll(".rdv-title")].map((el) => el.textContent);
+    expect(title.some((t) => /^让.+留守何处$/.test(t))).toBe(true);
+    const cancel = [...document.querySelectorAll(".rdv-actions button")].find((b) => b.textContent === "取消");
+    act(() => cancel.click());
+    expect(document.querySelector(".rdv-title")).toBeNull();
+    expect(onStation).not.toHaveBeenCalled();
   });
 
   it("纯函数：候选只要带 id 的同类未穿戴件；主属性文案", () => {

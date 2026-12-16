@@ -208,7 +208,7 @@ describe("任务 face", () => {
   });
 });
 
-// 回归：队伍行里下拉框按最长选项撑宽，把名字卡挤成细竖条、头像压出卡外、名字竖排。
+// 回归：队伍行里留守控件按最长选项撑宽（原下拉，现改为打开选址菜单的按钮），把名字卡挤成细竖条、头像压出卡外、名字竖排。
 describe("队伍行布局", () => {
   const css = readFileSync(new URL("../panels.css", import.meta.url), "utf-8");
   const rule = (sel) => {
@@ -220,8 +220,8 @@ describe("队伍行布局", () => {
     expect(rule(".team-portrait-card")).toContain("min-width: 0;");
     expect(rule(".team-card-body")).toContain("min-width: 0;");
     expect(rule(".team-row-ctrl")).toContain("min-width: 0;");
-    expect(rule(".team-station-select")).toContain("min-width: 0;");
-    expect(css).toMatch(/\.team-station-select \{ flex: 1; text-overflow: ellipsis; \}/);
+    expect(rule(".team-btn.team-station-btn")).toContain("min-width: 0;");
+    expect(rule(".team-btn.team-station-btn")).toContain("text-overflow: ellipsis;");
     expect(rule(".npc-ava")).toContain("flex-shrink: 0;");
   });
 });

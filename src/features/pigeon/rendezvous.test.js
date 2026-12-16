@@ -34,6 +34,27 @@ describe("书信约会", () => {
     expect(sendRendezvousLetter(next, "鱼丽", { district: "雅江", inner: "江门街" }).sent).toBeUndefined();
   });
 
+  it("几日后见、等几日由玩家定：到点、收尾、信里的话与日志都跟着变；越界的夹回一到七日、一到三日", () => {
+    const state = base();
+    const r = sendRendezvousLetter(state, "鱼丽", { district: "雅江", inner: "熊猫谷", days: 3, stay: 2 });
+    const next = apply(state, r);
+    const rdv = next.varTree.世界.约会[0];
+    expect(rdv.arriveAt).toBe(100 + 3 * RENDEZVOUS_TUNE.travelTurns);
+    expect(rdv.leaveAt - rdv.arriveAt).toBe(2 * RENDEZVOUS_TUNE.waitTurns);
+    expect(next.varTree.角色.鱼丽.飞鸽[0].content).toContain("三日后此时，我在那里等你两日");
+    expect(r.logs.map((l) => l.text).join("\n")).toContain("约莫三日后到雅江·熊猫谷，在那里等你两日");
+    // 回信照旧赶在赴约前到
+    const pending = next.varTree.世界.飞鸽待回[0];
+    expect(pending.arriveTime).toBeLessThanOrEqual(rdv.arriveAt - RENDEZVOUS_TUNE.replyLeadTurns);
+
+    const far = apply(state, sendRendezvousLetter(state, "鱼丽", { district: "雅江", inner: "熊猫谷", days: 30, stay: 9 })).varTree.世界.约会[0];
+    expect(far.arriveAt).toBe(100 + 7 * RENDEZVOUS_TUNE.travelTurns);
+    expect(far.leaveAt - far.arriveAt).toBe(3 * RENDEZVOUS_TUNE.waitTurns);
+    // 缺省仍是明日此时、等一日（与旧版一致）
+    const plain = apply(state, sendRendezvousLetter(state, "鱼丽", { district: "雅江", inner: "熊猫谷" }));
+    expect(plain.varTree.角色.鱼丽.飞鸽[0].content).toContain("明日此时，我在那里等你。");
+  });
+
   it("约信也进回信队列：回信至迟赶在赴约前到，带着系统定好的表态", () => {
     const state = base();
     const next = apply(state, sendRendezvousLetter(state, "鱼丽", { district: "雅江", inner: "熊猫谷" }));
