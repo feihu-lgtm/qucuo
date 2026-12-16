@@ -1,16 +1,13 @@
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
-import React from "react";
+import React, { useState } from "react";
 import { unlockedCompanions, activeCompanionKey, companionNpcEntry } from "../../../domain/rules/companion/companion.js";
-import { INNER_MAP, getDistrictAnchor, getPublicInnerRoomNames } from "../../../domain/rules/map/innerMap.js";
 import { setActiveNpcMenu } from "../../../store/sessionUiStore.js";
+import { usePlacePickerPlaces } from "../../../app/letters.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
+import StationPicker from "../../components/StationPicker.jsx";
 
-// 留守落点清单：每个据点的锚点房（玩家进据点实际落脚的房间，如 鱼定村→村口）
-// + 全部公共内层房；私宅/上锁房不列——把队友塞进别人家里说不过去。
-const STATION_SPOTS = Object.keys(INNER_MAP).flatMap((d) => [
-  { district: d, roomId: getDistrictAnchor(d) || d, roomName: getDistrictAnchor(d) || d, label: d },
-  ...getPublicInnerRoomNames(d).map((r) => ({ district: d, roomId: r, roomName: r, label: `${d}·${r}` })),
-]);
+// 留守落点：和书信约见同一个选址菜单（StationPicker → PlaceBrowser）——全图已开启的据点都列，
+// 每个据点只列不上锁、走得到、不是别人家里的房间（私宅不列，把队友塞进别人家里说不过去），每处标离你几个时辰。
 
 // dungeonLock（副本三栏外壳传入的只读锁）：副本里不许派人留守（派出去就召不回来）；交手中换人、给同伴换装也锁住。
 // 队友装备三槽在「详情与装备」菜单里（GlobalOverlays → CompanionGearSection），这里只管出战、去留与开详情。
@@ -18,7 +15,10 @@ const STATION_SPOTS = Object.keys(INNER_MAP).flatMap((d) => [
 export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, dungeonLock = null }) {
   const combatLock = Boolean(dungeonLock?.inCombat);
   const stationLock = Boolean(dungeonLock?.active);
+  const places = usePlacePickerPlaces();
+  const [stationFor, setStationFor] = useState(null); // 正在挑留守处的队友槽位
   if (!unlockedCompanions(companionState).length) return null;
+  const pickingSlot = stationFor ? unlockedCompanions(companionState).find((s) => s.key === stationFor) : null;
   // 队伍栏：已解锁的队友都列出来，点头像换出战（单槽互斥）。
   // 【为什么要能换】战斗引擎是 2v2，同时只带一个；明日香入队时会自动顶掉雪豹，
   // 玩家得有地方换回去，否则等于永久失去雪豹。
@@ -72,28 +72,12 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
                 title={combatLock ? "交手中不能换人" : isOn ? "换下出战位" : stationedAt ? `${slot.label}留守在${stationedAt.roomName || stationedAt.district}，先唤回随行` : `换 ${slot.label} 出战`}
                 onClick={switchTo}>{isOn ? "换下" : "出战"}</button>
               {!isOn && onStationCompanion && (
-                <select
-                  value={stationedAt ? `${stationedAt.district}|${stationedAt.roomId}` : ""}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (!v) { onStationCompanion(slot.key, null); return; }
-                    const [district, roomId] = v.split("|");
-                    const spot = STATION_SPOTS.find((sp) => sp.district === district && sp.roomId === roomId);
-                    if (spot) onStationCompanion(slot.key, spot);
-                  }}
+                <button type="button" className="team-btn team-station-btn"
                   aria-label={`${slot.label}随行或留守`}
-                  title={stationLock ? "副本里派不了人留守" : "随行在侧，或留守在某处"}
+                  title={stationLock ? "副本里派不了人留守" : stationedAt ? "改留守处，或唤回随行" : "挑一处让这位队友留守"}
                   disabled={stationLock}
-                  className="team-station-select"
-                >
-                  <option value="">{stationedAt ? "唤回随行" : "随行"}</option>
-                  {STATION_SPOTS.map((sp) => (
-                    <option key={`${sp.district}|${sp.roomId}`} value={`${sp.district}|${sp.roomId}`}>守·{sp.label}</option>
-                  ))}
-                  {stationedAt && !STATION_SPOTS.some((sp) => sp.district === stationedAt.district && sp.roomId === stationedAt.roomId) && (
-                    <option value={`${stationedAt.district}|${stationedAt.roomId}`}>守·{stationedAt.roomName || stationedAt.district}</option>
-                  )}
-                </select>
+                  onClick={() => setStationFor(slot.key)}
+                >{stationedAt ? "改留守" : "留守"}</button>
               )}
               {/* 详情：细看、切磋、送礼，以及这位队友的装备三槽 */}
               <button type="button" className="team-btn team-detail-btn" aria-label={`${slot.label}的详情与装备`}
@@ -105,6 +89,16 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
         );
       })}
       </ul>
+      {pickingSlot && (
+        <StationPicker
+          name={pickingSlot.label}
+          places={places}
+          stationedAt={companionState[pickingSlot.key]?.stationed || null}
+          onClose={() => setStationFor(null)}
+          onPick={(spot) => { onStationCompanion?.(pickingSlot.key, spot); setStationFor(null); }}
+          onRecall={() => { onStationCompanion?.(pickingSlot.key, null); setStationFor(null); }}
+        />
+      )}
     </div>
   );
 }

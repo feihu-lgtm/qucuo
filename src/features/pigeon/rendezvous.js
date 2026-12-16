@@ -1,4 +1,5 @@
-// 书信约会：托信鸽约某人在某地相见，提前一个时辰到你选的内层房间，在那里等足一日。
+// 书信约会：托信鸽约某人在某地相见（几日后见、等几日由玩家定，各一到七日、一到三日），
+// 提前一个时辰到你选的内层房间，在那里等足约定的日子。
 // ---------------------------------------------------------------------------
 // 存档键 varTree.世界.约会：[{ id, npcName, district, inner, note, sentAt, arriveAt, leaveAt, status, kind?, questId?, origin? }]
 //   MAIL-1：kind（date / invite / funeral / feast / festival / urgent / missing，缺省 date）、questId（邀约会面挂的支线）、origin（发起方）
@@ -58,7 +59,14 @@ export function npcGoneForGood(state, npcName) {
   return !!(resident?.goneFlags || []).some((flag) => (state.flags || []).includes(flag));
 }
 
-export function sendRendezvousLetter(state, npcName, { district, inner, note = "" } = {}) {
+// 几日后见、在那里等几日由玩家在约见菜单里定（缺省都是一日，与旧版一致）。
+const DAY_LIMITS = [1, 7]; // 几日后见
+const STAY_LIMITS = [1, 3]; // 等几日
+const clampDays = (value, [lo, hi]) => Math.min(hi, Math.max(lo, Math.round(Number(value) || lo)));
+const DAY_WORD = ["", "明日", "后日", "三日后", "四日后", "五日后", "六日后", "七日后"];
+const STAY_WORD = ["", "一日", "两日", "三日"];
+
+export function sendRendezvousLetter(state, npcName, { district, inner, note = "", days = 1, stay = 1 } = {}) {
   if (!npcName || !district) return { logs: [{ t: "sys", text: "  约在哪儿还没定。" }] };
   if (findNpcObject(state, npcName).beast) return { logs: [{ t: "sys", text: `  ${npcName}不通书信，约不成。` }] };
   // 同伴就在身边/帐里，提笔不如开口——不让约（PR 描述口径：同伴不里约信，见面直接说话）。
@@ -80,20 +88,23 @@ export function sendRendezvousLetter(state, npcName, { district, inner, note = "
   if (existing) return { logs: [{ t: "sys", text: `  你和${npcName}已有一桩约在${placeLabel(existing)}，先赴了那一桩。` }] };
 
   const time = state.time || 0;
-  const arriveAt = time + RENDEZVOUS_TUNE.travelTurns;
+  const dayCount = clampDays(days, DAY_LIMITS);
+  const stayCount = clampDays(stay, STAY_LIMITS);
+  const leadTurns = dayCount * RENDEZVOUS_TUNE.travelTurns;
+  const arriveAt = time + leadTurns;
   const decision = decideRendezvous(state, npcName);
   const entry = {
     id: `rdv_${npcName}_${time}`,
     npcName, district, inner: inner || null, note: String(note || "").trim(),
-    sentAt: time, arriveAt, leaveAt: arriveAt + RENDEZVOUS_TUNE.waitTurns, status: "pending",
+    sentAt: time, arriveAt, leaveAt: arriveAt + stayCount * RENDEZVOUS_TUNE.waitTurns, status: "pending",
     kind: "date", origin: "player", // MAIL-1：行程种类与来源（老约会无 kind 视作 date）
     answer: decision.answer, reason: decision.reason, replied: false,
   };
-  const text = `想约你一见：${placeLabel(entry)}，明日此时，我在那里等你。${entry.note ? `\n${entry.note}` : ""}`;
+  const text = `想约你一见：${placeLabel(entry)}，${DAY_WORD[dayCount]}此时，我在那里等你${stayCount > 1 ? STAY_WORD[stayCount] : ""}。${entry.note ? `\n${entry.note}` : ""}`;
   // 约信也是一封信：进飞鸽待回，对方照常回信表态（usePigeonReplies → applyPigeonReply）。
   // 回信按路程算到达，但至迟赶在赴约前到，免得人到了信还没回。
   const { delay, loc } = pigeonDelayShichen(state, npcName);
-  const replyAt = time + Math.max(2, Math.min(delay * 2, RENDEZVOUS_TUNE.travelTurns - RENDEZVOUS_TUNE.replyLeadTurns));
+  const replyAt = time + Math.max(2, Math.min(delay * 2, leadTurns - RENDEZVOUS_TUNE.replyLeadTurns));
   const pending = {
     id: `letter_send_${npcName}_${time}`, npcName, sentContent: text, arriveTime: replyAt, npcLoc: loc, channel: "pigeon",
     giftName: null, rendezvousId: entry.id,
@@ -116,7 +127,7 @@ export function sendRendezvousLetter(state, npcName, { district, inner, note = "
     },
     logs: [
       { t: "cmd", text: `> 约「${npcName}」在${placeLabel(entry)}相见` },
-      { t: "item", text: `  🕊 约信已放飞，往「${loc}」，${npcName}回信表态后，约莫一日后到${placeLabel(entry)}，在那里等你一日。` },
+      { t: "item", text: `  🕊 约信已放飞，往「${loc}」，${npcName}回信表态后，约莫${dayCount === 1 ? "一日后" : DAY_WORD[dayCount]}到${placeLabel(entry)}，在那里等你${STAY_WORD[stayCount]}。` },
     ],
   };
 }

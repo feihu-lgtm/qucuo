@@ -6,6 +6,7 @@ import { buildContacts, threadOf } from "../domain/rules/letters/threads.js";
 import { findNpcObject } from "../domain/rules/npc/npcLookup.js";
 import * as importedRegistry from "../domain/rules/cards/importedRegistry.js";
 import { INNER_MAP, isInnerExitUnlocked, isInnerRoomReachable, getDistrictAnchor } from "../domain/rules/map/innerMap.js";
+import { isDistrictOpen, ticksToShichen, travelTicks } from "../domain/rules/map/travelDistance.js";
 
 const EMPTY = [];
 
@@ -37,11 +38,13 @@ export function useLetterInTransit(name) {
 
 // ── 约会：可选的落脚处与约会单 ──
 
-// 玩家解锁了的内层房间：走过的据点里，不上锁（或锁已解开）、不是别人家里的房间。
-// 返回 [{ district, anchor, rooms: [{ name, desc }] }]，当前所在据点排第一。
-export function useRendezvousPlaces() {
-  const mapData = useGameStore((s) => s.mapData);
+// 选址菜单（约见、派人留守共用）：全图已开启的据点都列，不限走过没走过；每个据点只列
+// 不上锁（或锁已解开）、从锚点走得到、不是别人家里的房间。每处都标从玩家此刻所在走过去要几个时辰。
+// 返回 [{ district, anchor, ticks, distance, rooms: [{ name, desc, ticks, distance }] }]：
+// 当前所在据点排第一，其余按远近；算不出路程（此路未通）的据点不列。
+export function usePlacePickerPlaces() {
   const here = useGameStore((s) => s.room?.name);
+  const hereInner = useGameStore((s) => s.innerRoomName);
   const questProgress = useGameStore((s) => s.questProgress);
   const flags = useGameStore((s) => s.flags);
   const inv = useGameStore((s) => s.inv);
@@ -49,18 +52,29 @@ export function useRendezvousPlaces() {
   const varTree = useGameStore((s) => s.varTree);
   return useMemo(() => {
     const ctx = { questProgress, flags, inv, char, varTree };
-    const visited = Object.keys(mapData || {}).filter((d) => INNER_MAP[d]?.rooms);
-    const ordered = [...visited].sort((a, b) => (a === here ? -1 : b === here ? 1 : 0));
-    return ordered.map((district) => {
-      const rooms = Object.entries(INNER_MAP[district].rooms)
-        .filter(([, r]) => !r.privateHome && (!r.unlockCondition || isInnerExitUnlocked(r.unlockCondition, ctx)))
-        // 可达性同款过滤：光房间自身无锁不够，从锚点出发的路也得通（古墟秘藏阁实证）
-        .filter(([name]) => isInnerRoomReachable(district, name, ctx))
-        .map(([name, r]) => ({ name, desc: String(r.desc || "") }));
-      return { district, anchor: getDistrictAnchor(district), rooms };
-    }).filter((d) => d.rooms.length);
-  }, [mapData, here, questProgress, flags, inv, char, varTree]);
+    const from = { district: here, inner: hereInner || null };
+    const list = Object.keys(INNER_MAP)
+      .filter((district) => INNER_MAP[district]?.rooms && isDistrictOpen(district, ctx))
+      .map((district) => {
+        const anchor = getDistrictAnchor(district);
+        const ticks = travelTicks(from, { district, inner: anchor }, ctx);
+        const rooms = Object.entries(INNER_MAP[district].rooms)
+          .filter(([, r]) => !r.privateHome && (!r.unlockCondition || isInnerExitUnlocked(r.unlockCondition, ctx)))
+          // 可达性同款过滤：光房间自身无锁不够，从锚点出发的路也得通（古墟秘藏阁实证）
+          .filter(([name]) => isInnerRoomReachable(district, name, ctx))
+          .map(([name, r]) => {
+            const t = travelTicks(from, { district, inner: name }, ctx);
+            return { name, desc: String(r.desc || ""), ticks: t, distance: ticksToShichen(t) };
+          });
+        return { district, anchor, ticks, distance: ticksToShichen(ticks), rooms };
+      })
+      .filter((d) => d.rooms.length && d.ticks != null);
+    return list.sort((a, b) => (a.district === here ? -1 : b.district === here ? 1 : a.ticks - b.ticks));
+  }, [here, hereInner, questProgress, flags, inv, char, varTree]);
 }
+
+// 约见用同一份选址清单（旧名保留给书信页与测试）。
+export const useRendezvousPlaces = usePlacePickerPlaces;
 
 export function useRendezvousById() {
   const list = useGameStore((s) => s.varTree?.世界?.约会 || EMPTY);

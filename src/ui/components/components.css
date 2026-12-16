@@ -147,7 +147,7 @@ button.npc-action-card:focus-visible { outline: 1px solid var(--accent); outline
 .gift-picker-actions { display: flex; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .gift-picker-actions > .entry-btn[data-variant="primary"] { flex: 1 1 auto; }
 
-/* 约会选址（RendezvousPicker）：据点小图一排 → 据点横幅 → 房间卡片栅格 → 底栏写明约在哪、几时到 */
+/* 选址菜单（PlaceBrowser，约见 RendezvousPicker 与留守 StationPicker 共用）：据点小图一排（标离你多远）→ 据点横幅 → 房间卡片栅格（每张标离你几个时辰）→ 底栏 */
 .rdv-panel { width: min(720px, 94vw); max-height: min(86vh, 820px); display: flex; flex-direction: column; gap: 12px; }
 .rdv-head { padding-bottom: 10px; border-bottom: 1px solid var(--hairline); }
 .rdv-title { font-size: var(--fs-xl); letter-spacing: 4px; color: var(--text); }
@@ -214,6 +214,24 @@ button.npc-action-card:focus-visible { outline: 1px solid var(--accent); outline
 .rdv-room-art { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: 1px solid var(--hairline); }
 .rdv-room-body { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 10px; }
 .rdv-room-name { display: flex; align-items: center; gap: 6px; font-size: var(--fs-base); letter-spacing: 1px; }
+.rdv-room-dist { font-size: var(--fs-2xs); color: var(--note); letter-spacing: 1px; }
+.rdv-room-dist[data-here] { color: var(--warn); }
+.rdv-days { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rdv-days-label { min-width: 4.5em; font-size: var(--fs-xs); color: var(--text-dim); letter-spacing: 1px; }
+.rdv-day {
+  min-height: 30px;
+  padding: 2px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 2px;
+  background: var(--bg-item);
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.rdv-day:hover { background: var(--bg-raise); }
+.rdv-day[aria-pressed="true"] { border-color: var(--accent); background: var(--bg-raise); color: var(--text); }
+.rdv-day:focus-visible { outline: 1px solid var(--text-sub); outline-offset: 2px; }
 .rdv-room-tag { padding: 0 4px; border: 1px solid var(--border); border-radius: 2px; font-size: var(--fs-2xs); color: var(--text-dim); letter-spacing: 0; }
 .rdv-room-desc {
   display: -webkit-box;
