@@ -7,31 +7,35 @@ import { defaultConfig } from "../../infra/apiConfig.js";
 
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
 
-// 开局「接通说书人」与设置「API 配置」是同一套配置主体（ApiConfigBoard）：
-// 章法选择 → 说书人 · 主模型卡 → 小模型卡；服务商下拉 DeepSeek 打头，Anthropic 不在前列。
+// 开局「接通说书人」与设置「说书人与判官」是同一套四步配置主体（ApiConfigBoard）：
+// 一 章法 → 二 钥匙匣 → 三 调用分派 → 四 方案。开局从第一步开始、图解铺开；设置页直接到钥匙匣。
 const onboarding = (cfg) => renderToStaticMarkup(createElement(ApiSetupStep, { cfg, setCfg: () => {}, onDone: () => {}, onBack: () => {} }));
 const settings = (cfg) => renderToStaticMarkup(createElement(SettingsPanel, { cfg, initialTab: "api", font: "pixel", setFont: () => {} }));
 const options = (html) => [...html.matchAll(/<option value="([\w-]+)"[^>]*>/g)].map((m) => m[1]);
+const stepLabels = (html) => [...html.matchAll(/<span class="api-stepper-label">([^<]+)<\/span>/g)].map((m) => m[1]);
 
-describe("开局与设置用同一套 API 配置", () => {
-  it("两边都有章法选择、主模型卡与接在下面的小模型卡，顺序一致", () => {
+describe("开局与设置用同一套四步 API 配置", () => {
+  it("两边是同一条四步，顺序一致", () => {
     for (const html of [onboarding(defaultConfig()), settings(defaultConfig())]) {
-      const order = ["先定说书的章法", "说书人 · 主模型", "小模型 · 双调用专用"].map((t) => html.indexOf(t));
-      expect(order.every((i) => i >= 0)).toBe(true);
-      expect(order).toEqual([...order].sort((a, b) => a - b));
-      expect(html).toContain("荐用双调用");
+      expect(stepLabels(html)).toEqual(["章法", "钥匙匣", "调用分派", "方案"]);
+      expect(html).toContain("看图解");
     }
   });
 
-  it("开局里主模型卡恒展开、没有收起按钮；设置页有", () => {
-    const cfg = { ...defaultConfig(), apiKey: "sk-x" };
-    expect(onboarding(cfg)).not.toContain("api-card-toggle");
-    expect(onboarding(cfg)).toContain('id="api-key"');
-    expect(settings(cfg)).toContain("api-card-toggle");
+  it("开局停在第一步：图解铺开在章法上面；设置页停在钥匙匣", () => {
+    const first = onboarding(defaultConfig());
+    expect(first).toContain("一回合里，模型被叫了几次");
+    expect(first.indexOf("一回合里，模型被叫了几次")).toBeLessThan(first.indexOf("荐用双调用"));
+    expect(first).not.toContain('id="api-key"');
+    const set = settings({ ...defaultConfig(), apiKey: "sk-x" });
+    expect(set).toContain("主钥匙 · 说书人");
+    expect(set).toContain("小钥匙 · 判官");
+    expect(set).toContain("api-card-toggle");
+    expect(set).not.toContain("一回合里，模型被叫了几次");
   });
 
   it("服务商下拉 DeepSeek 打头、默认选中，Anthropic 不在前列", () => {
-    const html = onboarding(defaultConfig());
+    const html = settings(defaultConfig());
     const ids = options(html).filter((id) => !id.startsWith("gemini") && !id.includes("."));
     expect(ids[0]).toBe("deepseek");
     expect(ids.indexOf("anthropic")).toBeGreaterThan(8);

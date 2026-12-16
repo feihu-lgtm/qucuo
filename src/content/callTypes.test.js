@@ -52,15 +52,16 @@ describe("调用分派表", () => {
     expect(ch("turn.main")).toBe(false);
   });
 
-  it("玩家改动覆盖出厂分派；改回出厂就不再存；表外调用沿用自己的 small 标记", () => {
-    let routing = setCallRoute({}, "letters", { channel: "small" });
-    expect(routing).toEqual({ letters: { channel: "small" } });
-    expect(resolveCallRoute("pigeon.reply", "", {}, { callRouting: routing })).toMatchObject({ typeId: "letters", small: true });
-    routing = setCallRoute(routing, "letters", { channel: "main" });
+  it("玩家改动覆盖出厂分派；改回出厂就不再存；旧版 channel 照认；表外调用沿用自己的 small 标记", () => {
+    let routing = setCallRoute({}, "letters", { key: "small" });
+    expect(routing).toEqual({ letters: { key: "small" } });
+    expect(resolveCallRoute("pigeon.reply", "", {}, { callRouting: routing })).toMatchObject({ typeId: "letters", key: "small", small: true });
+    routing = setCallRoute(routing, "letters", { key: "main" });
     expect(routing).toEqual({});
-    routing = setCallRoute({}, "main", { channel: "main", model: " gemini-4-neon " });
-    expect(callRouteOf("main", { callRouting: routing })).toEqual({ channel: "main", model: "gemini-4-neon", changed: true });
-    expect(resolveCallRoute("some.future.call", "", { small: true }, {})).toEqual({ typeId: null, small: true, model: "" });
+    routing = setCallRoute({}, "main", { model: " gemini-4-neon ", fallback: { key: "k1", model: "deepseek-chat" } });
+    expect(callRouteOf("main", { callRouting: routing })).toMatchObject({ key: "main", model: "gemini-4-neon", fallback: { key: "k1", model: "deepseek-chat" }, changed: true });
+    expect(callRouteOf("letters", { callRouting: { letters: { channel: "small" } } })).toMatchObject({ key: "small", channel: "small" });
+    expect(resolveCallRoute("some.future.call", "", { small: true }, {})).toMatchObject({ typeId: null, key: "small", small: true, fallback: null });
   });
 
   it("指定型号换掉对应字段（Vertex 用 vertexModel）", () => {

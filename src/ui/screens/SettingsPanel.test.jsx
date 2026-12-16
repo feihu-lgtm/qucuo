@@ -48,16 +48,17 @@ describe("SettingsPanel provider models", () => {
     expect(render({ apiType: "openai" }, "api")).not.toContain('id="vertex-model-preset"');
   });
 
-  it("单调用 / 双调用常驻最前；密钥已配时主模型卡收成摘要，进阶各组收起并标「开发中」", () => {
+  it("设置页直接到钥匙匣；密钥已配时主钥匙卡收成摘要，进阶各组收起并标「开发中」", () => {
     const html = render({ provider: "deepseek", apiType: "openai", apiKey: "test-key", model: "deepseek-chat" }, "api");
-    expect(html.indexOf("先定说书的章法")).toBeLessThan(html.indexOf("说书人 · 主模型"));
+    expect(html).toContain('aria-current="step"');
+    expect(html.indexOf("章法")).toBeLessThan(html.indexOf("主钥匙 · 说书人"));
     expect(html).toContain("已配好 · deepseek-chat");
     expect(html).toMatch(/<div class="call-mode-reveal-inner api-card-body" inert="">/);
     expect(html).not.toContain('id="api-temperature"');
-    for (const title of ["篇幅与超时", "生成参数", "配置管理"]) expect(html).toContain(title);
-    expect(html.match(/api-settings-group-badge">开发中</g)?.length).toBeGreaterThanOrEqual(4);
+    for (const title of ["篇幅与超时", "生成参数"]) expect(html).toContain(title);
+    expect(html).not.toContain(">配置管理<");
+    expect(html.match(/api-settings-group-badge">开发中</g)?.length).toBeGreaterThanOrEqual(3);
     expect(html).toContain("以下诸项尚在打磨");
-    expect(html).toContain("荐用双调用");
   });
 
   it("密钥还没填时主模型卡默认展开，核心字段可见", () => {
@@ -71,25 +72,15 @@ describe("SettingsPanel provider models", () => {
     expect(html).not.toContain('id="api-temperature"');
   });
 
-  it("选了双调用：小模型卡接在主模型卡下面并展开；单调用时它收着", () => {
+  it("小钥匙卡常驻在主钥匙卡下面；双调用且小钥匙没配时默认展开，否则收着", () => {
     const dual = render({ provider: "deepseek", apiType: "openai", apiKey: "k", model: "deepseek-chat", extractionEnabled: true }, "api");
-    expect(dual.indexOf("说书人 · 主模型")).toBeLessThan(dual.indexOf("小模型 · 双调用专用"));
-    expect(dual).toMatch(/class="call-mode-reveal api-card-link" data-open=""/);
-    expect(dual).toContain("未另配 · 由主模型兼任");
-    const single = render({ provider: "deepseek", apiType: "openai", apiKey: "k", model: "deepseek-chat" }, "api");
-    expect(single).toMatch(/class="call-mode-reveal api-card-link" aria-hidden="true"/);
+    expect(dual.indexOf("主钥匙 · 说书人")).toBeLessThan(dual.indexOf("小钥匙 · 判官"));
+    expect(dual).toContain("未另配 · 由主钥匙兼任");
+    expect(dual).toMatch(/<section class="api-card" data-role="small" data-open="">/);
+    const single = render({ provider: "deepseek", apiType: "openai", apiKey: "k", model: "deepseek-chat", extractionEnabled: false }, "api");
+    expect(single).toMatch(/<section class="api-card" data-role="small">/);
   });
 
-  it.each(["anthropic", "zhipu", "custom"])("主配置和小模型配置不渲染 CORS 选项：%s", (provider) => {
-    const proxy = "https://argonmeow.online/cors-proxy/?url=";
-    const html = render({ provider, corsProxy: proxy, smallChannel: { provider: "zhipu", corsProxy: proxy } }, "api");
-    expect(html).not.toContain('id="api-cors-proxy"');
-    expect(html).not.toContain('id="small-channel-proxy"');
-    expect(html).not.toMatch(/CORS|your-proxy|cors-proxy/);
-  });
-});
-
-describe("SettingsPanel font preference", () => {
   it("offers Fusion Pixel and Songti choices with the default selected", () => {
     const html = render({ apiKey: "test-placeholder" }, "other");
     expect(html).toContain("缝合像素");

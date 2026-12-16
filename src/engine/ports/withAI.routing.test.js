@@ -30,10 +30,41 @@ describe("withAI 按调用分派选渠道", () => {
     expect(seen.cfg.model).toBe("pg-gemini-3.8-flash");
   });
 
-  it("玩家改回主模型并指定型号：走主渠道、换成指定型号", async () => {
-    const { seen } = await run({ ...withSmall, callRouting: { prep: { channel: "main", model: "pg-gemini-3.5-flash-lite" } } });
+  it("玩家改回主钥匙并指定型号：走主渠道、换成指定型号", async () => {
+    const { seen } = await run({ ...withSmall, callRouting: { prep: { key: "main", model: "pg-gemini-3.5-flash-lite" } } });
     expect(seen.cfg.smallChannelApplied).toBeUndefined();
     expect(seen.cfg.model).toBe("pg-gemini-3.5-flash-lite");
     expect(seen.cfg.endpoint).toBe(mainCfg.endpoint);
+  });
+
+  it("走自添钥匙：换成那把钥匙的服务商、密钥与型号", async () => {
+    const cfg = { ...mainCfg, keyring: [{ id: "k1", name: "DS", provider: "deepseek", apiType: "openai", endpoint: "", apiKey: "d", model: "deepseek-chat" }], callRouting: { prep: { key: "k1" } } };
+    const { seen } = await run(cfg);
+    expect(seen.cfg).toMatchObject({ provider: "deepseek", apiKey: "d", model: "deepseek-chat", keyId: "k1" });
+  });
+
+  it("主选抛错时改用兜底请一次；兜底也失败就照常报错", async () => {
+    const cfg = { ...mainCfg, keyring: [{ id: "k1", name: "DS", provider: "deepseek", apiType: "openai", endpoint: "", apiKey: "d", model: "deepseek-chat" }],
+      callRouting: { prep: { key: "main", fallback: { key: "k1", model: "" } } } };
+    const seen = [];
+    const flaky = { chat: async (_m, opts) => { seen.push(opts.cfg); if (seen.length === 1) throw new Error("HTTP 429 quota"); return { text: okText }; } };
+    const res = await withAI("world.prep", ctx, { ai: flaky, apiCfg: cfg, throwOnError: false });
+    expect(res.ok).toBe(true);
+    expect(seen.map((c) => c.model)).toEqual(["pg-gemini-3.8-flash", "deepseek-chat"]);
+    const dead = { chat: async () => { throw new Error("HTTP 500"); } };
+    const bad = await withAI("world.prep", ctx, { ai: dead, apiCfg: cfg, throwOnError: false });
+    expect(bad.ok).toBe(false);
+  });
+
+  it("没设兜底不重请；流式已经吐出字的不换兜底", async () => {
+    let calls = 0;
+    const dead = { chat: async () => { calls += 1; throw new Error("HTTP 500"); } };
+    await withAI("world.prep", ctx, { ai: dead, apiCfg: mainCfg, throwOnError: false });
+    expect(calls).toBe(1);
+    calls = 0;
+    const cfg = { ...mainCfg, callRouting: { prep: { key: "main", fallback: { key: "main", model: "pg-gemini-3.5-flash-lite" } } } };
+    const halfway = { chat: async (_m, opts) => { calls += 1; opts.onChunk?.("半截"); throw new Error("stream cut"); } };
+    await withAI("world.prep", ctx, { ai: halfway, apiCfg: cfg, throwOnError: false, onChunk: () => {} });
+    expect(calls).toBe(1);
   });
 });

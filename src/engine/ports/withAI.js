@@ -2,8 +2,8 @@ import { getPromptDef } from "../../domain/rules/prompt/registry.js";
 import { buildPrompt, estimatePromptTokens } from "../../domain/rules/prompt/buildPrompt.js";
 import { validateJsonSchema } from "../../utils/schemaValidate.js";
 import { recordIntakeMetric } from "./releaseMetrics.js";
-import { applySmallChannel } from "../../content/smallChannel.js";
 import { resolveCallRoute, withModelOverride } from "../../content/callTypes.js";
+import { keyCfg } from "../../content/keyring.js";
 import { emitAiGeneration } from "./aiGenSink.js";
 
 const THINKING_TAG_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>|<think(?:ing)?\b[^>]*>[\s\S]*$/gi;
@@ -105,11 +105,16 @@ async function runWithAI(
     ? call.defaultMaxTokens(ctx)
     : call.defaultMaxTokens;
   const resolvedCfg = built.cfg !== undefined ? built.cfg : resolveCallCfg(call, apiCfg, ctx);
-  // 调用分派（content/callTypes）：按类别走主模型或小模型渠道、可指定型号；
-  // 表外的调用沿用自己登记的 small 标记。小模型渠道没填全时 applySmallChannel 原样沿用主配置。
+  // 调用分派（content/callTypes + keyring）：按类别取钥匙（主钥匙 / 小钥匙 / 自添钥匙）、可指定型号、可设兜底；
+  // 表外的调用沿用自己登记的 small 标记。钥匙没配全时回落主钥匙。
   const route = resolveCallRoute(callId, routeLabelOf(call, ctx, optCallLabel), call, apiCfg);
-  const channelCfg = route.small ? applySmallChannel(resolvedCfg || apiCfg, apiCfg) : resolvedCfg;
-  const cfg = route.model ? withModelOverride(channelCfg || apiCfg, route.model) : channelCfg;
+  const keyedCfg = route.key === "main" ? resolvedCfg : keyCfg(apiCfg, route.key, resolvedCfg || apiCfg);
+  const cfg = route.model ? withModelOverride(keyedCfg || apiCfg, route.model) : keyedCfg;
+  const fallbackCfg = route.fallback
+    ? (route.fallback.model
+      ? withModelOverride(keyCfg(apiCfg, route.fallback.key, resolvedCfg || apiCfg), route.fallback.model)
+      : keyCfg(apiCfg, route.fallback.key, resolvedCfg || apiCfg))
+    : null;
   const maxTokens = optMaxTokens
     ?? (call.tokenLimitKey ? apiCfg?.callTokenLimits?.[call.tokenLimitKey] : undefined)
     ?? built.maxTokens
@@ -192,7 +197,20 @@ async function runWithAI(
       ...(effectiveIntent !== undefined ? { intent: effectiveIntent } : {}),
       ...(turn !== undefined ? { turn } : {}),
     };
-    const res = await ai.chat(built.messages, chatOpts);
+    // 兜底：主选这一次抛错（限额、报错、超时、连不上）就改用兜底再请一次，只换一次；
+    // 流式已经吐出字的不换（换了会把半截正文重写一遍），结果已作废的不换。
+    let streamed = false;
+    if (typeof chatOpts.onChunk === "function") {
+      const forward = chatOpts.onChunk;
+      chatOpts.onChunk = (...args) => { streamed = true; return forward(...args); };
+    }
+    let res;
+    try {
+      res = await ai.chat(built.messages, chatOpts);
+    } catch (primaryError) {
+      if (!fallbackCfg || streamed || isStale?.()) throw primaryError;
+      res = await ai.chat(built.messages, { ...chatOpts, cfg: fallbackCfg, modelOptions: { ...chatOpts.modelOptions, fallbackOf: primaryError?.message || "" } });
+    }
     if (isStale?.()) {
       return { ok: false, text: "", finishReason: res?.finishReason, data: null, promptMeta };
     }

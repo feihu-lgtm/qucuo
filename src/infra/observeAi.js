@@ -25,9 +25,10 @@ export async function observeAi(messages, opts, request) {
   const endInflight = beginAiUsage();
   // 用量账：主模型 / 小模型渠道 / 其他（记忆向量、召回精排这类不带对话配置的请求）
   const usageBase = () => ({
-    label: opts.callLabel || modelOptions.callLabel || "AI 调用",
+    label: `${opts.callLabel || modelOptions.callLabel || "AI 调用"}${modelOptions.fallbackOf != null ? "·兜底" : ""}`,
     type: modelOptions.callType || opts.callType || "",
-    channel: !cfg.apiType ? "other" : (cfg.smallChannelApplied ? "small" : "main"),
+    // 主钥匙记「主」；小钥匙与自添钥匙都记「小」（按型号的明细里分得清是哪个型号）
+    channel: !cfg.apiType ? "other" : ((cfg.smallChannelApplied || (cfg.keyId && cfg.keyId !== "main")) ? "small" : "main"),
     background: !!call.background,
     model: opts.model || getApiModel(cfg),
     ms: Date.now() - startedAt,
