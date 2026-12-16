@@ -1,4 +1,6 @@
 import { formatPlanNote } from "../../domain/rules/intent/planNotes.js";
+import { perTurnOnly } from "../../content/perTurn.js";
+import { LEDGER_LINE_MAX } from "../../domain/rules/memory/npcLedger.js";
 import { bookkeepToPatches } from "../../domain/rules/memory/bookkeep.js";
 import { applyPatches } from "../../domain/rules/state/applyPatches.js";
 import { runBookkeep } from "../ports/bookkeep.js";
@@ -46,6 +48,19 @@ function turnHasStateWrites({ ctx, turn, opts }) {
   return false;
 }
 
+// 主叙事 JSON 里的 ledger：只收在场名单里的人，每人一句、截到账行上限。
+export function ledgerFromMain(raw, names) {
+  if (!raw || typeof raw !== "object") return {};
+  const allow = new Set(names || []);
+  const out = {};
+  for (const [name, lines] of Object.entries(raw)) {
+    if (!allow.has(name)) continue;
+    const line = String((Array.isArray(lines) ? lines[0] : lines) || "").trim().slice(0, LEDGER_LINE_MAX);
+    if (line) out[name] = [line];
+  }
+  return out;
+}
+
 export async function runBookkeepAfterTurn({ ctx = {}, turn = {}, opts = {}, trace } = {}) {
   let bookkeepTrace = null;
   let unsubscribeGameReplaced = null;
@@ -88,7 +103,8 @@ export async function runBookkeepAfterTurn({ ctx = {}, turn = {}, opts = {}, tra
     turnMonitor.add(bookkeepTrace, "engine", "记账准备", { status: "pass", detail: `${names.join("、")}在场` });
 
     const intentPlan = turn.intentPlan ?? ctx.intentPlan ?? opts.intentPlan;
-    const result = await runBookkeep({
+    // 一回车一次：主叙事那一次已顺带交出 ledger，只收在场人物、每人一句，不另请记账。
+    const result = perTurnOnly(ctx.apiCfg) ? { ledger: ledgerFromMain(turn.p?.ledger, names) } : await runBookkeep({
       ai: bindTurnAi(ctx.ai || createWebAi(), bookkeepTrace),
       apiCfg: ctx.apiCfg,
       ctx: {

@@ -270,3 +270,14 @@ describe("V7a 旁观者与同伴写法硬约束（村口复读根治）", () => 
     expect(block).toContain("发情模板");
   });
 });
+
+describe("一回车一次：回合记账并进主叙事 JSON", () => {
+  it("开着时格式块里要求顺带交 ledger；双调用的纯散文与默认都不加", () => {
+    const on = buildSysBase(800, { stage: "NORMAL", affection: 0 }, "", "", false, "", false, "full", { perTurnLedger: true });
+    expect(JSON.stringify(on.phiBlock)).toContain("一句≤40字的新账");
+    const off = buildSysBase(800, { stage: "NORMAL", affection: 0 }, "", "", false, "", false, "full", {});
+    expect(JSON.stringify(off.phiBlock)).not.toContain("一句≤40字的新账");
+    const prose = buildSysBase(800, { stage: "NORMAL", affection: 0 }, "", "", false, "", true, "full", { perTurnLedger: true });
+    expect(JSON.stringify(prose.phiBlock)).not.toContain("一句≤40字的新账");
+  });
+});

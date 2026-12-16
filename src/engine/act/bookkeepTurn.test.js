@@ -5,7 +5,7 @@ import { turnMonitor } from "../../infra/turnMonitor.js";
 import { createMockAi } from "../ports/ai.js";
 import { getLedger } from "../../domain/rules/memory/npcLedger.js";
 import { getDistrictAnchor } from "../../domain/rules/map/innerMap.js";
-import { runBookkeepAfterTurn } from "./bookkeepTurn.js";
+import { ledgerFromMain, runBookkeepAfterTurn } from "./bookkeepTurn.js";
 
 const originalState = gameStore.getState();
 const narration = "少侠砍伤阿旺，随后收剑离开。";
@@ -404,5 +404,21 @@ describe("runBookkeepAfterTurn", () => {
       opts: {},
     });
     expect(getLedger(gameStore.getState().varTree, "阿旺").lines).toEqual(["听闻秘闻", "约定三日后再聚"]);
+  });
+
+  it("一回车一次：不另请记账，直接收主叙事 JSON 里的 ledger（只收在场的人）", async () => {
+    const chat = vi.fn(async () => ({ text: "{}" }));
+    await call({
+      ctx: { ai: { chat }, apiCfg: { perTurnOnly: true } },
+      turn: { p: { output: ["…"], ledger: { 阿旺: ["少侠砍伤阿旺，记恨在心"], 路人: ["不在场"] } } },
+    });
+    expect(chat).not.toHaveBeenCalled();
+    expect(getLedger(gameStore.getState().varTree, "阿旺").lines).toEqual(["少侠砍伤阿旺，记恨在心"]);
+  });
+
+  it("主叙事 ledger 的清洗：非在场、空行、非对象一律丢掉，每人一句", () => {
+    expect(ledgerFromMain({ 阿旺: ["一", "二"], 路人: ["x"], 空: [""] }, ["阿旺", "空"])).toEqual({ 阿旺: ["一"] });
+    expect(ledgerFromMain("乱写", ["阿旺"])).toEqual({});
+    expect(ledgerFromMain({ 阿旺: "单句也收" }, ["阿旺"])).toEqual({ 阿旺: ["单句也收"] });
   });
 });
