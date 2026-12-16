@@ -16,6 +16,9 @@ export { callModel } from "./apiTransport.js";
 export { describeZhipuThinking, zhipuCanDisableThinking } from "./zhipuThinking.js";
 export { withProxy } from "./proxyUrl.js";
 export { callModelStream, listModels, testConnection } from "./apiDiagnostics.js";
+// 调用分派面板读今日按类别的次数与各类实例原文（设置页经 apiKit 取用，不另开跨层直连）
+export { getAiUsageSnapshot, subscribeAiUsage, todayUsage } from "./aiUsage.js";
+export { getAiGenRecords, subscribeAiGen } from "./aiGenLog.js";
 
 const CONFIG_KEY = "wuxia_mud_api_config";
 

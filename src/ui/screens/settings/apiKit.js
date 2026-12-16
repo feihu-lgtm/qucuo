@@ -8,6 +8,7 @@ import {
   deleteConfigProfile, exportConfigProfiles, hasApiCredentials, importConfigProfiles, importVertexCredential,
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   resolveOpenAIEndpoint, saveConfigProfile, testConnection, wordCountToMaxTokens,
+  getAiUsageSnapshot, subscribeAiUsage, todayUsage, getAiGenRecords, subscribeAiGen,
 } from "../../../infra/apiConfig.js";
 
 export {
@@ -16,6 +17,7 @@ export {
   deleteConfigProfile, exportConfigProfiles, getApiModel, hasApiCredentials, importConfigProfiles, importVertexCredential,
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   resolveOpenAIEndpoint, saveConfigProfile, testConnection, wordCountToMaxTokens,
+  getAiUsageSnapshot, subscribeAiUsage, todayUsage, getAiGenRecords, subscribeAiGen,
 };
 
 // 检测 / 测试失败的完整说明（标题、原因、可照做的几步），按服务商补针对性的话。

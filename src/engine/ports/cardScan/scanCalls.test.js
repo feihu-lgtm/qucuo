@@ -32,6 +32,7 @@ describe("cardScan scanCalls via withAI", () => {
           jsonOnly: true,
           maxTokens: 1200,
           callLabel: "测试扫卡",
+          callType: "card",
         },
       },
     );

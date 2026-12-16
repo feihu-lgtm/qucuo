@@ -40,6 +40,7 @@ describe("hookCalls parity with legacy requests", () => {
       expect(opts.modelOptions).toEqual({
         maxTokens: apiCfg.callTokenLimits?.daySummary ?? 2000,
         callLabel: "日总结",
+        callType: "summary",
       });
     }
   });
@@ -61,6 +62,7 @@ describe("hookCalls parity with legacy requests", () => {
       expect(opts.modelOptions).toEqual({
         maxTokens: apiCfg.callTokenLimits?.knowledge ?? expected.maxTokens,
         callLabel: "事实摘要",
+        callType: "summary",
       });
     }
   });
@@ -87,6 +89,7 @@ describe("hookCalls parity with legacy requests", () => {
       expect(opts.modelOptions).toEqual({
         maxTokens: apiCfg.callTokenLimits?.inspect ?? 4000,
         callLabel: "按体貌荐装",
+        callType: "craft",
       });
     }
   });
@@ -150,6 +153,7 @@ describe("hookCalls parity with legacy requests", () => {
       expect(opts.modelOptions).toEqual({
         maxTokens: apiCfg.callTokenLimits?.inspect ?? 4000,
         callLabel: "查看端详",
+        callType: "inspect",
         turn: c.turn,
       });
     }
@@ -182,6 +186,7 @@ describe("hookCalls parity with legacy requests", () => {
       expect(opts.modelOptions).toEqual({
         maxTokens: apiCfg.callTokenLimits?.inspect ?? 4000,
         callLabel: "赌石相石",
+        callType: "craft",
       });
     }
   });
@@ -226,6 +231,7 @@ describe("hookCalls parity with legacy requests", () => {
     expect(opts.modelOptions).toEqual({
       maxTokens: 2400,
       callLabel: "地图预跑",
+      callType: "mapPrerun",
     });
   });
 });

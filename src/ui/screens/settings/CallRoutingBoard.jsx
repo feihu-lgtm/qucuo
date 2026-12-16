@@ -2,8 +2,7 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react
 import { CALL_GROUPS, CALL_TYPES, callRouteOf, callTypeOf, setCallRoute } from "../../../content/callTypes.js";
 import { smallChannelOf, smallChannelReady } from "../../../content/smallChannel.js";
 import { getApiModel } from "../../../content/apiModel.js";
-import { getAiUsageSnapshot, subscribeAiUsage, todayUsage } from "../../../infra/aiUsage.js";
-import { getAiGenRecords, subscribeAiGen } from "../../../infra/turnMonitor.js";
+import { getAiGenRecords, getAiUsageSnapshot, subscribeAiGen, subscribeAiUsage, todayUsage } from "./apiKit.js";
 import "./routeBoard.css";
 
 // 调用分派：每类调用走主模型还是小模型、可指定型号；展开一行看一段这类调用最近一次的原文（取自本机生成记录，
