@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { listConfigProfiles } from "./settings/apiKit.js";
 import { listSlots } from "../../infra/saves.js";
 import { countMemories } from "../../infra/memoryStore.js";
 import ModalShell from "../primitives/ModalShell.jsx";
@@ -50,10 +49,6 @@ export default function SettingsPanel({ cfg, setCfg, dispatchCommand, onClose, o
 
   const patch = (fields) => setCfg(c => ({ ...c, ...fields }));
 
-  // ── 配置 profile（多套 API 配置）与落盘导出/导入 ──
-  const [cfgProfiles, setCfgProfiles] = useState(listConfigProfiles());
-  const [cfgProfileName, setCfgProfileName] = useState("");
-
   // 分给 api tab 的状态袋（各 setter 原地透传，tab 内事件照旧可写）。
   const st = {
     testStatus, setTestStatus, testMsg, setTestMsg,
@@ -61,7 +56,6 @@ export default function SettingsPanel({ cfg, setCfg, dispatchCommand, onClose, o
     modelList, setModelList, modelStatus, setModelStatus,
     modelPickerTarget, setModelPickerTarget, modelErr, setModelErr,
     memCount, setMemCount,
-    cfgProfiles, setCfgProfiles, cfgProfileName, setCfgProfileName,
   };
 
   return (

@@ -11,8 +11,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let host;
 let root;
 let patches;
-const render = (cfg) => act(() => root.render(createElement(CallRoutingBoard, { cfg, patch: (p) => patches.push(p) })));
-const click = (el) => act(() => { el.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+const cfg = { provider: "custom", apiType: "openai", apiKey: "gg", model: "pg-gemini-3.8-flash", callRouting: {},
+  keyring: [{ id: "k1", name: "智谱", provider: "zhipu", apiType: "openai", apiKey: "z", model: "glm-4.7-flash", models: ["glm-4.7-flash"] }] };
+const render = (c = cfg) => act(() => root.render(createElement(CallRoutingBoard, { cfg: c, patch: (p) => patches.push(p) })));
+const rowOf = (name) => [...host.querySelectorAll(".route-row")].find((r) => r.querySelector(".route-row-title").textContent === name);
+function choose(select, value) {
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, "value").set.call(select, value);
+  act(() => { select.dispatchEvent(new Event("change", { bubbles: true })); });
+}
 
 beforeEach(() => {
   resetAiUsageForTest();
@@ -26,31 +32,35 @@ afterEach(() => {
   host.remove();
 });
 
-describe("调用分派面板", () => {
-  it("默认收起，只露一行摘要", () => {
-    render({ model: "pg-gemini-3.8-flash", callRouting: {} });
-    expect(host.querySelector(".route-board-sum").textContent).toContain(`${CALL_TYPES.length} 类`);
-    expect(host.querySelector(".route-row")).toBeNull();
-  });
-
-  it("展开后每类一行；点「小」改分派；今日次数按类别显示", () => {
+describe("调用分派（第三步）", () => {
+  it("每类一行：钥匙、型号、兜底、今日次数", () => {
     act(() => { recordAiUsage({ label: "飞鸽回信", type: "letters", channel: "main" }); });
-    render({ model: "pg-gemini-3.8-flash", callRouting: {} });
-    click(host.querySelector(".route-board-head"));
-    const rows = [...host.querySelectorAll(".route-row")];
-    expect(rows).toHaveLength(CALL_TYPES.length);
-    const letters = rows.find((r) => r.querySelector(".route-row-name").textContent.includes("书信"));
-    expect(letters.querySelector(".route-row-count").textContent).toBe("今日 1");
-    click(letters.querySelector("button[data-ch='small']"));
-    expect(patches.at(-1)).toEqual({ callRouting: { letters: { channel: "small" } } });
+    render();
+    expect(host.querySelectorAll(".route-row")).toHaveLength(CALL_TYPES.length);
+    const letters = rowOf("书信");
+    expect(letters.querySelector(".route-cell-count").textContent).toBe("1");
+    expect([...letters.querySelectorAll("select")[0].options].map((o) => o.textContent)).toEqual(["主钥匙", "小钥匙（未配好）", "智谱"]);
   });
 
-  it("展开一行可填型号；小模型没配时提示由主模型兼任", () => {
-    render({ model: "pg-gemini-3.8-flash", callRouting: {} });
-    click(host.querySelector(".route-board-head"));
-    const duel = [...host.querySelectorAll(".route-row")].find((r) => r.textContent.includes("切磋战报"));
-    click(duel.querySelector(".route-row-name"));
-    expect(duel.querySelector(".route-model input").getAttribute("placeholder")).toBe("沿用 pg-gemini-3.8-flash");
-    expect(duel.textContent).toContain("暂由主模型兼任");
+  it("改钥匙、设兜底都写进分派", () => {
+    render();
+    const duel = rowOf("切磋战报");
+    choose(duel.querySelectorAll("select")[0], "k1");
+    expect(patches.at(-1)).toEqual({ callRouting: { duel: { key: "k1" } } });
+    choose(rowOf("主叙事").querySelectorAll("select")[1], "k1");
+    expect(patches.at(-1)).toEqual({ callRouting: { main: { key: "main", fallback: { key: "k1", model: "" } } } });
+  });
+
+  it("一键分派：全用主钥匙 / 出厂分派", () => {
+    render();
+    act(() => { [...host.querySelectorAll(".route-preset")].find((b) => b.textContent === "全用主钥匙").dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(Object.values(patches.at(-1).callRouting).every((r) => r.key === "main")).toBe(true);
+    act(() => { [...host.querySelectorAll(".route-preset")].find((b) => b.textContent === "出厂分派").dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(patches.at(-1)).toEqual({ callRouting: {} });
+  });
+
+  it("小钥匙没配时提示由主钥匙兼任", () => {
+    render();
+    expect(rowOf("端详").textContent).toContain("暂由主钥匙兼任");
   });
 });

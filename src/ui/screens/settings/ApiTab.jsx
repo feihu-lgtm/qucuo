@@ -5,13 +5,12 @@ import { ApiSettingsGroup } from "../ApiProviderSettings.jsx";
 import ApiConfigBoard from "./ApiConfigBoard.jsx";
 import ApiLengthFields from "./ApiLengthFields.jsx";
 import ApiGenerationFields from "./ApiGenerationFields.jsx";
-import ApiProfilesFields from "./ApiProfilesFields.jsx";
 import FailureNotice from "./FailureNotice.jsx";
 import { Button, Panel } from "../../primitives/index.js";
 
 // API 配置 tab。状态由 SettingsPanel 壳持有（切 tab 卸载后回来不丢），本组件只做渲染与事件处理。
-// 主体（章法 → 主模型卡 → 小模型卡）与开局「接通说书人」共用 ApiConfigBoard；
-// 这里另加：主模型卡可收成摘要、卡底的连接测试，以及其后「开发中」的进阶折叠组。
+// 主体（四步：章法 → 钥匙匣 → 调用分派 → 方案）与开局「接通说书人」共用 ApiConfigBoard；
+// 这里另加：主钥匙卡可收成摘要、卡底的连接测试，以及其后「开发中」的进阶折叠组（多套配置已并入第四步「方案」）。
 export default function ApiTab({
   cfg, setCfg, patch, st,
 }) {
@@ -21,7 +20,6 @@ export default function ApiTab({
     modelList, setModelList, modelStatus, setModelStatus,
     modelPickerTarget, setModelPickerTarget, modelErr, setModelErr,
     memCount, setMemCount,
-    cfgProfiles, setCfgProfiles, cfgProfileName, setCfgProfileName,
   } = st;
 
 
@@ -88,11 +86,6 @@ export default function ApiTab({
           onClearMemory={handleClearMemory} memCount={memCount} />
       </ApiSettingsGroup>
 
-      <ApiSettingsGroup title="配置管理" badge="开发中" expanded={apiGroups.profiles}
-        onToggle={() => setApiGroups(groups => ({ ...groups, profiles: !groups.profiles }))}>
-        <ApiProfilesFields cfg={cfg} setCfg={setCfg} cfgProfiles={cfgProfiles} setCfgProfiles={setCfgProfiles}
-          cfgProfileName={cfgProfileName} setCfgProfileName={setCfgProfileName} />
-      </ApiSettingsGroup>
     </div>
   );
 }

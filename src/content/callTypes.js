@@ -50,31 +50,50 @@ export function callTypeById(id) {
   return CALL_TYPES.find((type) => type.id === id) || null;
 }
 
-// 玩家在设置里的改动：{ [类别 id]: { channel: "main" | "small", model: "型号名，可空" } }
+// 玩家在设置里的改动：{ [类别 id]: { key, model, fallback: { key, model } } }，只存和出厂不同的部分。
+// 旧版存的 { channel: "main" | "small" } 照样认（channel 就是主钥匙 / 小钥匙）。
+function savedKey(saved) {
+  if (saved?.key) return String(saved.key);
+  if (saved?.channel === "main" || saved?.channel === "small") return saved.channel;
+  return "";
+}
+
+function cleanFallback(fb) {
+  const key = String(fb?.key || "").trim();
+  return key ? { key, model: String(fb?.model || "").trim() } : null;
+}
+
 export function callRouteOf(typeId, cfg) {
   const type = callTypeById(typeId);
   const saved = cfg?.callRouting?.[typeId] || {};
-  const channel = saved.channel === "main" || saved.channel === "small" ? saved.channel : (type?.channel || "main");
-  return { channel, model: String(saved.model || "").trim(), changed: !!type && (channel !== type.channel || !!String(saved.model || "").trim()) };
+  const factory = type?.channel || "main";
+  const key = savedKey(saved) || factory;
+  const model = String(saved.model || "").trim();
+  const fallback = cleanFallback(saved.fallback);
+  return { key, model, fallback, channel: key === "small" ? "small" : key === "main" ? "main" : "key", changed: !!type && (key !== factory || !!model || !!fallback) };
 }
 
 export function setCallRoute(routing, typeId, patch) {
   const next = { ...(routing || {}) };
-  const merged = { ...(next[typeId] || {}), ...patch };
   const type = callTypeById(typeId);
+  const current = callRouteOf(typeId, { callRouting: routing });
+  const merged = { ...current, ...patch };
+  if (patch.channel && !patch.key) merged.key = patch.channel;
+  const key = merged.key || type?.channel || "main";
   const model = String(merged.model || "").trim();
-  if (type && merged.channel === type.channel && !model) delete next[typeId];
-  else next[typeId] = { channel: merged.channel || type?.channel || "main", ...(model ? { model } : {}) };
+  const fallback = cleanFallback(merged.fallback);
+  if (type && key === type.channel && !model && !fallback) delete next[typeId];
+  else next[typeId] = { key, ...(model ? { model } : {}), ...(fallback ? { fallback } : {}) };
   return next;
 }
 
-// withAI 用：这一次调用走不走小模型、换不换型号。
+// withAI 用：这一次调用走哪把钥匙、换不换型号、有没有兜底。
 // 表里有的按玩家设置/出厂分派；表外的沿用调用自己的 small 标记。
 export function resolveCallRoute(callId, label, call, cfg) {
   const type = callTypeOf(callId, label);
-  if (!type) return { typeId: null, small: !!call?.small, model: "" };
+  if (!type) return { typeId: null, key: call?.small ? "small" : "main", small: !!call?.small, model: "", fallback: null };
   const route = callRouteOf(type.id, cfg);
-  return { typeId: type.id, small: route.channel === "small", model: route.model };
+  return { typeId: type.id, key: route.key, small: route.key === "small", model: route.model, fallback: route.fallback };
 }
 
 // 指定型号：换掉当前渠道配置里的型号字段（Vertex 用 vertexModel）

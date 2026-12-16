@@ -36,8 +36,15 @@ function Harness({ initialCfg, ...props }) {
   return createElement(ApiSetupStep, { cfg, setCfg, ...props });
 }
 
-function render(props) {
+// 开局从第一步「章法」开始；钥匙相关的用例先点到第二步「钥匙匣」
+function toStep(label) {
+  const item = [...host.querySelectorAll(".api-stepper-item")].find((b) => b.textContent.includes(label));
+  if (item) act(() => { item.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+}
+
+function render(props, { step = "钥匙匣" } = {}) {
   act(() => root.render(createElement(Harness, { initialCfg: { ...defaultConfig() }, onDone: () => {}, onBack: () => {}, ...props })));
+  if (step) toStep(step);
 }
 
 const button = (text) => [...host.querySelectorAll("button")].find((b) => b.textContent.trim() === text);

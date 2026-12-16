@@ -1,23 +1,20 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CALL_GROUPS, CALL_TYPES, callRouteOf, callTypeOf, setCallRoute } from "../../../content/callTypes.js";
-import { smallChannelOf, smallChannelReady } from "../../../content/smallChannel.js";
-import { getApiModel } from "../../../content/apiModel.js";
-import { getAiGenRecords, getAiUsageSnapshot, subscribeAiGen, subscribeAiUsage, todayUsage } from "./apiKit.js";
+import { keyringOf } from "../../../content/keyring.js";
+import { getAiGenRecords, getAiUsageSnapshot, PROVIDERS, subscribeAiGen, subscribeAiUsage, todayUsage } from "./apiKit.js";
 import "./routeBoard.css";
 
-// 调用分派：每类调用走主模型还是小模型、可指定型号；展开一行看一段这类调用最近一次的原文（取自本机生成记录，
-// 导入的存档也在里面）。整块默认收起，收起时只露一行摘要。
+// 第三步 · 调用分派：每类调用先选钥匙、再选型号，可设兜底（主选抛错时换它请一次）。
+// 每行可展开看这类调用最近一次的原文（本机生成记录，含导入的存档）；只有失败记录的显示失败次数与报错。
 const EXAMPLE_CHARS = 600;
 
-function useLatestExamples(open) {
+function useLatestExamples() {
   const [examples, setExamples] = useState({});
   useEffect(() => {
-    if (!open) return undefined;
     let alive = true;
     const load = () => {
       getAiGenRecords().then((rows) => {
         if (!alive) return;
-        // 每类留最近一次成功的原文；只有失败记录的类留最近一次失败与失败次数（记录按时间先后排，后来的覆盖前面的）
         const latest = {};
         for (const r of rows) {
           const type = r && callTypeOf(r.route, r.label);
@@ -32,94 +29,119 @@ function useLatestExamples(open) {
     load();
     const off = subscribeAiGen(load);
     return () => { alive = false; off(); };
-  }, [open]);
+  }, []);
   return examples;
 }
 
-function RouteRow({ type, route, count, example, mainModel, smallModel, smallReady, onChange }) {
+function modelsOf(cfg, key) {
+  if (!key) return [];
+  if (key.id === "main") return [...new Set([key.model, ...(key.models || []), ...(PROVIDERS[cfg.provider]?.models || [])].filter(Boolean))];
+  return [...new Set([key.model, ...(key.models || [])].filter(Boolean))];
+}
+
+function KeySelect({ id, value, keys, onChange, allowNone = false, label }) {
+  return (
+    <select id={id} className="ui-input route-select" aria-label={label} value={value || ""} onChange={(e) => onChange(e.target.value)}>
+      {allowNone && <option value="">不设兜底</option>}
+      {keys.map((k) => <option key={k.id} value={k.id}>{k.name}{k.ready ? "" : "（未配好）"}</option>)}
+    </select>
+  );
+}
+
+function ModelInput({ id, value, models, placeholder, onChange, label }) {
+  const listId = `${id}-list`;
+  return (
+    <>
+      <input id={id} className="ui-input route-select" aria-label={label} list={listId} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <datalist id={listId}>{models.map((m) => <option key={m} value={m} />)}</datalist>
+    </>
+  );
+}
+
+function RouteRow({ cfg, type, route, keys, count, example, onChange }) {
   const [open, setOpen] = useState(false);
-  const channelModel = route.channel === "small" ? (smallReady ? smallModel : mainModel) : mainModel;
+  const key = keys.find((k) => k.id === route.key) || keys[0];
+  const fbKey = route.fallback ? keys.find((k) => k.id === route.fallback.key) : null;
+  const sub = route.key === "small" && !key?.ready ? "小钥匙没配好，暂由主钥匙兼任" : type.desc;
   return (
     <li className="route-row" data-open={open ? "" : undefined} data-changed={route.changed ? "" : undefined}>
-      <div className="route-row-main">
+      <div className="route-cell route-cell-name">
         <button type="button" className="route-row-name" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          <span className="route-caret" aria-hidden="true">▸</span>{type.name}
+          <span className="route-caret" aria-hidden="true">▸</span>
+          <span className="route-row-title">{type.name}</span>
         </button>
-        <span className="route-row-count">{count ? `今日 ${count}` : ""}</span>
-        <div className="route-switch" role="group" aria-label={`${type.name}用哪个模型`}>
-          {[["main", "主"], ["small", "小"]].map(([id, label]) => (
-            <button key={id} type="button" data-ch={id} aria-pressed={route.channel === id} onClick={() => onChange({ channel: id })}>{label}</button>
-          ))}
-        </div>
+        <span className="route-row-sub">{sub}</span>
       </div>
-      {open && (
-        <div className="route-row-body">
-          <div className="route-desc">{type.desc}</div>
-          <label className="route-model">
-            <span>型号</span>
-            <input className="ui-input" value={route.model} placeholder={`沿用 ${channelModel || "渠道默认"}`}
-              onChange={(e) => onChange({ model: e.target.value })} />
-          </label>
-          {route.channel === "small" && !smallReady && <div className="route-hint">小模型渠道还没配好，这类调用暂由主模型兼任。</div>}
+      <div className="route-cell" data-label="钥匙">
+        <KeySelect id={`route-key-${type.id}`} label={`${type.name}用哪把钥匙`} value={route.key} keys={keys} onChange={(v) => onChange({ key: v, model: "" })} />
+      </div>
+      <div className="route-cell" data-label="型号">
+        <ModelInput id={`route-model-${type.id}`} label={`${type.name}的型号`} value={route.model} models={modelsOf(cfg, key)}
+          placeholder={`沿用 ${key?.model || "钥匙默认"}`} onChange={(v) => onChange({ model: v })} />
+      </div>
+      <div className="route-cell route-cell-fb" data-label="兜底">
+        <KeySelect id={`route-fb-${type.id}`} label={`${type.name}的兜底钥匙`} value={route.fallback?.key || ""} keys={keys.filter((k) => k.id !== route.key || route.model)}
+          allowNone onChange={(v) => onChange({ fallback: v ? { key: v, model: "" } : null })} />
+        {route.fallback && (
+          <ModelInput id={`route-fbm-${type.id}`} label={`${type.name}兜底的型号`} value={route.fallback.model} models={modelsOf(cfg, fbKey)}
+            placeholder={`沿用 ${fbKey?.model || "钥匙默认"}`} onChange={(v) => onChange({ fallback: { ...route.fallback, model: v } })} />
+        )}
+      </div>
+      <div className="route-cell route-cell-count" data-label="今日">{count}</div>
+      <div className="route-reveal" data-open={open ? "" : undefined}>
+        <div className="route-reveal-inner" inert={!open}>
           {example?.ok ? (
-            <details className="route-example">
-              <summary>实例 · {example.ok.clock || ""}{example.ok.place ? ` · ${example.ok.place}` : ""}</summary>
+            <div className="route-example">
+              <span className="route-example-meta">实例 · {example.ok.clock || ""}{example.ok.place ? ` · ${example.ok.place}` : ""}</span>
               <p>{String(example.ok.output).slice(0, EXAMPLE_CHARS)}{String(example.ok.output).length > EXAMPLE_CHARS ? "……" : ""}</p>
-            </details>
+            </div>
           ) : example?.failed ? (
-            <details className="route-example" data-failed="">
-              <summary>有 {example.failCount} 次记录，都失败了 · {example.failed.clock || ""}</summary>
+            <div className="route-example" data-failed="">
+              <span className="route-example-meta">有 {example.failCount} 次记录，都失败了 · {example.failed.clock || ""}</span>
               <p>{String(example.failed.error || "（没有留下报错原文）").slice(0, EXAMPLE_CHARS)}</p>
-            </details>
+            </div>
           ) : (
             <div className="route-hint">还没有这类调用的记录。</div>
           )}
         </div>
-      )}
+      </div>
     </li>
   );
 }
 
 export default function CallRoutingBoard({ cfg, patch }) {
-  const [open, setOpen] = useState(false);
   const usage = useSyncExternalStore(subscribeAiUsage, getAiUsageSnapshot, getAiUsageSnapshot);
-  const examples = useLatestExamples(open);
+  const examples = useLatestExamples();
   const today = todayUsage(usage);
-  const smallReady = smallChannelReady(cfg);
-  const mainModel = getApiModel(cfg) || "";
-  const smallModel = smallChannelOf(cfg).model || "";
+  const keys = keyringOf(cfg);
   const routes = useMemo(() => Object.fromEntries(CALL_TYPES.map((t) => [t.id, callRouteOf(t.id, cfg)])), [cfg]);
-  const smallCount = CALL_TYPES.filter((t) => routes[t.id].channel === "small").length;
+  const change = (typeId, p) => patch({ callRouting: setCallRoute(cfg.callRouting, typeId, p) });
+  const allMain = () => patch({ callRouting: Object.fromEntries(CALL_TYPES.map((t) => [t.id, { key: "main" }])) });
   const changed = CALL_TYPES.some((t) => routes[t.id].changed);
-  const change = (typeId, p) => patch({ callRouting: setCallRoute(cfg.callRouting, typeId, { ...routes[typeId], ...p }) });
 
   return (
-    <section className="api-card route-board" data-open={open ? "" : undefined}>
-      <button type="button" className="route-board-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="route-caret" aria-hidden="true">▸</span>
-        <span className="route-board-title">调用分派</span>
-        <span className="route-board-sum">{CALL_TYPES.length} 类 · 主模型 {CALL_TYPES.length - smallCount} · 小模型 {smallCount}{changed ? " · 已改动" : ""}</span>
-      </button>
-      {open && (
-        <div className="route-board-body">
-          <p className="route-board-lead">正文默认用主模型，判断与后台默认用小模型。展开一行可指定型号、看一段实例。</p>
-          {!smallReady && <p className="route-hint">还没配小模型渠道：标「小」的调用目前都由主模型兼任。</p>}
-          {CALL_GROUPS.map((g) => (
-            <div key={g.id} className="route-group">
-              <div className="route-group-name">{g.name}</div>
-              <ul className="route-list">
-                {CALL_TYPES.filter((t) => t.group === g.id).map((t) => (
-                  <RouteRow key={t.id} type={t} route={routes[t.id]} count={today.types?.[t.id] || 0} example={examples[t.id]}
-                    mainModel={mainModel} smallModel={smallModel} smallReady={smallReady} onChange={(p) => change(t.id, p)} />
-                ))}
-              </ul>
-            </div>
-          ))}
-          {changed && (
-            <button type="button" className="route-reset" onClick={() => patch({ callRouting: {} })}>全部恢复出厂分派</button>
-          )}
+    <div className="route-board">
+      <div className="route-board-top">
+        <p className="route-board-lead">每类调用先选钥匙，再选型号。主选限额、报错或超时时改用兜底，只换一次；已经吐出字的不换。</p>
+        <div className="route-presets" role="group" aria-label="一键分派">
+          <button type="button" className="route-preset" aria-pressed={!changed} onClick={() => patch({ callRouting: {} })}>出厂分派</button>
+          <button type="button" className="route-preset" onClick={allMain}>全用主钥匙</button>
         </div>
-      )}
-    </section>
+      </div>
+      <div className="route-head" aria-hidden="true">
+        <span>类别</span><span>钥匙</span><span>型号</span><span>兜底</span><span>今日</span>
+      </div>
+      {CALL_GROUPS.map((g) => (
+        <section key={g.id} className="route-group" aria-label={g.name}>
+          <h3 className="route-group-name">{g.name}</h3>
+          <ul className="route-list">
+            {CALL_TYPES.filter((t) => t.group === g.id).map((t) => (
+              <RouteRow key={t.id} cfg={cfg} type={t} route={routes[t.id]} keys={keys} count={today.types?.[t.id] || 0}
+                example={examples[t.id]} onChange={(p) => change(t.id, p)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }

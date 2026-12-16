@@ -4,13 +4,13 @@ import "./callMode.css";
 
 // API 设置最前面的一问：单调用还是双调用。
 // 选着单调用时，底下直接写推荐（双调用 + 免费小模型）并给「改用双调用」；选了双调用，
-// 小模型配置卡由 ApiTab 接在主模型卡下面。单调用而配过小模型渠道时，提一句它仍在替零碎判断出力。
+// 钥匙在第二步「钥匙匣」里配。单调用而配过小钥匙时，提一句它仍在替零碎判断出力。
 const MODES = Object.freeze([
   {
     id: "single",
     name: "单调用",
     motto: "一笔成章",
-    desc: "说书人独自执笔，叙事与判定一并写就。只请大模型一次，省事。",
+    desc: "说书人独自执笔，叙事与判定一并写就。每回合少一次判断，打字说话时偶尔会误会你的意思。",
     cost: "正文一次 · 记账端详另计",
   },
   {
@@ -33,7 +33,7 @@ export default function CallModeChooser({ cfg, patch }) {
       <div className="call-mode-head">
         <span className="call-mode-seal" aria-hidden="true">章法</span>
         <span className="call-mode-title">先定说书的章法</span>
-        <span className="call-mode-hint">选定之后，下面再配模型</span>
+        <span className="call-mode-hint">选定之后，下一步配钥匙</span>
       </div>
       <div className="call-mode-cards" role="radiogroup" aria-label="单调用或双调用">
         {MODES.map((mode) => {

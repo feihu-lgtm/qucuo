@@ -1,122 +1,100 @@
 import React, { useState } from "react";
-import {
-  getApiModel, hasApiCredentials, importVertexCredential, listModels, migrateProvider,
-  providerApiType, PROVIDERS, testConnection,
-} from "./apiKit.js";
-import { applySmallChannel, smallChannelOf, smallChannelReady } from "../../../content/smallChannel.js";
-import { applyMainPatch } from "../../../content/apiMemory.js";
-import ApiProviderSettings from "../ApiProviderSettings.jsx";
+import { hasApiCredentials } from "./apiKit.js";
+import { CALL_TYPES, callRouteOf } from "../../../content/callTypes.js";
+import { keyringOf } from "../../../content/keyring.js";
 import CallModeChooser from "./CallModeChooser.jsx";
+import KeyringStep from "./KeyringStep.jsx";
 import CallRoutingBoard from "./CallRoutingBoard.jsx";
-import DualCallFields from "./DualCallFields.jsx";
-import ModelPicker from "./ModelPicker.jsx";
-import MainThinkingFields from "./MainThinkingFields.jsx";
-import { Button, FieldLabel } from "../../primitives/index.js";
+import PlanStep from "./PlanStep.jsx";
+import ApiFlowGuide from "./ApiFlowGuide.jsx";
 import "./callMode.css";
+import "./apiSteps.css";
 
-// API 配置的主体，设置页「API 配置」与开局「接通说书人」共用同一份：
-// 章法（单调用 / 双调用）→ 说书人 · 主模型卡 →（选双调用时）金线接上判官 · 小模型卡。
-//   collapsible：主模型卡能否收成摘要（设置页可，开局恒展开）
-//   mainLead / mainFooter：主模型卡正文首尾的插槽（开局放「取用已存的配置」，设置页放连接测试）
+// API 配置的主体，设置页「说书人与判官」与开局「接通说书人」共用同一份。
+// 顶部四步按顺序推进，每步一屏：一 章法 → 二 钥匙匣 → 三 调用分派 → 四 方案。右上问号打开图解。
+//   collapsible：主钥匙卡能否收成摘要（设置页可，开局恒展开）
+//   mainLead / mainFooter：主钥匙卡正文首尾的插槽（开局放「取用已存的配置」，设置页放连接测试）
 //   detect：模型检测的状态与触发，由调用方持有（设置页的状态放在面板壳里，切 tab 不丢）
-export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false, mainLead = null, mainFooter = null }) {
-  const { modelStatus, modelPickerTarget, modelErr, modelList, setModelList, onDetect } = detect;
-  const providerId = migrateProvider(cfg).provider;
-  const isVertex = providerId === "vertex";
+//   firstRun：开局用——从第一步开始，并把图解直接铺在章法上面
+export const API_STEPS = Object.freeze([
+  { id: 1, num: "一", label: "章法" },
+  { id: 2, num: "二", label: "钥匙匣" },
+  { id: 3, num: "三", label: "调用分派" },
+  { id: 4, num: "四", label: "方案" },
+]);
+
+export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false, mainLead = null, mainFooter = null, firstRun = false, initialStep }) {
   const mainReady = hasApiCredentials(cfg);
-  const [mainOpenState, setMainOpen] = useState(() => !collapsible || !mainReady);
-  const mainOpen = !collapsible || mainOpenState;
-  const dual = !!cfg.extractionEnabled;
-  const smallReady = smallChannelReady(cfg);
-  const small = smallChannelOf(cfg);
-  const detecting = modelStatus === "loading";
-  // 主模型字段统一经 applyMainPatch 写：换服务商 / 模型时取回该模型自己记过的思考档。
-  const patchMain = (fields) => patch(applyMainPatch(cfg, fields));
+  const [step, setStep] = useState(() => initialStep || (firstRun ? 1 : 2));
+  const [dir, setDir] = useState("fwd");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [newKeyOpen, setNewKeyOpen] = useState(null);
+  const go = (n) => { setDir(n >= step ? "fwd" : "back"); setStep(n); };
+  const readyKeys = keyringOf(cfg).filter((k) => k.ready).length;
+  const changed = CALL_TYPES.filter((t) => callRouteOf(t.id, cfg).changed).length;
+  const status = {
+    1: cfg.extractionEnabled ? "双调用" : "单调用",
+    2: mainReady ? `${readyKeys} 把已配好` : "主钥匙未配",
+    3: changed ? `改过 ${changed} 类` : "出厂分派",
+    4: "存整套",
+  };
 
   return (
-    <div className="api-board">
-      <div className="api-pg-note" role="note">
-        <div className="api-pg-note-title">不建议用 PG 渠道玩曲措</div>
-        <p>
-          PG（AI Studio 网页执行端）按次计额度，免费账号每个模型一天只有几十次。曲措每写一回合正文，背后还有记账、端详、地图描写等调用，
-          12 月中旬实测平均每回合要调用八次上下，玩不了多久额度就会用完。
-        </p>
-        <p>
-          若一定要用，请选双调用并给小模型另配一条渠道分流；主界面右下角的调用球会显示今天已经用了多少次。
-        </p>
-      </div>
-      <CallModeChooser cfg={cfg} patch={patch} />
+    <div className="api-board api-steps" data-step={step}>
+      <nav className="api-stepper" aria-label="设置步骤">
+        <ol className="api-stepper-list">
+          {API_STEPS.map((s) => (
+            <li key={s.id}>
+              <button type="button" className="api-stepper-item" aria-current={s.id === step ? "step" : undefined}
+                data-done={s.id < step ? "" : undefined} onClick={() => go(s.id)}>
+                <span className="api-stepper-num" aria-hidden="true">{s.id < step ? "✓" : s.num}</span>
+                <span className="api-stepper-text">
+                  <span className="api-stepper-label">{s.label}</span>
+                  <span className="api-stepper-status">{status[s.id]}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className="api-guide-btn" aria-label="看图解：一回合里模型被叫几次" onClick={() => setGuideOpen(true)}>
+          <span aria-hidden="true">?</span><span className="api-guide-btn-text">图解</span>
+        </button>
+        <div className="api-stepper-track" aria-hidden="true"><i /></div>
+      </nav>
 
-      <section className="api-card" data-role="main" data-open={mainOpen ? "" : undefined}>
-        <header className="api-card-head">
-          <span className="call-mode-seal" aria-hidden="true">执笔</span>
-          <div className="api-card-titles">
-            <div className="api-card-title">说书人 · 主模型</div>
-            <div className="api-card-sub">{dual ? "写正文的大模型；双调用时只管写，判断交给下面的小模型" : "写正文的大模型；单调用时叙事与判定都由它来"}</div>
-          </div>
-          <span className="api-card-state" data-ok={mainReady ? "" : undefined}>{mainReady ? `已配好 · ${getApiModel(cfg) || "未填模型"}` : "尚未配置"}</span>
-          {collapsible && (
-            <button type="button" className="api-card-toggle" aria-expanded={mainOpen} aria-label={mainOpen ? "收起主模型设置" : "展开主模型设置"}
-              onClick={() => setMainOpen((v) => !v)}>{mainOpen ? "收起" : "修改"}</button>
-          )}
-        </header>
-        <div className="call-mode-reveal" data-open={mainOpen ? "" : undefined} aria-hidden={!mainOpen}>
-          <div className="call-mode-reveal-inner api-card-body" inert={!mainOpen}>
-            {mainLead}
-            <ApiProviderSettings cfg={cfg} patch={patchMain} providers={PROVIDERS}
-              migrateProvider={migrateProvider} providerApiType={providerApiType}
-              importCredential={importVertexCredential} hasCredential={isVertex && mainReady} />
-            {!isVertex && (
-              <>
-                <FieldLabel as="label" htmlFor="api-model" style={{ display: "block" }}>模型名称</FieldLabel>
-                <div className="api-model-row">
-                  <input id="api-model" list="provider-model-suggestions" className="ui-input" value={cfg.model || ""}
-                    onChange={(e) => patchMain({ model: e.target.value })} placeholder="输入服务商要求的模型名称" />
-                  <datalist id="provider-model-suggestions">
-                    {(PROVIDERS[providerId]?.models || []).map((model) => <option key={model} value={model} />)}
-                  </datalist>
-                  <Button variant="settings" style={{ whiteSpace: "nowrap", opacity: detecting ? 0.5 : 1 }}
-                    onClick={detecting ? undefined : () => onDetect(null)}>
-                    {detecting && modelPickerTarget === null ? "检测中…" : "自动检测"}
-                  </Button>
-                </div>
-                <ModelPicker target={null} modelPickerTarget={modelPickerTarget} modelStatus={modelStatus} modelErr={modelErr}
-                  modelList={modelList} apiType={cfg.apiType} current={cfg.model} onClose={() => setModelList(null)}
-                  onPick={(m) => { patchMain({ model: m }); setModelList(null); }} />
-                {modelPickerTarget === null && modelList && modelList.length === 0 && (
-                  <div className="api-model-empty">接口未返回任何模型，请手动填写模型名称</div>
-                )}
-              </>
-            )}
-            <MainThinkingFields cfg={cfg} patch={patchMain} />
-            {mainFooter}
-          </div>
-        </div>
-      </section>
-
-      <div className="call-mode-reveal api-card-link" data-open={dual ? "" : undefined} aria-hidden={!dual}>
-        <div className="call-mode-reveal-inner" inert={!dual}>
-          <section className="api-card" data-role="small">
-            <header className="api-card-head">
-              <span className="call-mode-seal" aria-hidden="true">判官</span>
-              <div className="api-card-titles">
-                <div className="api-card-title">小模型 · 双调用专用</div>
-                <div className="api-card-sub">只做判断题：听懂你想做什么、判成败、记人情旧账，不写正文</div>
-              </div>
-              <span className="api-card-state" data-ok={smallReady ? "" : undefined}>{smallReady ? `已配好 · ${small.model}` : "未另配 · 由主模型兼任"}</span>
-            </header>
-            <div className="api-card-body">
-              <DualCallFields cfg={cfg} patch={patch}
-                onDetectModels={onDetect}
-                modelStatus={modelStatus} modelPickerTarget={modelPickerTarget} modelErr={modelErr}
-                modelList={modelList} setModelList={setModelList}
-                onTestSmallChannel={(c) => testConnection(applySmallChannel(c, c))}
-                onDetectSmallChannel={(c) => listModels(applySmallChannel(c, { ...c, smallChannel: { ...c.smallChannel, model: c.smallChannel?.model || "-" } }))} />
-            </div>
+      <div className="api-step-pane" key={step} data-dir={dir}>
+        {step === 1 && (
+          <section className="api-step" aria-label="一 章法">
+            {firstRun && <ApiFlowGuide />}
+            <CallModeChooser cfg={cfg} patch={patch} />
+            {!firstRun && <button type="button" className="api-inline-link" onClick={() => setGuideOpen(true)}>两种章法每回合各叫几次模型？看图解 →</button>}
           </section>
-        </div>
+        )}
+        {step === 2 && (
+          <section className="api-step" aria-label="二 钥匙匣">
+            <KeyringStep cfg={cfg} patch={patch} detect={detect} collapsible={collapsible} mainLead={mainLead} mainFooter={mainFooter}
+              newKeyOpen={newKeyOpen} setNewKeyOpen={setNewKeyOpen} />
+          </section>
+        )}
+        {step === 3 && (
+          <section className="api-step" aria-label="三 调用分派">
+            <CallRoutingBoard cfg={cfg} patch={patch} />
+          </section>
+        )}
+        {step === 4 && (
+          <section className="api-step" aria-label="四 方案">
+            <PlanStep cfg={cfg} patch={patch} />
+          </section>
+        )}
       </div>
-      <CallRoutingBoard cfg={cfg} patch={patch} />
+
+      <div className="api-step-nav">
+        {step > 1 && <button type="button" className="api-btn" onClick={() => go(step - 1)}>← {API_STEPS[step - 2].label}</button>}
+        <span className="api-step-nav-gap" />
+        {step < 4 && <button type="button" className="api-btn api-btn-primary" onClick={() => go(step + 1)}>下一步　{API_STEPS[step].label} →</button>}
+      </div>
+
+      {guideOpen && <ApiFlowGuide modal onClose={() => setGuideOpen(false)} initialMode={cfg.extractionEnabled ? "dual" : "single"} />}
     </div>
   );
 }

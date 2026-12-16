@@ -127,6 +127,8 @@ export function defaultConfig() {
     smallChannelProbes: {},
     // 调用分派：{ [类别 id]: { channel: "main" | "small", model } }，只存玩家改过的类别，其余按 content/callTypes 的出厂分派
     callRouting: {},
+    // 钥匙匣里自己添的钥匙：[{ id, name, provider, apiType, endpoint, apiKey, model, models, openaiAutoComplete }]，主钥匙、小钥匙不在这里
+    keyring: [],
     // 向量化记忆（可选）
     embeddingEnabled: false,
     embeddingEndpoint: "",
