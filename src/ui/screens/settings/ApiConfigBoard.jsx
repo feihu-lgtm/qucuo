@@ -7,6 +7,7 @@ import { applySmallChannel, smallChannelOf, smallChannelReady } from "../../../c
 import { applyMainPatch } from "../../../content/apiMemory.js";
 import ApiProviderSettings from "../ApiProviderSettings.jsx";
 import CallModeChooser from "./CallModeChooser.jsx";
+import CallRoutingBoard from "./CallRoutingBoard.jsx";
 import DualCallFields from "./DualCallFields.jsx";
 import ModelPicker from "./ModelPicker.jsx";
 import MainThinkingFields from "./MainThinkingFields.jsx";
@@ -115,6 +116,7 @@ export default function ApiConfigBoard({ cfg, patch, detect, collapsible = false
           </section>
         </div>
       </div>
+      <CallRoutingBoard cfg={cfg} patch={patch} />
     </div>
   );
 }

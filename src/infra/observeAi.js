@@ -26,6 +26,7 @@ export async function observeAi(messages, opts, request) {
   // 用量账：主模型 / 小模型渠道 / 其他（记忆向量、召回精排这类不带对话配置的请求）
   const usageBase = () => ({
     label: opts.callLabel || modelOptions.callLabel || "AI 调用",
+    type: modelOptions.callType || opts.callType || "",
     channel: !cfg.apiType ? "other" : (cfg.smallChannelApplied ? "small" : "main"),
     background: !!call.background,
     model: opts.model || getApiModel(cfg),

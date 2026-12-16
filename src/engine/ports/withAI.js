@@ -3,6 +3,7 @@ import { buildPrompt, estimatePromptTokens } from "../../domain/rules/prompt/bui
 import { validateJsonSchema } from "../../utils/schemaValidate.js";
 import { recordIntakeMetric } from "./releaseMetrics.js";
 import { applySmallChannel } from "../../content/smallChannel.js";
+import { resolveCallRoute, withModelOverride } from "../../content/callTypes.js";
 import { emitAiGeneration } from "./aiGenSink.js";
 
 const THINKING_TAG_RE = /<think(?:ing)?\b[^>]*>[\s\S]*?<\/think(?:ing)?>|<think(?:ing)?\b[^>]*>[\s\S]*$/gi;
@@ -51,6 +52,16 @@ export async function withAI(callId, ctx = {}, opts = {}) {
   return res;
 }
 
+// 分派只需要知道用途标签（说书润色通道按标签细分）；取不到就空着
+function routeLabelOf(call, ctx, optCallLabel) {
+  if (optCallLabel) return optCallLabel;
+  try {
+    return typeof call?.label === "function" ? call.label(ctx) : (call?.label || "");
+  } catch {
+    return "";
+  }
+}
+
 function callLabelOf(callId, ctx, opts, res) {
   if (opts.callLabel) return opts.callLabel;
   if (res?.promptMeta?.callLabel) return res.promptMeta.callLabel;
@@ -94,8 +105,11 @@ async function runWithAI(
     ? call.defaultMaxTokens(ctx)
     : call.defaultMaxTokens;
   const resolvedCfg = built.cfg !== undefined ? built.cfg : resolveCallCfg(call, apiCfg, ctx);
-  // 标了 small 的结构化小调用：玩家填好小模型渠道就改走那条渠道，没填全原样沿用
-  const cfg = call.small ? applySmallChannel(resolvedCfg || apiCfg, apiCfg) : resolvedCfg;
+  // 调用分派（content/callTypes）：按类别走主模型或小模型渠道、可指定型号；
+  // 表外的调用沿用自己登记的 small 标记。小模型渠道没填全时 applySmallChannel 原样沿用主配置。
+  const route = resolveCallRoute(callId, routeLabelOf(call, ctx, optCallLabel), call, apiCfg);
+  const channelCfg = route.small ? applySmallChannel(resolvedCfg || apiCfg, apiCfg) : resolvedCfg;
+  const cfg = route.model ? withModelOverride(channelCfg || apiCfg, route.model) : channelCfg;
   const maxTokens = optMaxTokens
     ?? (call.tokenLimitKey ? apiCfg?.callTokenLimits?.[call.tokenLimitKey] : undefined)
     ?? built.maxTokens
@@ -159,6 +173,7 @@ async function runWithAI(
       ...(optModelOptions || {}),
       ...(maxTokens !== undefined ? { maxTokens } : {}),
       ...(callLabel !== undefined ? { callLabel } : {}),
+      ...(route.typeId ? { callType: route.typeId } : {}),
       ...(schema ? { schema } : {}),
     };
     const effectiveStream = stream !== undefined ? stream : built.stream;
