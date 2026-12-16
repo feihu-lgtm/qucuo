@@ -200,7 +200,7 @@ async function runWithAI(
     // 兜底：主选这一次抛错（限额、报错、超时、连不上）就改用兜底再请一次，只换一次；
     // 流式已经吐出字的不换（换了会把半截正文重写一遍），结果已作废的不换。
     let streamed = false;
-    if (typeof chatOpts.onChunk === "function") {
+    if (fallbackCfg && typeof chatOpts.onChunk === "function") {
       const forward = chatOpts.onChunk;
       chatOpts.onChunk = (...args) => { streamed = true; return forward(...args); };
     }

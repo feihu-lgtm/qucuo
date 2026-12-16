@@ -29,10 +29,6 @@ export function keyringOf(cfg) {
   ];
 }
 
-export function findKey(cfg, id) {
-  return keyringOf(cfg).find((k) => k.id === id) || null;
-}
-
 export function newKeyId(cfg) {
   const used = new Set(extraKeys(cfg).map((k) => k.id));
   let n = used.size + 1;
