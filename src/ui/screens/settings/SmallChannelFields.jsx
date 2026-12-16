@@ -96,6 +96,11 @@ function RowStatus({ row, label, model }) {
 // 小模型渠道：双调用的听意与判定、回合记账、心账、事实摘要、盛事风声这些判断题改走这里，
 // 主叙事仍用上面的主配置。没选渠道或必填项没填全，一律沿用主配置。
 // 免费模型一键选用、现拉检测、逐个测试，每个模型的未测 / 测试中 / 通 / 不通都写在它自己那一行。
+// 主配置是按次计额度的网页执行端渠道（型号名带 pg-、假流式、抗截断 一类前缀）：判断题沿用主配置会每回合多扣几次。
+function mainUsesPerRequestQuota(cfg) {
+  return cfg?.provider === "custom" && /(?:^|[-/])pg-|假流式|抗截断/i.test(String(cfg?.model || ""));
+}
+
 export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showIntro = true }) {
   const ch = smallChannelOf(cfg);
   const guide = CHANNEL_GUIDE[ch.provider];
@@ -198,6 +203,12 @@ export default function SmallChannelFields({ cfg, patch, onTest, onDetect, showI
             密钥和模型名请自己填写；没选渠道或没填全时，这些调用沿用主配置。
           </div>
         </>
+      )}
+      {mainUsesPerRequestQuota(cfg) && (
+        <div className="small-channel-note" data-testid="small-channel-quota-note">
+          主配置用的是按次计额度的渠道，判断题若也沿用主配置，每回合要多扣几次。可以在这里另选一条渠道；
+          也可以选「自定义」，填同一个中转、换 flash-lite 一类的型号——它单独计次，但和主模型共用每分钟的次数上限。
+        </div>
       )}
       <div className="small-channel-tabs" role="group" aria-label="小模型渠道">
         <button type="button" className="api-generation-fields-1" data-on={!ch.provider} onClick={() => selectProvider("")}>沿用主配置</button>

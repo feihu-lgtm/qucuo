@@ -109,6 +109,43 @@ function redactRequestUrl(value, apiKey) {
   }
 }
 
+// 上游（Google AI Studio 等）原话认得出的报错：给针对性的处理办法，不落到笼统的「密钥有误」「参数被拒」。
+// 走 Gemini 网页执行端的公益站渠道最常见；只按报错原话匹配，不看是哪个站。原文照旧保留在 detail 里。
+const KNOWN_UPSTREAM_ERRORS = [
+  { re: /must be verified|verify-account/i, kind: "auth", title: "Google 账号需要验证",
+    hint: "打开 aistudio.google.com/verify-account，用支持谷歌服务的手机扫码完成验证；验证后彻底关掉浏览器，再重新打开 AI Studio 页面。",
+    fix: "去 aistudio.google.com/verify-account 扫码验证" },
+  { re: /user location is not supported|region not supported|location is not supported/i, kind: "request", title: "所在地区不被支持",
+    hint: "代理节点被识别成不支持的地区。换到美国、日本、新加坡等节点（不要香港、澳门、俄罗斯）后再试。",
+    fix: "换非港澳俄的代理节点" },
+  { re: /caller does not have permission/i, kind: "auth", title: "账号没有这个模型的权限",
+    hint: "确认账号档位能用这个模型（免费账号用不了部分高阶型号），并完成 Google 年龄验证；都没问题再换个代理节点。",
+    fix: "核对账号档位与年龄验证" },
+  { re: /budget 0 is invalid|only works in thinking mode/i, kind: "parameter", title: "这个模型不能关闭思考",
+    hint: "到设置里把思考档改成低、中或高。",
+    fix: "思考档改成低、中或高" },
+  { re: /bootstrap_timeout|resign_no_page_send/i, kind: "server", title: "执行端页面没有就绪",
+    hint: "多半前面出过账号验证一类的问题：先处理好它，再彻底关闭浏览器、重新打开 AI Studio 页面（单纯刷新没用），并确认页面浮窗显示已连接。",
+    fix: "处理好前置报错后重开浏览器" },
+  { re: /prepayment credits are depleted/i, kind: "rateLimit", title: "代理节点被风控",
+    hint: "这不是额度用完，多半是代理节点用的人太多被限制了。换一个代理地区再试。",
+    fix: "换一个代理地区" },
+  { re: /exceeded your current quota|usage limit for this model/i, kind: "quota", title: "今天这个模型的额度用完了",
+    hint: "次数或 Token 任一用完都会这样。Google 账号额度在太平洋时间零点重置（北京时间下午四点左右）；可以先换同账号的其他模型。",
+    fix: "等额度重置，或换同账号的其他模型" },
+  { re: /PROHIBITED_CONTENT|拒绝当前输入/i, kind: "request", title: "内容被上游审查拦下",
+    hint: "原样重试通常没用。换个说法，或调整这一回合的内容再试。",
+    fix: "换个说法再试" },
+  { re: /requests ending with a model turn are not supported/i, kind: "parameter", title: "接口不接受以模型发言结尾的请求",
+    hint: "这是曲措组装请求的问题，不是你的设置。请把这条报错原文发给作者。",
+    fix: "把报错原文发给作者" },
+];
+
+function knownUpstreamError(err, msg) {
+  const text = `${msg} ${err?.vendorMessage || ""}`;
+  return KNOWN_UPSTREAM_ERRORS.find((entry) => entry.re.test(text)) || null;
+}
+
 function connectionError(err, apiKey) {
   const msg = redactErrorValue(err?.message || err, apiKey);
   const status = Number(err?.httpStatus) || Number(msg.match(/\bHTTP\s+(\d{3})\b/i)?.[1]);
@@ -117,6 +154,8 @@ function connectionError(err, apiKey) {
   if (err?.code === "headers") return result("请求头", "请求头含不支持的字符", "检查密钥字符，或联系站点维护者", "parameter");
   const proxy = proxyErrorInfo(err);
   if (proxy) return result("代理", proxy.title, proxy.fix, proxy.kind);
+  const known = !err?.localTarget && knownUpstreamError(err, msg);
+  if (known) return result(status ? String(status) : "上游", known.title, known.fix, known.kind);
   if (err?.localTarget) {
     const who = err.localTarget === "local" ? "局域网模型服务" : "本机模型服务";
     if (status === 401 || status === 403) return result(String(status), `${who}没有放行`, "按下方说明核对设置或密钥", "localAuth");
@@ -338,6 +377,15 @@ function classifyRaw(err, options = {}) {
   const proxy = proxyErrorInfo(err);
   if (proxy) return { kind: proxy.kind, icon: "🧱", title: proxy.title, detail: msg, hint: proxy.hint, retryable: proxy.retryable };
   const status = httpStatusOf(err);
+  const known = !err?.localTarget && knownUpstreamError(err, msg);
+  if (known) {
+    const icons = { auth: "🔑", request: "🚫", parameter: "🧾", server: "🛠", rateLimit: "⏳", quota: "💳" };
+    return { kind: known.kind, icon: icons[known.kind] || "⚠", title: status ? `${known.title}（HTTP ${status}）` : known.title, detail: msg, hint: known.hint, retryable: false, line: `天机不畅（${known.title}）` };
+  }
+  // 499：中转端等太久或请求被取消，和「请求本身不对」不是一回事，可以重试。
+  if (status === 499) {
+    return { kind: "timeout", icon: "⏱", title: "中转端等待超时或请求被取消（HTTP 499）", detail: msg, hint: "保持流式输出开着再试。若中转靠网页执行端转发，确认那个页面开着后台保活、浮窗显示已连接；回合很长时可改选型号名带「假流式」的版本。", retryable: true };
+  }
   if (err?.localTarget) {
     const who = err.localTarget === "local" ? "局域网里的模型服务" : "你电脑上的模型服务";
     if (status === 401 || status === 403) {
@@ -391,7 +439,7 @@ function classifyRaw(err, options = {}) {
 
 export function classifyError(err, options = {}) {
   const result = classifyRaw(err, options);
-  return result.connection ? result : { ...result, line: playerLineFor(result.kind) };
+  return result.connection ? result : { ...result, line: result.line || playerLineFor(result.kind) };
 }
 
 // 给主栏的报错：只有一句玩家能看懂的话，加上分类与是否可重试；脱敏后的详情另交卷宗。
