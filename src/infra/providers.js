@@ -257,8 +257,17 @@ const THINKING_BUDGET_BY_MODE = { low: 512, medium: 2048, high: 8192 };
 // WIRE-1B：Gemini 型号识别的唯一口径。先去空白、剥掉任意多层服务商前缀
 // （google/、google-vertex/、opencode-go/、aistudio/pg/ 等），再按版本分档：
 //   2.5 走 thinkingBudget；3.x / 4.x 走 thinkingLevel（原生）或 reasoning_effort（兼容）。
+// 公益站/中转常在型号前挂横杠渠道前缀（pg-、a-、假流式-、抗截断- 等，且各站随时会换），
+// 不枚举前缀，直接取出名字里的 gemini-… 核心段。
 export function normalizeGeminiModelId(model) {
-  return String(model || "").trim().replace(/^(?:[\w.-]+\/)+/, "");
+  const id = String(model || "").trim().replace(/^(?:[\w.-]+\/)+/, "");
+  const core = id.match(/(?:^|[^a-z0-9])(gemini-[\w.-]+)$/i);
+  return core ? core[1] : id;
+}
+
+// 型号名自带思考档后缀（如 pg-gemini-4-neon-high）：档位由渠道按名字定，曲措不再另发 reasoning_effort，免得两头冲突。
+export function hasGeminiEffortSuffix(model) {
+  return /^gemini-.+-(?:minimal|low|medium|high)$/i.test(normalizeGeminiModelId(model));
 }
 
 export function isGemini25Model(model) {
@@ -321,7 +330,9 @@ export function applyThinkingOpenAI(body, cfg, provider, vertex, opts = {}) {
       if (provider.id === "openrouter") {
         body.reasoning = enabled ? { exclude: false, effort } : { exclude: true };
       } else if (isGeminiLevelThinkingModel(cfg.model || body.model) || isGemini25Model(cfg.model || body.model)) {
-        body.reasoning_effort = enabled ? effort : geminiMinThinkingLevel(cfg.model || body.model);
+        if (!hasGeminiEffortSuffix(cfg.model || body.model)) {
+          body.reasoning_effort = enabled ? effort : geminiMinThinkingLevel(cfg.model || body.model);
+        }
         delete body.extra_body;
       } else if (enabled && (
         supportsOpenAIReasoning(cfg.model) ||
@@ -346,7 +357,7 @@ export function applyShortCallOpenAI(body, provider, opts = {}) {
   const gemini = isGeminiLevelThinkingModel(model) || isGemini25Model(model);
   // 短调用关思考：Gemini 在 OpenAI 兼容通道压到该型号最低安全档，与主链互不叠加
   // （主链 delete extra_body，此处不下 extra_body）；OpenRouter 守自己的契约不动。
-  if (opts.disableThinking && provider.thinking === "openai-effort" && provider.id !== "openrouter" && gemini) {
+  if (opts.disableThinking && provider.thinking === "openai-effort" && provider.id !== "openrouter" && gemini && !hasGeminiEffortSuffix(model)) {
     body.reasoning_effort = geminiMinThinkingLevel(model);
   }
   // Vertex：2.5 用 thinking_budget 关思考（2.5 Pro 下限 128）；3.x / 4.x 必须覆盖主链档位，
