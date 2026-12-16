@@ -16,6 +16,9 @@ export { callModel } from "./apiTransport.js";
 export { describeZhipuThinking, zhipuCanDisableThinking } from "./zhipuThinking.js";
 export { withProxy } from "./proxyUrl.js";
 export { callModelStream, listModels, testConnection } from "./apiDiagnostics.js";
+// 调用分派面板读今日按类别的次数与各类实例原文（设置页经 apiKit 取用，不另开跨层直连）
+export { getAiUsageSnapshot, subscribeAiUsage, todayUsage } from "./aiUsage.js";
+export { getAiGenRecords, subscribeAiGen } from "./aiGenLog.js";
 
 const CONFIG_KEY = "wuxia_mud_api_config";
 
@@ -122,6 +125,8 @@ export function defaultConfig() {
     smallChannel: { provider: "", endpoint: "", apiKey: "", model: "", corsProxy: "", thinkingByModel: {} },
     // 小模型各渠道「检测可用模型」拉到的列表与逐个测试的结果，切渠道、刷新页面都不丢：{ [渠道]: { detected, tests } }
     smallChannelProbes: {},
+    // 调用分派：{ [类别 id]: { channel: "main" | "small", model } }，只存玩家改过的类别，其余按 content/callTypes 的出厂分派
+    callRouting: {},
     // 向量化记忆（可选）
     embeddingEnabled: false,
     embeddingEndpoint: "",

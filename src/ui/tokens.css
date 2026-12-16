@@ -29,6 +29,7 @@
   --orb-left: auto;
   --orb-room-up: 68vh;
   --orb-room-down: 68vh;
+  --orb-bar-pct: 0%;
   /* 雨中朵朵静态底图的构图（StartScreen 按 duoduoRainStageLayout.js 覆盖写到首页根节点） */
   --duoduo-rain-bg-size: cover;
   --duoduo-rain-bg-pos: center;

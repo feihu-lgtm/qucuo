@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import AiUsageOrb, { formatTokens } from "./AiUsageOrb.jsx";
+import AiUsageOrb, { formatTokens, prettyModel } from "./AiUsageOrb.jsx";
 import { beginAiUsage, recordAiUsage, resetAiUsageForTest } from "../../infra/aiUsage.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -11,6 +11,7 @@ let host;
 let root;
 beforeEach(() => {
   resetAiUsageForTest();
+  localStorage.removeItem("qucuo_pg_tier");
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -44,23 +45,33 @@ describe("调用球", () => {
     expect(orb().hasAttribute("data-fail")).toBe(true);
   });
 
-  it("点开看分项与每次调用的 token、耗时、后台标记", () => {
+  it("点开看分项、每个型号今天与近 7 日的次数，选了 PG 档位画额度条", () => {
     act(() => {
-      recordAiUsage({ label: "主叙事", channel: "main", usage: { prompt_tokens: 13330, completion_tokens: 573 }, ms: 6900 });
-      recordAiUsage({ label: "地图预跑", channel: "small", background: true, usage: { prompt_tokens: 703, completion_tokens: 475 }, ms: 6882 });
+      recordAiUsage({ label: "主叙事", channel: "main", model: "pg-gemini-3.8-flash", usage: { prompt_tokens: 13330, completion_tokens: 573 }, ms: 6900 });
+      recordAiUsage({ label: "主叙事", channel: "main", model: "假流式-pg-gemini-3.8-flash", usage: { prompt_tokens: 14000, completion_tokens: 600 } });
+      recordAiUsage({ label: "地图预跑", channel: "small", background: true, model: "glm-4-flash", usage: { prompt_tokens: 703, completion_tokens: 475 }, ms: 6882 });
     });
     act(() => { orb().dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })); });
     const panel = host.querySelector(".ai-orb-panel");
-    expect(panel).not.toBeNull();
-    expect(panel.querySelector(".ai-orb-stat[data-tone='main'] .ai-orb-stat-value").textContent).toBe("1");
-    expect(panel.querySelector(".ai-orb-stat[data-tone='bg'] .ai-orb-stat-value").textContent).toBe("1");
-    const rows = [...panel.querySelectorAll(".ai-orb-row")].map((r) => r.textContent);
-    expect(rows[0]).toContain("地图预跑");
-    expect(rows[0]).toContain("后台");
-    expect(rows[0]).toContain("703→475");
-    expect(rows[1]).toContain("13k→573");
+    expect(panel.querySelector(".ai-orb-hero-num b").textContent).toBe("3");
+    expect(panel.querySelector(".ai-orb-chip[data-tone='bg'] b").textContent).toBe("1");
+    const models = [...panel.querySelectorAll(".ai-orb-model")];
+    expect(models[0].querySelector(".ai-orb-model-name").textContent).toBe("Gemini 3.8 Flash");
+    expect(models[0].querySelector(".ai-orb-model-count").textContent).toBe("2 次");
+    expect(models[1].querySelector(".ai-orb-model-name").textContent).toBe("glm-4-flash");
+    const free = [...panel.querySelectorAll(".ai-orb-tier")].find((b) => b.textContent === "免费");
+    act(() => { free.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    const first = host.querySelector(".ai-orb-model");
+    expect(first.querySelector(".ai-orb-model-count").textContent).toBe("2 / 50");
+    expect(first.getAttribute("data-level")).toBe("ok");
+    expect(host.querySelector(".ai-orb-recent summary").textContent).toContain("本次打开以来 3 次");
     act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
     expect(host.querySelector(".ai-orb-panel")).toBeNull();
+  });
+
+  it("型号名美化", () => {
+    expect(prettyModel("gemini-3.5-flash-lite")).toBe("Gemini 3.5 Flash Lite");
+    expect(prettyModel("glm-4-flash")).toBe("glm-4-flash");
   });
 
   it("token 数字简写", () => {

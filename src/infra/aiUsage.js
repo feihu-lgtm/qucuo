@@ -4,6 +4,8 @@
 // 这里只记「发了几次、花了多少 token」。
 // 「今天」按谷歌额度日算：太平洋时间零点换日（北京时间约下午四点），与 AI Studio / PG 的额度重置对齐。
 // 按日汇总存在本地（只留最近 7 天的几个数字，体积可忽略）；逐条明细只留在内存里最近 80 条。
+import { normalizeGeminiModelId } from "./providers.js";
+
 const STORAGE_KEY = "qucuo_ai_usage_v1";
 const RECENT_MAX = 80;
 const KEEP_DAYS = 7;
@@ -32,8 +34,26 @@ export function usageTokens(usage) {
   };
 }
 
+// 按模型归账的键：同一个 Gemini 型号挂不同渠道前缀（pg-、假流式-…）算同一个，PG 额度也是按型号算的
+export function usageModelKey(model) {
+  const raw = String(model || "").trim();
+  return raw ? normalizeGeminiModelId(raw) : "未知型号";
+}
+
+function addModel(models, entry) {
+  const key = usageModelKey(entry.model);
+  const m = { calls: 0, failed: 0, tokensIn: 0, tokensOut: 0, ...(models?.[key] || {}) };
+  m.calls += 1;
+  if (!entry.ok) m.failed += 1;
+  m.tokensIn += entry.tokensIn || 0;
+  m.tokensOut += entry.tokensOut || 0;
+  return { ...(models || {}), [key]: m };
+}
+
 function addTo(totals, entry) {
   const t = { ...emptyUsageTotals(), ...totals };
+  t.models = addModel(totals?.models, entry);
+  if (entry.type) t.types = { ...(totals?.types || {}), [entry.type]: ((totals?.types || {})[entry.type] || 0) + 1 };
   t.calls += 1;
   t[entry.channel] = (t[entry.channel] || 0) + 1;
   if (entry.background) t.background += 1;
@@ -88,7 +108,19 @@ export function getAiUsageSnapshot() {
 }
 
 export function todayUsage(snap = snapshot, now = Date.now()) {
-  return { ...emptyUsageTotals(), ...(snap?.days?.[quotaDayKey(now)] || {}) };
+  return { ...emptyUsageTotals(), models: {}, types: {}, ...(snap?.days?.[quotaDayKey(now)] || {}) };
+}
+
+// 近 7 个额度日里每个型号的累计（本地只留 7 天）
+export function weekModelTotals(snap = snapshot) {
+  const out = {};
+  for (const day of Object.values(snap?.days || {})) {
+    for (const [key, m] of Object.entries(day?.models || {})) {
+      const acc = out[key] || { calls: 0, failed: 0, tokensIn: 0, tokensOut: 0 };
+      out[key] = { calls: acc.calls + (m.calls || 0), failed: acc.failed + (m.failed || 0), tokensIn: acc.tokensIn + (m.tokensIn || 0), tokensOut: acc.tokensOut + (m.tokensOut || 0) };
+    }
+  }
+  return out;
 }
 
 export function beginAiUsage() {
@@ -103,7 +135,7 @@ export function beginAiUsage() {
   };
 }
 
-// entry: { label, channel: "main" | "small" | "other", background, model, usage, ms, ok, error, ts }
+// entry: { label, type, channel: "main" | "small" | "other", background, model, usage, ms, ok, error, ts }
 export function recordAiUsage(entry = {}) {
   const ts = Number.isFinite(entry.ts) ? entry.ts : Date.now();
   const tokens = usageTokens(entry.usage);
@@ -111,6 +143,7 @@ export function recordAiUsage(entry = {}) {
     id: `u${ts.toString(36)}_${(seq = (seq + 1) % 1e6).toString(36)}`,
     ts,
     label: String(entry.label || "AI 调用"),
+    ...(entry.type ? { type: String(entry.type) } : {}),
     channel: ["main", "small", "other"].includes(entry.channel) ? entry.channel : "main",
     background: !!entry.background,
     model: String(entry.model || ""),

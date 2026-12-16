@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  beginAiUsage, getAiUsageSnapshot, quotaDayKey, recordAiUsage, resetAiUsageForTest, todayUsage, usageTokens,
+  beginAiUsage, getAiUsageSnapshot, quotaDayKey, recordAiUsage, resetAiUsageForTest, todayUsage, usageModelKey, usageTokens, weekModelTotals,
 } from "./aiUsage.js";
 import { observeAi } from "./observeAi.js";
 
@@ -42,6 +42,19 @@ describe("调用用量账", () => {
     expect(Object.keys(days)).toHaveLength(7);
     expect(fresh.todayUsage(fresh.getAiUsageSnapshot(), base).calls).toBe(1);
     expect(fresh.getAiUsageSnapshot().session.calls).toBe(0);
+  });
+
+  it("按型号归账：同一 Gemini 型号挂不同渠道前缀算同一个；按调用类别计数；近 7 日累计", () => {
+    const ts = Date.now();
+    expect(usageModelKey("假流式-pg-gemini-3.8-flash")).toBe("gemini-3.8-flash");
+    recordAiUsage({ label: "主叙事", type: "main", channel: "main", model: "pg-gemini-3.8-flash", usage: { prompt_tokens: 100, completion_tokens: 10 }, ts });
+    recordAiUsage({ label: "主叙事", type: "main", channel: "main", model: "假流式-pg-gemini-3.8-flash", ok: false, ts });
+    recordAiUsage({ label: "回合记账", type: "ledger", channel: "small", model: "glm-4-flash", ts });
+    const today = todayUsage(getAiUsageSnapshot(), ts);
+    expect(today.models["gemini-3.8-flash"]).toMatchObject({ calls: 2, failed: 1, tokensIn: 100, tokensOut: 10 });
+    expect(today.models["glm-4-flash"].calls).toBe(1);
+    expect(today.types).toEqual({ main: 2, ledger: 1 });
+    expect(weekModelTotals()["gemini-3.8-flash"].calls).toBe(2);
   });
 
   it("进行中计数：开始加一，结束减一，重复结束不多减", () => {
