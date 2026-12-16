@@ -24,6 +24,11 @@
   /* 余味酒楼夜窗静态底图的构图（StartScreen 按 yuweiStageLayout.js 覆盖写到首页根节点） */
   --yuwei-bg-size: cover;
   --yuwei-bg-pos: center;
+  /* 调用球的位置与面板可展开高度兜底值：AiUsageOrb 运行时按拖放位置写到 .ai-orb-anchor 上覆盖 */
+  --orb-top: 62%;
+  --orb-left: auto;
+  --orb-room-up: 68vh;
+  --orb-room-down: 68vh;
   /* 雨中朵朵静态底图的构图（StartScreen 按 duoduoRainStageLayout.js 覆盖写到首页根节点） */
   --duoduo-rain-bg-size: cover;
   --duoduo-rain-bg-pos: center;
