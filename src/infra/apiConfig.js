@@ -50,14 +50,15 @@ export const DEFAULT_INTENT_BUDGETS = {
 
 export function defaultConfig() {
   return {
-    // 出厂默认 DeepSeek：国内可直连、浏览器可直接访问、价钱低（旧版出厂是 Anthropic，见 loadConfig 迁移）
+    // 出厂默认「自定义（OpenAI 兼容）」：PG、公益站、中转站都走它，地址只填域名或到 /v1 也会自动补全。
+    // 地址与型号留空让玩家自己填（旧版出厂是 DeepSeek，再早是 Anthropic；存过配置的玩家照旧用自己的）。
     apiType: API_TYPES.OPENAI,
-    provider: "deepseek",
-    endpoint: PROVIDERS.deepseek.endpoint,
+    provider: "custom",
+    endpoint: "",
     apiKey: "",
     vertexProject: "",
     vertexLocation: "global",
-    model: "deepseek-chat",
+    model: "",
     temperature: 1.0,
     targetWordCount: 900, // 用户真正关心的：这一轮想要大约多少个汉字，不是 token 数
     maxTokens: wordCountToMaxTokens(900), // 由 targetWordCount 换算出的 API token 上限，是安全余量，不是字数控制的主变量

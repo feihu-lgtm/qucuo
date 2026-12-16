@@ -26,7 +26,7 @@ afterEach(() => {
 
 describe("说书人与判官 · 四步", () => {
   it("开局从章法起步、图解铺开；下一步依次走到方案", () => {
-    act(() => root.render(createElement(ApiConfigBoard, { cfg: defaultConfig(), patch: () => {}, detect, firstRun: true })));
+    act(() => root.render(createElement(ApiConfigBoard, { cfg: { ...defaultConfig(), apiKey: "sk-x" }, patch: () => {}, detect, firstRun: true })));
     expect(host.querySelector('.api-stepper-item[aria-current="step"]').textContent).toContain("章法");
     expect(host.textContent).toContain("一回合里，模型被叫了几次");
     click(btn("下一步"));
@@ -61,5 +61,11 @@ describe("说书人与判官 · 四步", () => {
     click(btn("＋ 添一把钥匙"));
     expect(cfg.keyring).toHaveLength(1);
     expect(host.querySelector('.key-card[data-open=""]')).not.toBeNull();
+  });
+
+  it("开局时主钥匙还没填密钥：直接停在钥匙匣", () => {
+    act(() => root.render(createElement(ApiConfigBoard, { cfg: defaultConfig(), patch: () => {}, detect, firstRun: true })));
+    expect(host.querySelector(".api-steps").dataset.step).toBe("2");
+    expect(host.textContent).toContain("主钥匙 · 说书人");
   });
 });

@@ -7,7 +7,7 @@ const OPENAI = (id, label, endpoint, options = {}) => ({
 });
 
 export const PROVIDERS = {
-  openai: OPENAI("openai", "OpenAI", "https://api.openai.com/v1/chat/completions", {
+  openai: OPENAI("openai", "OpenAI 官方（ChatGPT）", "https://api.openai.com/v1/chat/completions", {
     thinking: "openai-effort", maxTokensField: "max_completion_tokens",
     models: ["gpt-5.6", "gpt-5.4-mini", "gpt-4.1"],
   }),
@@ -97,7 +97,7 @@ export const PROVIDERS = {
       "command-a-03-2025", "command-a-vision-07-2025",
     ],
   }),
-  custom: OPENAI("custom", "自定义（OpenAI 兼容）", "https://api.openai.com/v1/chat/completions", {
+  custom: OPENAI("custom", "自定义（OpenAI 兼容 · PG、中转站选这个）", "https://api.openai.com/v1/chat/completions", {
     thinking: "openai-effort",
   }),
 };
@@ -105,16 +105,17 @@ export const PROVIDERS = {
 // 服务商下拉的展示顺序：国内可直连的在前，海外的在后，自定义压底。
 // 只管界面上怎么排，不改 PROVIDERS 本身（迁移、端点匹配等逻辑照旧按对象遍历）。
 export const PROVIDER_DISPLAY_ORDER = Object.freeze([
-  "deepseek", "qwen", "moonshot", "zhipu", "siliconflow", "volcengine", "minimax", "qianfan",
+  "custom", "deepseek", "qwen", "moonshot", "zhipu", "siliconflow", "volcengine", "minimax", "qianfan",
   "openrouter", "gemini", "vertex", "openai", "anthropic", "xai", "mistral", "groq",
-  "perplexity", "fireworks", "together", "cohere", "nvidia", "custom",
+  "perplexity", "fireworks", "together", "cohere", "nvidia",
 ]);
 
 export function orderedProviders(providers = PROVIDERS) {
   const listed = PROVIDER_DISPLAY_ORDER.filter((id) => providers[id]).map((id) => providers[id]);
   const rest = Object.values(providers).filter((p) => !PROVIDER_DISPLAY_ORDER.includes(p.id));
+  // 自定义（OpenAI 兼容）排第一：PG、公益站、中转站都选它，也是出厂默认
   const custom = listed.filter((p) => p.id === "custom");
-  return [...listed.filter((p) => p.id !== "custom"), ...rest, ...custom];
+  return [...custom, ...listed.filter((p) => p.id !== "custom"), ...rest];
 }
 
 export const QWEN_DEFAULT_ENDPOINT = PROVIDERS.qwen.endpoint;
@@ -183,7 +184,9 @@ function isBareOrigin(url) {
 // - true：用户勾了「自动补全地址」，缺什么补什么；
 // - "smart"：自定义渠道默认档，只补两种必然发错的地址——只填域名（会把对话发到站点首页）和填到 /v1 为止；
 //   填了完整地址或任何别的路径（如 /api/openai）一律原样发送，老用户行为不变；
-// - false：内置服务商，原样发送。
+// - false：不补（现已不用于 OpenAI 兼容服务商）。
+// 内置服务商也走 smart：玩家选了「OpenAI」等内置项却把地址改成中转站的域名或 /v1，
+// 原样发送会打到网页（HTTP 404）；内置默认地址都是完整路径，smart 不会改动它们。
 export function normalizeOpenAIEndpoint(endpoint, autoComplete = false) {
   const url = String(endpoint || "").trim().replace(/\/+$/, "");
   if (!autoComplete || !url) return url;
@@ -193,10 +196,10 @@ export function normalizeOpenAIEndpoint(endpoint, autoComplete = false) {
   return url + "/v1/chat/completions";
 }
 
-// 自定义渠道的补全档位：勾了开关就全补，没勾走 smart；内置服务商不补。
+// 补全档位：自定义渠道勾了开关就全补；其余（含内置服务商）走 smart。
 export function openAIAutoCompleteMode(cfg, provider = PROVIDERS[cfg?.provider] || PROVIDERS.custom) {
-  if (provider.id !== "custom") return false;
-  return cfg?.openaiAutoComplete ? true : "smart";
+  if (provider.id === "custom" && cfg?.openaiAutoComplete) return true;
+  return "smart";
 }
 
 // OpenAI 兼容渠道实际发对话的地址（不含 CORS 代理改写）。发对话、列模型、设置页预览共用这一条规则。
