@@ -5,7 +5,7 @@ import { deferredInPerTurn, perTurnOnly } from "../../../content/perTurn.js";
 import { getAiGenRecords, getAiUsageSnapshot, PROVIDERS, subscribeAiGen, subscribeAiUsage, todayUsage } from "./apiKit.js";
 import "./routeBoard.css";
 
-// 第三步 · 调用分派：每类调用先选钥匙、再选型号，可设兜底（主选抛错时换它请一次）。
+// 第三步 · 调用分派：每类调用先选钥匙、再从这把钥匙的型号库里挑型号（库里没有可手填），可设兜底（主选抛错时换它请一次）。
 // 每行可展开看这类调用最近一次的原文（本机生成记录，含导入的存档）；只有失败记录的显示失败次数与报错。
 const EXAMPLE_CHARS = 600;
 
@@ -34,10 +34,11 @@ function useLatestExamples() {
   return examples;
 }
 
+// 这把钥匙能挑的型号：当前默认型号、检测拉回的库、测通过的，再加这家服务商（含编程套餐）预制的型号名
 function modelsOf(cfg, key) {
   if (!key) return [];
-  if (key.id === "main") return [...new Set([key.model, ...(key.models || []), ...(PROVIDERS[cfg.provider]?.models || [])].filter(Boolean))];
-  return [...new Set([key.model, ...(key.models || [])].filter(Boolean))];
+  const providerId = key.id === "main" ? cfg.provider : key.id === "small" ? cfg.smallChannel?.provider : key.provider;
+  return [...new Set([key.model, ...(key.tested || []), ...(key.models || []), ...(PROVIDERS[providerId]?.models || [])].filter(Boolean))];
 }
 
 function KeySelect({ id, value, keys, onChange, allowNone = false, label }) {
@@ -49,12 +50,29 @@ function KeySelect({ id, value, keys, onChange, allowNone = false, label }) {
   );
 }
 
-function ModelInput({ id, value, models, placeholder, onChange, label }) {
-  const listId = `${id}-list`;
+// 型号：下拉直接从这把钥匙的型号库里挑（测通的标出来）；库里没有的选「手填型号」再打字。
+const CUSTOM = "__custom__";
+function ModelInput({ id, value, models, tested = [], keyModel, onChange, label }) {
+  const inList = !value || models.includes(value);
+  const [typing, setTyping] = useState(!inList);
+  const okSet = new Set(tested);
   return (
     <>
-      <input id={id} className="ui-input route-select" aria-label={label} list={listId} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-      <datalist id={listId}>{models.map((m) => <option key={m} value={m} />)}</datalist>
+      <select id={id} className="ui-input route-select" aria-label={label} value={typing ? CUSTOM : (value || "")}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === CUSTOM) { setTyping(true); return; }
+          setTyping(false);
+          onChange(v);
+        }}>
+        <option value="">沿用钥匙默认{keyModel ? `（${keyModel}）` : ""}</option>
+        {models.map((m) => <option key={m} value={m}>{m}{okSet.has(m) ? "　· 测通" : ""}</option>)}
+        <option value={CUSTOM}>手填型号…</option>
+      </select>
+      {typing && (
+        <input className="ui-input route-select route-model-custom" aria-label={`${label}（手填）`} value={value || ""}
+          placeholder="填服务商要求的型号名" onChange={(e) => onChange(e.target.value)} />
+      )}
     </>
   );
 }
@@ -79,15 +97,15 @@ function RouteRow({ cfg, type, route, keys, count, example, onChange }) {
         <KeySelect id={`route-key-${type.id}`} label={`${type.name}用哪把钥匙`} value={route.key} keys={keys} onChange={(v) => onChange({ key: v, model: "" })} />
       </div>
       <div className="route-cell" data-label="型号">
-        <ModelInput id={`route-model-${type.id}`} label={`${type.name}的型号`} value={route.model} models={modelsOf(cfg, key)}
-          placeholder={`沿用 ${key?.model || "钥匙默认"}`} onChange={(v) => onChange({ model: v })} />
+        <ModelInput key={`m-${route.key}`} id={`route-model-${type.id}`} label={`${type.name}的型号`} value={route.model} models={modelsOf(cfg, key)}
+          tested={key?.tested} keyModel={key?.model} onChange={(v) => onChange({ model: v })} />
       </div>
       <div className="route-cell route-cell-fb" data-label="兜底">
         <KeySelect id={`route-fb-${type.id}`} label={`${type.name}的兜底钥匙`} value={route.fallback?.key || ""} keys={keys.filter((k) => k.id !== route.key || route.model)}
           allowNone onChange={(v) => onChange({ fallback: v ? { key: v, model: "" } : null })} />
         {route.fallback && (
-          <ModelInput id={`route-fbm-${type.id}`} label={`${type.name}兜底的型号`} value={route.fallback.model} models={modelsOf(cfg, fbKey)}
-            placeholder={`沿用 ${fbKey?.model || "钥匙默认"}`} onChange={(v) => onChange({ fallback: { ...route.fallback, model: v } })} />
+          <ModelInput key={`f-${route.fallback.key}`} id={`route-fbm-${type.id}`} label={`${type.name}兜底的型号`} value={route.fallback.model} models={modelsOf(cfg, fbKey)}
+            tested={fbKey?.tested} keyModel={fbKey?.model} onChange={(v) => onChange({ fallback: { ...route.fallback, model: v } })} />
         )}
       </div>
       <div className="route-cell route-cell-count" data-label="今日">{count}</div>

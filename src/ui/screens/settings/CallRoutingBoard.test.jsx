@@ -47,7 +47,7 @@ describe("调用分派（第三步）", () => {
     const duel = rowOf("切磋战报");
     choose(duel.querySelectorAll("select")[0], "k1");
     expect(patches.at(-1)).toEqual({ callRouting: { duel: { key: "k1" } } });
-    choose(rowOf("主叙事").querySelectorAll("select")[1], "k1");
+    choose(rowOf("主叙事").querySelectorAll("select")[2], "k1"); // 钥匙、型号、兜底
     expect(patches.at(-1)).toEqual({ callRouting: { main: { key: "main", fallback: { key: "k1", model: "" } } } });
   });
 
@@ -57,6 +57,35 @@ describe("调用分派（第三步）", () => {
     expect(Object.values(patches.at(-1).callRouting).every((r) => r.key === "main")).toBe(true);
     act(() => { [...host.querySelectorAll(".route-preset")].find((b) => b.textContent === "出厂分派").dispatchEvent(new MouseEvent("click", { bubbles: true })); });
     expect(patches.at(-1)).toEqual({ callRouting: {} });
+  });
+
+  it("型号直接从这把钥匙的库里挑：小钥匙检测到的、测通的都列出来，库里没有的可手填", () => {
+    const withSmall = { ...cfg,
+      smallChannel: { provider: "zhipu", endpoint: "", apiKey: "zp", model: "glm-4.7-flash" },
+      smallChannelProbes: { zhipu: { detected: ["glm-5.3-flash", "glm-4.7-flash"], tests: { "glm-5.3-flash": { state: "ok", text: "通" } } } },
+      callRouting: { duel: { key: "small" } } };
+    render(withSmall);
+    const model = rowOf("切磋战报").querySelectorAll("select")[1];
+    const labels = [...model.options].map((o) => o.textContent);
+    expect(labels[0]).toBe("沿用钥匙默认（glm-4.7-flash）");
+    expect(labels).toContain("glm-5.3-flash　· 测通");
+    expect(labels).toContain("glm-4-flash-250414"); // 小模型卡预制的候选也在
+    expect(labels.at(-1)).toBe("手填型号…");
+    choose(model, "glm-5.3-flash");
+    expect(patches.at(-1)).toEqual({ callRouting: { duel: { key: "small", model: "glm-5.3-flash" } } });
+    // 手填：选「手填型号…」出现输入框
+    choose(model, "__custom__");
+    expect(rowOf("切磋战报").querySelector(".route-model-custom")).not.toBeNull();
+  });
+
+  it("主钥匙列出检测过的库与服务商预制型号；编程套餐的预制型号也在", () => {
+    render({ ...cfg, knownModels: ["pg-gemini-3.8-flash", "pg-gemini-4-argon"],
+      keyring: [{ id: "k2", name: "火山", provider: "volc-coding", apiType: "openai", apiKey: "a", model: "", models: [] }],
+      callRouting: { duel: { key: "k2" } } });
+    const mainLabels = [...rowOf("主叙事").querySelectorAll("select")[1].options].map((o) => o.textContent);
+    expect(mainLabels).toContain("pg-gemini-4-argon");
+    const planLabels = [...rowOf("切磋战报").querySelectorAll("select")[1].options].map((o) => o.textContent);
+    expect(planLabels).toContain("ark-code-latest");
   });
 
   it("小钥匙没配时提示由主钥匙兼任", () => {

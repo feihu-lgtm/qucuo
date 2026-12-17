@@ -31,6 +31,7 @@
 .route-caret { display: inline-block; color: var(--gold); transition: transform var(--dur) var(--ease-ink); }
 .route-row-name[aria-expanded="true"] .route-caret { transform: rotate(90deg); }
 .route-select { margin: 0; min-height: 36px; width: 100%; box-sizing: border-box; font-size: var(--fs-xs); }
+.route-model-custom { margin-top: 6px; }
 .route-reveal { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s var(--ease-ink); }
 .route-reveal[data-open] { grid-template-rows: 1fr; }
 .route-reveal-inner { min-height: 0; overflow: hidden; }
