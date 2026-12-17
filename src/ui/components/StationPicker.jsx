@@ -2,13 +2,13 @@
 // 队友即刻去那里守着；已在留守的可在这里唤回随行。
 import React, { useState } from "react";
 import { ModalShell } from "../primitives/index.js";
-import PlaceBrowser, { toBody } from "./PlaceBrowser.jsx";
+import PlaceBrowser from "./PlaceBrowser.jsx";
 
 export default function StationPicker({ name, places = [], stationedAt = null, onPick, onRecall, onClose }) {
   const [spot, setSpot] = useState(null);
   const where = stationedAt ? (stationedAt.roomName && stationedAt.roomName !== stationedAt.district
     ? `${stationedAt.district}·${stationedAt.roomName}` : stationedAt.district) : "";
-  return toBody(
+  return (
     <ModalShell onClose={onClose} layer="dialog" backdrop="soft" mobile="sheet" showClose={false} ariaLabel={`让${name}留守何处`} panelClassName="rdv-panel">
       <div className="rdv-head">
         <div className="rdv-title">让{name}留守何处</div>

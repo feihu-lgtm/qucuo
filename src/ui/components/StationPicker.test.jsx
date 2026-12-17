@@ -20,8 +20,8 @@ const places = [
     { name: "北门", desc: "城门", ticks: 3, distance: "一个半时辰" },
   ] },
 ];
-const q = (sel) => document.querySelector(sel);
-const byText = (sel, text) => [...document.querySelectorAll(sel)].find((el) => el.textContent.includes(text));
+const q = (sel) => host.querySelector(sel);
+const byText = (sel, text) => [...host.querySelectorAll(sel)].find((el) => el.textContent.includes(text));
 
 describe("选址菜单", () => {
   it("据点页签与房间卡都标离你多远；全图据点都在", () => {

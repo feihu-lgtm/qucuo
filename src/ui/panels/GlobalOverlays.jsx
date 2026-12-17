@@ -21,6 +21,7 @@
 import { unlockedCompanionKeyByName } from "../../domain/rules/companion/companion.js";
 import { companionEquipmentOf } from "../../domain/rules/companion/companionEquip.js";
 import CompanionGearSection from "./right/CompanionGearSection.jsx";
+import StationPickerHost from "./StationPickerHost.jsx";
 import { Fragment, lazy, Suspense, useCallback, useMemo } from "react";
 import { isNpcVisibleInInnerRoom } from "../../domain/rules/map/innerMap.js";
 import { isPresentPerson } from "../../domain/rules/companion/presentPeople.js";
@@ -76,7 +77,7 @@ export default function GlobalOverlays({
   buildBugReportTurns, debugSources,
   handleNpcLook, handleNpcTalk, handleNpcGift, handleNpcDuel, handleNpcSteal, handleNpcCopyTome,
   handleNpcLearnSkill, handleNpcTrade, handleInviteCompanion, handleRecruitNemesis,
-  handleOcRecruit, handleRecallCompanion, handleGoldenEgg, handleCompanionEquip,
+  handleOcRecruit, handleRecallCompanion, handleGoldenEgg, handleCompanionEquip, handleStationCompanion,
   inspectItem, handleConsumeItem, handleCollectGround, handleToggleEquip, handleInscribeWeapon,
   persuasionProgress, savePersuasionProgress, finishPersuasion,
   resetDuel, duelFinishHandler,
@@ -95,6 +96,7 @@ export default function GlobalOverlays({
     ? (companionState?.[rawNpcMenu?.id]?.unlocked ? rawNpcMenu.id : unlockedCompanionKeyByName(companionState, activeNpcMenu.name))
     : null;
   const activeItemMenu = useSessionUi(s => s.activeItemMenu);
+  const stationPickerFor = useSessionUi(s => s.stationPickerFor);
   const characterPageTarget = useSessionUi(s => s.characterPageTarget);
   const showTutorial = useOverlay(OVERLAY.TUTORIAL);
   const showVersionHistory = useOverlay(OVERLAY.VERSION_HISTORY);
@@ -244,6 +246,9 @@ export default function GlobalOverlays({
             inv={inv} room={room} dueling={Boolean(duelingNpc)} onEquip={handleCompanionEquip} />
         ) : null}
       />
+    )},
+    { show: stationPickerFor, render: () => (
+      <StationPickerHost companionState={companionState} onStationCompanion={handleStationCompanion} />
     )},
     { show: activeItemMenu, render: () => (
       <ItemActionMenu
