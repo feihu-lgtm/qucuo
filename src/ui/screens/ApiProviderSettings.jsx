@@ -26,11 +26,11 @@ const VERTEX_MODELS = [
 export function ApiSettingsGroup({ title, expanded, onToggle, children, badge = null }) {
   return (
     <section className="api-settings-group" data-open={expanded ? "" : undefined}>
-      <Button variant="chrome" active={expanded} type="button" aria-expanded={expanded} onClick={onToggle} style={{ width: "100%", justifyContent: "flex-start", marginTop: 8 }}>
+      <button type="button" className="api-settings-group-toggle" aria-expanded={expanded} onClick={onToggle}>
         <span className="api-settings-group-caret" aria-hidden="true">▸</span> {title}
         {badge && <span className="api-settings-group-badge">{badge}</span>}
-      </Button>
-      {expanded && <div className="api-settings-group-body" style={{ paddingTop: 6 }}>{children}</div>}
+      </button>
+      {expanded && <div className="api-settings-group-body">{children}</div>}
     </section>
   );
 }
@@ -93,11 +93,11 @@ export default function ApiProviderSettings({
           <input id="vertex-project" className="ui-input" value={cfg.vertexProject || ""} onChange={e => patch({ vertexProject: e.target.value })} />
           <label htmlFor="vertex-location" className="ui-field-label ui-field-label--block">位置</label>
           <input id="vertex-location" className="ui-input" value={cfg.vertexLocation ?? "global"} onChange={e => patch({ vertexLocation: e.target.value })} placeholder="global" />
-          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 4 }}>
+          <p className="set-note">
             每个浏览器只保存一份 ADC，导入新文件会替换旧的
             <br />
             凭证不会随配置、存档或报告导出。仅在信任的设备上使用。
-          </div>
+          </p>
           <label htmlFor="vertex-model-preset" className="ui-field-label ui-field-label--block">Vertex 预设模型</label>
           <select id="vertex-model-preset" className="ui-input" value={preset} onChange={e => patch({ vertexModel: e.target.value })}>
             {!preset && <option value="" disabled hidden>自定义模型</option>}
@@ -114,11 +114,10 @@ export default function ApiProviderSettings({
               <input id="api-endpoint" className="ui-input" value={cfg.endpoint || ""} onChange={e => patch({ endpoint: e.target.value })} placeholder="留空使用默认地址" />
             </>
           )}
-          <Button variant="chrome" active={endpointExpanded}
-            type="button"
+          <button type="button" className="api-settings-group-toggle" data-compact=""
             aria-expanded={endpointExpanded}
-            onClick={() => setEndpointExpanded(value => !value)} style={{ width: "100%", justifyContent: "flex-start", marginTop: 6 }}
-          >{endpointExpanded ? "▾" : "▸"} 接口地址</Button>
+            onClick={() => setEndpointExpanded(value => !value)}
+          >{endpointExpanded ? "▾" : "▸"} 接口地址</button>
           {endpointExpanded && (
             <div>
               {provider.id !== "custom" && (
@@ -128,32 +127,28 @@ export default function ApiProviderSettings({
                 </>
               )}
               {provider.altEndpoints.length > 0 && (
-                <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 5 }}>
+                <div className="set-seg" data-size="sm" role="group" aria-label="备用接口地址">
                   {provider.altEndpoints.map(alt => (
-                    <Button variant="chrome" active={cfg.endpoint === alt.url}
-                      key={alt.url}
-                      type="button"
+                    <button key={alt.url} type="button" className="set-seg-btn"
                       onClick={() => patch({ endpoint: alt.url })}
-                      aria-pressed={cfg.endpoint === alt.url} style={{ padding: "3px 8px", fontSize: "var(--fs-xs)" }}
-                    >{alt.label}</Button>
+                      aria-pressed={cfg.endpoint === alt.url}
+                    >{alt.label}</button>
                   ))}
                 </div>
               )}
               {provider.id === "custom" && (
             <>
-              <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 5, cursor: "pointer" }}>
-                <input type="checkbox" checked={!!cfg.openaiAutoComplete} onChange={e => patch({ openaiAutoComplete: e.target.checked })} style={{ cursor: "pointer" }} />
-                <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)" }}>
-                  自动补全地址（补上 /v1/chat/completions）
-                </span>
+              <label className="set-check">
+                <input type="checkbox" checked={!!cfg.openaiAutoComplete} onChange={e => patch({ openaiAutoComplete: e.target.checked })} />
+                <span className="set-check-text"><span className="set-check-title">自动补全地址（补上 /v1/chat/completions）</span></span>
               </label>
-              <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3 }}>
+              <div className="set-note">
                 {cfg.openaiAutoComplete
                   ? "已开启：地址缺路径时自动补 /v1/chat/completions。填的是完整/非标准路径的家请关掉，否则可能补出 404。"
                 : "默认：只填了域名，或填到 /v1 为止时，自动补成 /v1/chat/completions；填了完整地址或其他路径则原样发送。若你的家给的是别的 base 路径，可勾上让它一律补全。"}
               </div>
               {(cfg.endpoint || "").trim() && (
-                <div data-testid="api-endpoint-preview" style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 3, wordBreak: "break-all" }}>
+                <div data-testid="api-endpoint-preview" className="set-note" data-break="">
                   实际请求地址：{resolveOpenAIEndpoint(cfg, provider)}
                 </div>
               )}

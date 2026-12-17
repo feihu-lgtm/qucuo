@@ -6,7 +6,7 @@ import ApiConfigBoard from "./ApiConfigBoard.jsx";
 import ApiLengthFields from "./ApiLengthFields.jsx";
 import ApiGenerationFields from "./ApiGenerationFields.jsx";
 import FailureNotice from "./FailureNotice.jsx";
-import { Button, Panel } from "../../primitives/index.js";
+import { Button } from "../../primitives/index.js";
 
 // API 配置 tab。状态由 SettingsPanel 壳持有（切 tab 卸载后回来不丢），本组件只做渲染与事件处理。
 // 主体（四步：章法 → 钥匙匣 → 调用分派 → 方案）与开局「接通说书人」共用 ApiConfigBoard；
@@ -50,10 +50,10 @@ export default function ApiTab({
 
   const testFooter = (
     <>
-      <Panel variant="section" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <Button variant="settings" onClick={handleTest}>连接测试</Button>
-        {testStatus === "testing" && <span style={{ color: "var(--text-dim)" }}>测试中...</span>}
-      </Panel>
+      <div className="set-row api-test-row">
+        <Button variant="settings" onClick={handleTest} aria-busy={testStatus === "testing"}>连接测试</Button>
+        {testStatus === "testing" && <span className="set-note">测试中…</span>}
+      </div>
       {testStatus === "ok" && (
         <div data-testid="api-test-result" role="status" className="api-test-ok">{testMsg}</div>
       )}

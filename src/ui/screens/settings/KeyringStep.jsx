@@ -55,14 +55,14 @@ export default function KeyringStep({ cfg, patch, detect, collapsible, mainLead,
               importCredential={importVertexCredential} hasCredential={isVertex && mainReady} />
             {!isVertex && (
               <>
-                <FieldLabel as="label" htmlFor="api-model" style={{ display: "block" }}>模型名称</FieldLabel>
+                <FieldLabel as="label" htmlFor="api-model" className="ui-field-label--block">模型名称</FieldLabel>
                 <div className="api-model-row">
                   <input id="api-model" list="provider-model-suggestions" className="ui-input" value={cfg.model || ""}
                     onChange={(e) => patchMain({ model: e.target.value })} placeholder="输入服务商要求的模型名称" />
                   <datalist id="provider-model-suggestions">
                     {(PROVIDERS[providerId]?.models || []).map((model) => <option key={model} value={model} />)}
                   </datalist>
-                  <Button variant="settings" style={{ whiteSpace: "nowrap", opacity: detecting ? 0.5 : 1 }}
+                  <Button variant="settings" aria-busy={detecting}
                     onClick={detecting ? undefined : () => onDetect(null)}>
                     {detecting && modelPickerTarget === null ? "检测中…" : "自动检测"}
                   </Button>

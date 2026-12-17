@@ -226,57 +226,6 @@
  },
  {
   "css": "src/ui/screens/screens.css",
-  "cls": "music-settings-1",
-  "on": {
-   "cursor": "pointer",
-   "color": "var(--accent)",
-   "padding": "3px 10px",
-   "border": "1px solid var(--border)",
-   "borderRadius": "0",
-   "fontSize": "var(--fs-xs)"
-  },
-  "off": null
- },
- {
-  "css": "src/ui/screens/screens.css",
-  "cls": "narrator-tab-1",
-  "on": {
-   "cursor": "pointer",
-   "textAlign": "center",
-   "padding": "4px 2px",
-   "borderRadius": "0",
-   "fontSize": "var(--fs-2xs)",
-   "border": "1px solid var(--border)",
-   "color": "var(--bg-panel)",
-   "background": "var(--accent)"
-  },
-  "off": {
-   "cursor": "pointer",
-   "textAlign": "center",
-   "padding": "4px 2px",
-   "borderRadius": "0",
-   "fontSize": "var(--fs-2xs)",
-   "border": "1px solid var(--border)",
-   "color": "var(--ink-sage)",
-   "background": "var(--bg-panel)"
-  }
- },
- {
-  "css": "src/ui/screens/screens.css",
-  "cls": "other-tab-1",
-  "on": {
-   "fontSize": "var(--fs-2xs)",
-   "color": "var(--accent)",
-   "cursor": "pointer",
-   "flexShrink": "0",
-   "border": "1px solid var(--border)",
-   "borderRadius": "0",
-   "padding": "2px 6px"
-  },
-  "off": null
- },
- {
-  "css": "src/ui/screens/screens.css",
   "cls": "dungeon-screen-3",
   "on": {
    "marginBottom": "10px",
