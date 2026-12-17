@@ -1,6 +1,7 @@
-// 选址浏览（约见、派人留守共用）：顶上一排据点（外层小图、名字、离你多远），下面一张据点横幅，
-// 再下面是该据点里能去的房间卡片（有房间图就配图，没有就是字卡），每张卡都标从你这里走过去要几个时辰。
+// 选址浏览（约见、派人留守、图鉴选人共用）：顶上一排据点（外层小图、名字、离你多远），下面一张据点横幅，
+// 再下面是该据点里的房间卡片（有房间图就配图，没有就是字卡），每张卡都标从你这里走过去要几个时辰。
 // 纯展示：清单与路程由 app/letters.js 的 usePlacePickerPlaces 算好传进来。
+// 图鉴不讲路程：据点、房间带 note（如「24 人」）时就显示 note，房间的 desc 写着屋里是谁；点据点页签会回调 onDistrict。
 import React, { useMemo, useState } from "react";
 import { placeArtUrl, roomArtUrl } from "../art/art.js";
 
@@ -9,7 +10,7 @@ function clip(text, n) {
   return t.length > n ? `${t.slice(0, n)}…` : t;
 }
 
-export default function PlaceBrowser({ places = [], hint = "", selected = null, onSelect, initialDistrict = null }) {
+export default function PlaceBrowser({ places = [], hint = "", selected = null, onSelect, onDistrict, initialDistrict = null }) {
   const [district, setDistrict] = useState(initialDistrict || selected?.district || places[0]?.district || null);
   const current = useMemo(() => places.find((p) => p.district === district) || places[0] || null, [places, district]);
   const banner = current ? placeArtUrl(current.district) : null;
@@ -25,12 +26,12 @@ export default function PlaceBrowser({ places = [], hint = "", selected = null, 
               role="tab"
               aria-selected={p.district === current?.district}
               className="rdv-district"
-              onClick={() => setDistrict(p.district)}
+              onClick={() => { setDistrict(p.district); onDistrict?.(p.district); }}
             >
               {art ? <img src={art} alt="" className="rdv-district-art" /> : <span className="rdv-district-art rdv-district-art--blank" />}
               <span className="rdv-district-name">{p.district}</span>
               <span className="rdv-district-count">
-                {p.rooms.length}处　{p.here || p.ticks === 0 ? "你在这里" : `离你${p.distance}`}
+                {p.rooms.length}处　{p.note ?? (p.here || p.ticks === 0 ? "你在这里" : `离你${p.distance}`)}
               </span>
             </button>
           );
@@ -68,7 +69,7 @@ export default function PlaceBrowser({ places = [], hint = "", selected = null, 
                   {r.name === current.anchor && <span className="rdv-room-tag">门户</span>}
                 </span>
                 <span className="rdv-room-dist" data-here={r.ticks === 0 ? "" : undefined}>
-                  {r.ticks === 0 ? "你就在这里" : `离你${r.distance}`}
+                  {r.note ?? (r.ticks === 0 ? "你就在这里" : `离你${r.distance}`)}
                 </span>
                 <span className="rdv-room-desc">{clip(r.desc, 60)}</span>
               </span>

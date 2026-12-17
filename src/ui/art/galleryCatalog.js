@@ -43,6 +43,19 @@ export function npcTierVariants(name) {
   return list;
 }
 
+// 图鉴人物详情：这个人的全部立绘（常服、清凉、更清凉、各节气/情境变体）。
+// includePrivate 为真（成人内容开着）时连私密限定变体一起列出，方便对图、修图。
+export function npcAllVariants(name, { includePrivate = false } = {}) {
+  if (!NPC_ART.includes(name)) return [];
+  const list = npcTierVariants(name);
+  if (!includePrivate) return list;
+  for (const key of NPC_ART_PRIVATE_VARIANTS[name] || []) {
+    const file = NPC_ART_VARIANTS[name]?.[key];
+    if (file) list.push({ key, label: `私密·${key}`, url: artFileUrl("npc", file), private: true });
+  }
+  return list;
+}
+
 // 档位开关的当前档 → 某人物该显示哪张；该人物没这档就回落常服。
 export function npcUrlForTier(name, tier = "normal") {
   const variants = npcTierVariants(name);

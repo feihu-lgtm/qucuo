@@ -4,8 +4,8 @@
 //   武学：四源招式总录
 //   画卷（全部美术图）要拼图片地址，属界面层，在 ui/art/galleryCatalog.js，它也只读 domain/data 的清单。
 // 规则类的文字换算（装备类别名、效果简述）不是数据，界面直接从 domain/rules 取。
-export { getCodexPeople } from "./people.js";
-export { getCodexPlaceTree, peopleAtPlace, CODEX_PLACE_ALL, CODEX_ROOM_LOOSE } from "./places.js";
+export { getCodexPeople, getCodexPersonRecords } from "./people.js";
+export { getCodexPlaceCards, peopleAtPlace } from "./places.js";
 
 export { CATALOG as CODEX_ITEMS } from "../items/catalog.js";
 export { ITEM_DISTRIBUTION } from "../items/distribution.js";

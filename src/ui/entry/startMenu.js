@@ -5,7 +5,8 @@ export function startMenuItems({ t, hasAutoSave = false, slotCount = 0, on = {} 
   const hasAnySave = hasAutoSave || slotCount > 0;
   return [
     { key: "start", label: t.start, sub: t.startSub, action: on.start, always: true, primary: true },
-    { key: "load", label: t.load, sub: hasAnySave ? t.saves(slotCount + (hasAutoSave ? 1 : 0)) : t.noSaves, action: on.load, always: hasAnySave },
+    // 没存档也能进：里面可以从文件导入
+    { key: "load", label: t.load, sub: hasAnySave ? t.saves(slotCount + (hasAutoSave ? 1 : 0)) : t.noSaves, action: on.load, always: true },
     { key: "quickbattle", label: t.quickBattle, sub: t.quickBattleSub, action: on.quickBattle, always: true, hidden: true },
     { key: "tavernsim", label: t.tavernSim, sub: t.tavernSimSub, action: on.tavernSim, always: true, hidden: true },
     // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。

@@ -1,54 +1,57 @@
 /* ── 图鉴 · 统一版式 ──
-   与设置同一路：墨底、细线，金色只点当前与选中。电脑上面板拉宽，人物页三栏：
-   左栏地点目录（据点 → 屋子；江湖分组），中栏那里的人，右栏这个人。手机上地点目录收到上方，可滚动。 */
+   与设置同一路：墨底、细线，金色只点当前与选中。电脑上面板拉宽，人物页两栏：
+   左边先挑地方（据点页签）、再挑屋子（房间卡），屋里的人在下面；右边这个人的全部立绘与设定。手机上上下排。 */
 .ui-modal-panel.codex-shell { width: min(1320px, 96vw); height: min(90vh, 980px); max-width: 96vw; border-color: color-mix(in srgb, var(--gold) 20%, var(--border)); }
 .codex-shell .codex-tab[data-on="true"] { color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 14%, transparent); }
 .codex-shell .codex-chip[data-on="true"] { border-color: var(--gold); color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 12%, transparent); }
 .codex-shell .codex-chip:hover { border-color: color-mix(in srgb, var(--gold) 55%, var(--hairline)); }
 .codex-shell .codex-npc-card[data-on="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
 
-/* 地点目录 */
-.codex-places {
-  flex: none;
-  width: 232px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px 8px 16px 14px;
-  border-right: 1px solid var(--hairline);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.codex-place-group { margin: 12px 0 4px; padding: 0 8px; font-size: var(--fs-xs); letter-spacing: 0.24em; color: var(--text-dim); }
-.codex-place, .codex-room {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 34px;
-  padding: 0 8px;
-  border: none;
-  background: none;
-  color: var(--text-sub);
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  text-align: left;
-  cursor: pointer;
-  transition: color var(--dur) var(--ease-ink), background-color var(--dur) var(--ease-ink);
-}
-.codex-room { min-height: 30px; padding-left: 26px; font-size: var(--fs-xs); }
-.codex-room[data-loose] { color: var(--text-dim); }
-.codex-place:hover, .codex-room:hover { color: var(--text); background: color-mix(in srgb, var(--gold) 4%, transparent); }
-.codex-place[data-on="true"], .codex-room[data-on="true"] { color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 10%, transparent); box-shadow: inset 2px 0 0 var(--gold); }
-.codex-place:focus-visible, .codex-room:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.codex-place-caret { width: 1em; font-size: var(--fs-2xs); color: var(--text-dim); transition: transform var(--dur) var(--ease-ink); }
-.codex-place-node[data-open] .codex-place-caret { transform: rotate(90deg); }
-.codex-place-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.codex-place-count { flex: none; font-size: var(--fs-xs); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.codex-rooms { display: flex; flex-direction: column; gap: 1px; padding-bottom: 4px; animation: codex-rooms-in 0.24s var(--ease-ink) both; }
-.codex-place-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 0 10px; margin-bottom: 10px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-md); letter-spacing: 0.16em; color: var(--text); }
+/* 人物页：左边选址浏览（与约见、留守同一套）加屋里的人，右边这个人的全部立绘与设定 */
+.codex-people-main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.codex-people-main .codex-npc-grid { flex: none; overflow: visible; }
+.codex-shell .rdv-district[aria-selected="true"],
+.codex-shell .rdv-room[aria-selected="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent); }
+.codex-shell .rdv-room[aria-selected="true"] .rdv-room-name { color: var(--gold-bright); }
+.codex-shell .rdv-room-dist { color: var(--gold); }
+.codex-place-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0 8px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-md); letter-spacing: 0.16em; color: var(--text); }
 .codex-place-title-count { font-size: var(--fs-xs); letter-spacing: 0.06em; color: var(--text-dim); }
+.codex-shell .codex-sheet { width: min(460px, 40%); flex: none; overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 24px; }
+
+/* 人物详情 */
+.cps { display: flex; flex-direction: column; gap: 10px; }
+.cps-empty, .cps-note { font-size: var(--fs-sm); line-height: 1.8; color: var(--text-dim); }
+.cps-art { display: flex; flex-direction: column; gap: 8px; }
+.cps-art-main { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--hairline); background: var(--bg-raise); cursor: zoom-in; }
+.cps-art-main img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
+.cps-art-main:hover { border-color: var(--gold); }
+.cps-art-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 10px; background: color-mix(in srgb, var(--bg) 78%, transparent); font-size: var(--fs-xs); letter-spacing: 0.1em; color: var(--text-sub); text-align: left; }
+.cps-art-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; }
+.cps-art-thumb { display: flex; flex-direction: column; gap: 2px; padding: 2px; border: 1px solid var(--hairline); background: none; color: var(--text-dim); font-family: inherit; font-size: var(--fs-2xs); cursor: pointer; }
+.cps-art-thumb img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.cps-art-thumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cps-art-thumb:hover { border-color: color-mix(in srgb, var(--gold) 60%, var(--hairline)); color: var(--text); }
+.cps-art-thumb[aria-selected="true"] { border-color: var(--gold); color: var(--gold-bright); }
+.cps-art-thumb[data-private] { border-style: dashed; }
+.cps-noart { display: grid; place-items: center; aspect-ratio: 1 / 1; border: 1px dashed var(--border); color: var(--text-dim); font-size: var(--fs-sm); }
+.cps-name { margin-top: 4px; font-size: var(--fs-xl); letter-spacing: 0.24em; color: var(--gold-bright); text-align: center; }
+.cps-where { font-size: var(--fs-sm); color: var(--text-sub); text-align: center; }
+.cps-sources { font-size: var(--fs-xs); color: var(--text-dim); text-align: center; }
+.cps-aff { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: var(--fs-xs); color: var(--text-sub); }
+.cps-aff .night-bar { grid-column: 1 / -1; }
+.cps-sec { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.cps-sec-title { margin: 0; font-size: var(--fs-md); font-weight: normal; letter-spacing: 0.24em; color: var(--gold); }
+.cps-fields, .cps-sub { margin: 0; display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 6px 12px; font-size: var(--fs-sm); line-height: 1.75; }
+.cps-fields dt, .cps-sub dt { color: var(--text-dim); letter-spacing: 0.08em; }
+.cps-fields dd, .cps-sub dd { margin: 0; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.cps-sub { grid-template-columns: 4.5em minmax(0, 1fr); padding-left: 8px; border-left: 1px solid var(--hairline); font-size: var(--fs-xs); }
+.cps-text { white-space: pre-wrap; }
+.cps-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cps-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.cps-item-name { color: var(--text); }
+.cps-item-tag { padding: 0 5px; border: 1px solid var(--border); font-size: var(--fs-2xs); color: var(--text-sub); }
+.cps-item-desc { flex-basis: 100%; font-size: var(--fs-xs); color: var(--text-dim); }
+.cps-ledger { font-size: var(--fs-xs); line-height: 1.7; color: var(--text-sub); }
 
 /* 画卷页 */
 .gallery-pane { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
@@ -56,11 +59,11 @@
 .gallery-pane-title { font-size: var(--fs-md); letter-spacing: 0.2em; color: var(--text); }
 .gallery-pane .gallery-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 
-@keyframes codex-rooms-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 767px) {
   .codex-npc-body { flex-direction: column; }
-  .codex-places { width: auto; max-height: 30vh; border-right: none; border-bottom: 1px solid var(--hairline); padding: 6px 8px; }
-  .codex-place, .codex-room { min-height: 44px; }
+  .codex-shell .codex-sheet { width: auto; max-height: none; border-left: none; border-top: 1px solid var(--hairline); }
+  .codex-people-main { padding: 10px; }
   .gallery-pane { padding: 10px; }
 }
+.codex-people-main .rdv-districts, .codex-people-main .rdv-rooms { flex: none; overflow-y: visible; }

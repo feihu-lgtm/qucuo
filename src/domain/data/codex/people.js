@@ -44,6 +44,13 @@ function normalizeCarry(npc) {
 }
 
 let cachedEntries = null;
+// 每个人在各份底账里的原始条目（驻场、冒险者、游走、同伴档案），供图鉴详情把全部字段摊开看
+const rawByName = new Map();
+const keepRaw = (name, source, data) => {
+  if (!name || !data) return;
+  if (!rawByName.has(name)) rawByName.set(name, []);
+  rawByName.get(name).push({ source, data });
+};
 
 export function getCodexPeople() {
   if (cachedEntries) return cachedEntries;
@@ -79,6 +86,7 @@ export function getCodexPeople() {
 
   for (const [district, list] of Object.entries(RESIDENT_NPCS)) {
     for (const npc of list || []) {
+      keepRaw(npc.name, `驻场·${district}`, npc);
       upsert(npc.name, {
         region: COMPANION_REGION.has(npc.name) ? "同行伙伴" : district,
         district: COMPANION_REGION.has(npc.name) ? null : district,
@@ -96,6 +104,7 @@ export function getCodexPeople() {
   }
 
   for (const adv of [...ADVENTURER_POOL, ...ADVENTURER_POOL_IP, ...FIXED_OC_REGISTRY]) {
+    keepRaw(adv.name, "江湖冒险者", adv);
     upsert(adv.name, {
       region: adv.homeDistrict || "江湖游侠",
       brief: adv.brief || "",
@@ -106,6 +115,7 @@ export function getCodexPeople() {
   }
 
   for (const npc of NPC_POOL) {
+    keepRaw(npc.name, "游走人物", npc);
     upsert(npc.name, {
       region: topRoutineRegion(npc.routineWeights),
       brief: npc.brief || "",
@@ -122,6 +132,7 @@ export function getCodexPeople() {
   for (const profile of Object.values(COMPANION_PROFILES)) {
     const prev = byName.get(profile.beastName);
     if (!prev) continue;
+    keepRaw(profile.beastName, "同伴档案", profile);
     byName.set(profile.beastName, {
       ...prev,
       humanName: profile.humanName,
@@ -144,4 +155,13 @@ export function getCodexPeople() {
     return a.name.localeCompare(b.name, "zh-CN");
   });
   return cachedEntries;
+}
+
+/**
+ * 一个人在各份底账里的原始条目：[{ source: "驻场·鱼定村" | "江湖冒险者" | "游走人物" | "同伴档案", data }]。
+ * 图鉴详情据此把这个人的全部字段摊开，修人设、对立绘时在这里看。没有底账条目（只有小像）的返回空数组。
+ */
+export function getCodexPersonRecords(name) {
+  getCodexPeople();
+  return rawByName.get(name) || [];
 }
