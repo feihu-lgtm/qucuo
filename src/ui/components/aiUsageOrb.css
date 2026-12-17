@@ -91,7 +91,6 @@
   color: var(--text);
   font-size: var(--fs-xs);
   animation: ai-orb-panel-in 0.24s var(--ease-ink);
-  scrollbar-width: thin;
 }
 .ai-orb-anchor[data-up] .ai-orb-panel { top: auto; bottom: 58px; max-height: min(var(--orb-room-up), 600px); }
 .ai-orb-anchor[data-side="right"] .ai-orb-panel { right: 0; }
