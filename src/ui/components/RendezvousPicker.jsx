@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { ModalShell } from "../primitives/index.js";
 import { getTimeStr } from "../../utils/mudHelpers.js";
-import PlaceBrowser from "./PlaceBrowser.jsx";
+import PlaceBrowser, { toBody } from "./PlaceBrowser.jsx";
 
 const TICKS_PER_DAY = 24;
 const CN = ["零", "一", "两", "三", "四", "五", "六", "七"];
@@ -34,7 +34,7 @@ export default function RendezvousPicker({ name, places = [], now = 0, pigeons =
   const canSend = Boolean(spot) && pigeons > 0;
   const whenWord = days === 1 ? "一日后" : `${CN[days]}日后`;
 
-  return (
+  return toBody(
     <ModalShell onClose={onClose} layer="dialog" backdrop="soft" mobile="sheet" showClose={false} ariaLabel={`约${name}相见`} panelClassName="rdv-panel">
       <div className="rdv-head">
         <div className="rdv-title">约{name}相见</div>

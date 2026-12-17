@@ -190,6 +190,8 @@ button.npc-action-card:focus-visible { outline: 1px solid var(--accent); outline
   overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  /* 行高按卡片内容定：容器高度受限、卡片又是 overflow: hidden 时，auto 行会被压到 min-height，把描述截掉半行 */
+  grid-auto-rows: max-content;
   gap: 8px;
   align-content: start;
 }
@@ -269,4 +271,7 @@ button.npc-action-card:focus-visible { outline: 1px solid var(--accent); outline
   .rdv-banner { height: 64px; }
   .rdv-banner-name { font-size: var(--fs-xl); letter-spacing: 4px; }
   .rdv-note { font-size: 16px; }
+  /* 日子按钮在窄屏上排一行横滑，不折成两行挤掉房间卡的地方 */
+  .rdv-days { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .rdv-days-label, .rdv-day { flex: none; }
 }

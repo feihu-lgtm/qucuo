@@ -12,7 +12,7 @@ beforeEach(() => { host = document.createElement("div"); document.body.appendChi
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 const places = [
-  { district: "鱼定村", anchor: "村口", ticks: 0, distance: "就在此处", rooms: [
+  { district: "鱼定村", anchor: "村口", ticks: 1, distance: "半个时辰", here: true, rooms: [
     { name: "村口", desc: "界石", ticks: 0, distance: "就在此处" },
     { name: "老孙饭馆", desc: "木桌", ticks: 1, distance: "半个时辰" },
   ] },
@@ -20,12 +20,13 @@ const places = [
     { name: "北门", desc: "城门", ticks: 3, distance: "一个半时辰" },
   ] },
 ];
-const q = (sel) => host.querySelector(sel);
-const byText = (sel, text) => [...host.querySelectorAll(sel)].find((el) => el.textContent.includes(text));
+const q = (sel) => document.querySelector(sel);
+const byText = (sel, text) => [...document.querySelectorAll(sel)].find((el) => el.textContent.includes(text));
 
 describe("选址菜单", () => {
   it("据点页签与房间卡都标离你多远；全图据点都在", () => {
     act(() => root.render(<StationPicker name="雪豹" places={places} onPick={vi.fn()} onClose={vi.fn()} />));
+    // 人在本据点深处（离门户半个时辰）也写「你在这里」
     expect(byText(".rdv-district", "鱼定村").textContent).toContain("你在这里");
     expect(byText(".rdv-district", "锦官城").textContent).toContain("离你一个半时辰");
     expect(byText(".rdv-room", "村口").querySelector(".rdv-room-dist").textContent).toBe("你就在这里");

@@ -40,7 +40,7 @@ export function useLetterInTransit(name) {
 
 // 选址菜单（约见、派人留守共用）：全图已开启的据点都列，不限走过没走过；每个据点只列
 // 不上锁（或锁已解开）、从锚点走得到、不是别人家里的房间。每处都标从玩家此刻所在走过去要几个时辰。
-// 返回 [{ district, anchor, ticks, distance, rooms: [{ name, desc, ticks, distance }] }]：
+// 返回 [{ district, anchor, ticks, distance, here, rooms: [{ name, desc, ticks, distance }] }]（here：玩家正在这个据点里）：
 // 当前所在据点排第一，其余按远近；算不出路程（此路未通）的据点不列。
 export function usePlacePickerPlaces() {
   const here = useGameStore((s) => s.room?.name);
@@ -66,7 +66,7 @@ export function usePlacePickerPlaces() {
             const t = travelTicks(from, { district, inner: name }, ctx);
             return { name, desc: String(r.desc || ""), ticks: t, distance: ticksToShichen(t) };
           });
-        return { district, anchor, ticks, distance: ticksToShichen(ticks), rooms };
+        return { district, anchor, ticks, distance: ticksToShichen(ticks), here: district === here, rooms };
       })
       .filter((d) => d.rooms.length && d.ticks != null);
     return list.sort((a, b) => (a.district === here ? -1 : b.district === here ? 1 : a.ticks - b.ticks));
