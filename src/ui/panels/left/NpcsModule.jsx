@@ -12,6 +12,7 @@ import { partitionPeople } from "./peopleRoster.js";
 import { useGameStore } from "../../../store/gameStore.js";
 import NpcAngerLine from "../NpcAngerLine.jsx";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
+import KeyStar from "../../components/KeyStar.jsx";
 import TierName from "../../components/TierName.jsx";
 import { tierNameIndexView } from "../../../store/tierNameIndexView.js";
 import { npcArtUrl } from "../../art/art.js";
@@ -121,6 +122,7 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
                         const hit = tierIndex?.byName?.get(n.name);
                         return hit ? <TierName tier={hit.tier} glow={hit.glow} mark={hit.mark}>{n.name}</TierName> : n.name;
                       })()}
+                      <KeyStar name={n.name} />
                     </span>
                     {hasAffection ? (
                       <span className="npc-present-aff" title={`好感度 ${attrs.好感度}/100`}>
@@ -195,6 +197,7 @@ export default function NpcsModule({ room, innerRoomName, varTree, char, addLog,
                       const cls = adventurerClass(name);
                       return cls ? <span className={cls}>{name}</span> : name;
                     })()}
+                    <KeyStar name={name} />
                   </span>
                   {pigeonEntry(name)}
                   {hasAff ? (

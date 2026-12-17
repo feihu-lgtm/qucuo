@@ -3902,3 +3902,30 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .pack-row-tag { font-size: var(--fs-2xs); letter-spacing: 1px; color: var(--text-dim); white-space: nowrap; }
 .pack-row-tag[data-kind="on"] { padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent); color: var(--gold); }
 .pack-row-tag[data-kind="count"] { color: var(--text-sub); }
+
+/* ── 重要角色星标（名册 domain/data/npc/keyCharacters.js） ──
+   头像右上角一颗小金星，名字旁一颗更小的金星——游戏里低调，一眼可认；图鉴里另写「★ 重要角色」角签。 */
+.npc-ava .npc-ava-key {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  z-index: 2;
+  font-size: var(--fs-2xs);
+  line-height: 1;
+  color: var(--gold-bright);
+  text-shadow: 0 0 2px var(--bg), 0 0 4px var(--bg);
+  pointer-events: none;
+}
+.npc-ava--xs .npc-ava-key, .npc-ava--sm .npc-ava-key { top: 0; right: 1px; }
+.npc-ava--xl .npc-ava-key, .npc-ava--dossier .npc-ava-key { top: 4px; right: 5px; font-size: var(--fs-sm); }
+.key-star { margin-left: 3px; font-size: 0.72em; color: var(--gold-bright); vertical-align: 0.15em; }
+.key-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--gold) 65%, transparent);
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  color: var(--gold-bright);
+  font-size: var(--fs-xs);
+  letter-spacing: 2px;
+  line-height: 1.6;
+}

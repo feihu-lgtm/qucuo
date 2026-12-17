@@ -6,7 +6,7 @@ import React, { useState, useMemo } from "react";
 import {
   CODEX_ITEMS as CATALOG, moveCodexBySource, groupMoves, moveCodexStats, MOVE_SOURCE,
   ITEM_DISTRIBUTION, DISTRICT_REGION, getCodexPeople, getCodexPlaceCards, peopleAtPlace,
-  QUALITY_COLOR, itemTier, tierNameOf, tierOfQuality,
+  QUALITY_COLOR, itemTier, tierNameOf, tierOfQuality, KEY_CHARACTERS,
 } from "../../domain/data/codex/index.js";
 import { CATEGORY_LABEL, QUALITY } from "../../domain/rules/economy/equipment.js";
 import { moveEffectBrief, passiveBonusBrief } from "../../domain/rules/economy/itemEffectText.js";
@@ -19,11 +19,14 @@ import CulinaryCompendium from "./culinary/CulinaryCompendium.jsx";
 import GalleryPane from "./GalleryPane.jsx";
 import PlaceBrowser from "../components/PlaceBrowser.jsx";
 import CodexPersonSheet from "./CodexPersonSheet.jsx";
+import KeyStar from "../components/KeyStar.jsx";
+import { npcAllVariants } from "../art/galleryCatalog.js";
+import { useSessionUi } from "../../store/sessionUiStore.js";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import TierName from "../components/TierName.jsx";
 import "./codex.css";
 
-const CODEX_TABS = [["npc", "人物"], ["item", "百物"], ["skill", "武学"], ["cook", "百味锅谱"], ["art", "画卷"]];
+const CODEX_TABS = [["key", "★ 重要角色"], ["npc", "人物"], ["item", "百物"], ["skill", "武学"], ["cook", "百味锅谱"], ["art", "画卷"]];
 
 const REGION_DISTRICTS = (() => {
   const m = {};
@@ -62,9 +65,10 @@ const CAT_FILTERS = [
 const Q_FILTERS = ["全部", ...QUALITY];
 const SRC_TABS = [MOVE_SOURCE.WUGUAN, MOVE_SOURCE.SIGNATURE, MOVE_SOURCE.STANDARD, MOVE_SOURCE.BURDEN];
 
-export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose, home = false, initialTab = "npc" }) {
+export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose, home = false, initialTab = "key" }) {
   useArtTier(); // 订阅立绘档位（三档），切档即时重绘本组件立绘
-  const [tab, setTab] = useState(initialTab); // npc | item | skill | cook | art
+  const [tab, setTab] = useState(initialTab); // key | npc | item | skill | cook | art
+  const nsfwOn = useSessionUi((st) => st.nsfwOn);
   const [srcTab, setSrcTab] = useState(MOVE_SOURCE.WUGUAN);
   const [catFilter, setCatFilter] = useState("all");
   const [qFilter, setQFilter] = useState("全部");
@@ -94,7 +98,19 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
   const allNpcs = useMemo(() => getCodexPeople(), []);
   const placeSet = useMemo(() => peopleAtPlace(place, room), [place, room]);
   const pickPlace = (nextPlace, nextRoom = null) => { setPlace(nextPlace); setRoom(nextRoom); };
-  const [selectedNpcName, setSelectedNpcName] = useState(() => allNpcs[0]?.name || null);
+  const [selectedNpcName, setSelectedNpcName] = useState(() => KEY_CHARACTERS.find((n) => allNpcs.some((p) => p.name === n)) || allNpcs[0]?.name || null);
+  // 重要角色页：按名册顺序取人，算眼下实有几张立绘；三张以上归「立绘较全」，一两张归「待补立绘」，补了图会自动挪组
+  const keyGroups = useMemo(() => {
+    const rows = KEY_CHARACTERS
+      .map((name) => allNpcs.find((p) => p.name === name))
+      .filter(Boolean)
+      .map((person) => ({ person, count: npcAllVariants(person.name, { includePrivate: nsfwOn }).length }));
+    const byCount = (a, b) => b.count - a.count;
+    return [
+      ["立绘较全", rows.filter((r) => r.count >= 3).sort(byCount)],
+      ["待补立绘", rows.filter((r) => r.count < 3).sort(byCount)],
+    ];
+  }, [allNpcs, nsfwOn]);
   const kw = search.trim();
 
   const visibleNpcs = useMemo(() => {
@@ -145,6 +161,29 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
   const selectedAttrs = selectedNpc ? (varTree?.角色?.[selectedNpc.name] || {}) : {};
   const selectedAff = typeof selectedAttrs.好感度 === "number" ? selectedAttrs.好感度 : null;
   const selectedLedger = Array.isArray(selectedAttrs.心账) ? selectedAttrs.心账.slice(-4) : [];
+
+  const keySections = keyGroups.filter(([, rows]) => rows.length > 0).map(([groupTitle, rows]) => (
+              <section key={groupTitle} className="codex-key-group">
+                <div className="codex-place-title">
+                  <span>{groupTitle}</span>
+                  <span className="codex-place-title-count">{rows.length} 位</span>
+                </div>
+                <div className="codex-key-grid">
+                  {rows.map(({ person, count }) => {
+                    const locked = !metSet.has(person.name) && !revealAll;
+                    return (
+                      <button key={person.name} type="button" className="codex-key-card" data-on={selectedNpc?.name === person.name}
+                        onClick={() => setSelectedNpcName(person.name)}>
+                        <NpcAvatar name={person.name} size="xl" locked={locked} />
+                        <span className="codex-key-name">{locked ? "？？？" : person.name}<KeyStar name={person.name} /></span>
+                        <span className="codex-key-count" data-few={count < 3 ? "" : undefined}>{count} 张立绘</span>
+                        <span className="codex-key-where">{[person.region, person.room].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ));
 
   const tabButtons = CODEX_TABS.map(([tabId, label]) => (
     <button key={tabId} type="button" role="tab" aria-selected={tab === tabId} className="codex-tab" data-on={tab === tabId} onClick={() => setTab(tabId)}>{label}</button>
@@ -198,6 +237,18 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
         )}
       </div>
 
+      {tab === "key" && (
+        <div className="codex-npc-body codex-people">
+          <div className="mobile-codex-content codex-people-main">
+            <p className="codex-key-lead">重要角色单列在这里。游戏里他们的头像角上、名字旁都有一颗小金星。立绘张数按眼下实有的算，补了图会自动挪到「立绘较全」。</p>
+            {keySections}
+          </div>
+          <aside className="codex-npc-detail codex-sheet">
+            <CodexPersonSheet person={selectedNpc} locked={selectedLocked} affection={selectedLocked ? null : selectedAff} ledger={selectedLocked ? [] : selectedLedger} />
+          </aside>
+        </div>
+      )}
+
       {tab === "npc" && (
         <div className="codex-npc-body codex-people">
           <div className="mobile-codex-content codex-people-main">
@@ -221,7 +272,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
                 return (
                   <button key={npc.name} type="button" className="codex-npc-card" data-on={selectedNpc?.name === npc.name} onClick={() => setSelectedNpcName(npc.name)}>
                     <NpcAvatar name={npc.name} size="xl" locked={locked} />
-                    <div className="codex-npc-name">{locked ? "？？？" : npc.name}</div>
+                    <div className="codex-npc-name">{locked ? "？？？" : npc.name}<KeyStar name={npc.name} /></div>
                     <div className="codex-npc-meta">
                       {npc.room || npc.region}
                       {aff != null && !locked ? ` · ${affectionTierName(aff)} ${aff}` : (!npc.hasArt && !locked ? " · 暂无小像" : "")}

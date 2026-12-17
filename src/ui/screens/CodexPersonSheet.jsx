@@ -5,6 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { getCodexPersonRecords, itemTier, tierNameOf } from "../../domain/data/codex/index.js";
 import TierName from "../components/TierName.jsx";
+import KeyStar from "../components/KeyStar.jsx";
 import { npcAllVariants } from "../art/galleryCatalog.js";
 import { useSessionUi } from "../../store/sessionUiStore.js";
 import ImageLightbox from "./ImageLightbox.jsx";
@@ -31,7 +32,12 @@ const LABELS = {
   routineWeights: "行踪比重", timeSlot: "出没时段", schedule: "作息", lockInnerRoom: "锁定屋子", goneFlags: "离场条件",
   respawn: "重生", humanFormFlag: "化形条件",
   intimacy: "亲密", threshold: "门槛", nsfw: "私密设定", nsfwProfile: "私密档案", bodyProfile: "体貌", rainbow: "彩虹", rainbowStyle: "彩虹样式",
-  quality: "品阶", desc: "说明", slot: "位置", id: "编号", archetype: "身份代号", key: "代号", artCell: "立绘格", bidderKind: "竞买类型", gambleBidder: "赌石竞买",
+  quality: "品阶", desc: "说明", slot: "位置", type: "类别", id: "编号", archetype: "身份代号", key: "代号", artCell: "立绘格", bidderKind: "竞买类型", gambleBidder: "赌石竞买",
+};
+// 底账里用英文记的取值（物件放在哪、随从是什么），显示时翻成中文
+const VALUE_LABELS = {
+  slot: { mount: "坐骑", equipment: "装备", bag: "行囊", weapon: "兵器", armor: "护甲", accessory: "饰品" },
+  type: { beast: "灵兽", mount: "坐骑", pet: "宠物", human: "人" },
 };
 const HIDDEN = new Set(["name"]); // 名字已在立绘下方大字写着
 const label = (k) => LABELS[k] || k;
@@ -44,7 +50,7 @@ function isEmpty(v) {
 function Value({ k, v }) {
   if (typeof v === "boolean") return <span>{v ? "是" : "否"}</span>;
   if (typeof v === "number") return <span>{k === "levelCap" ? `${tierNameOf("person", v)}（${v}）` : v}</span>;
-  if (typeof v === "string") return <span className="cps-text">{v}</span>;
+  if (typeof v === "string") return <span className="cps-text">{VALUE_LABELS[k]?.[v] || v}</span>;
   if (Array.isArray(v)) {
     if (v.every((x) => typeof x !== "object" || x == null)) return <span className="cps-text">{v.join("、")}</span>;
     return (
@@ -139,6 +145,7 @@ export default function CodexPersonSheet({ person, locked = false, affection = n
     <div className="cps">
       <Portraits key={person.name} name={person.name} variants={variants} />
       <div className="cps-name">{person.name}</div>
+      <KeyStar name={person.name} labelled />
       <div className="cps-where">{[person.region, person.room].filter(Boolean).join(" · ")}</div>
       {records.length > 0 && <div className="cps-sources">出自：{records.map((r) => r.source).join("、")}</div>}
 
