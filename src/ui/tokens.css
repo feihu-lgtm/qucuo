@@ -1267,3 +1267,28 @@ div[style*="position: fixed"][style*="z-index"],
   --footer-fast: var(--motion-1, 160ms);
   --footer-slow: var(--motion-2, 280ms);
 }
+
+/* ── 全局滚动条：整个游戏每个界面统一 ──
+   细条、轨道透明，滑块是压暗的金色细线，指向时转亮、拖动时金色；四周留一圈透明边，看上去比实际可抓的更细。
+   Chrome、Edge、Safari 走 ::-webkit-scrollbar（可做圆角与指向变色）；不认这套的浏览器（Firefox）退到标准的细条与配色。
+   刻意藏起滚动条的地方（横排签条、底栏等）各自写了 scrollbar-width: none / display: none，比这里具体，照旧藏着。
+   颜色全用色板变量，日间、夜色主题自动跟着换。 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  min-width: 36px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--gold) 26%, var(--border));
+}
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--gold) 60%, var(--border)); }
+::-webkit-scrollbar-thumb:active { background-color: var(--gold); }
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--gold) 30%, var(--border)) transparent;
+  }
+}

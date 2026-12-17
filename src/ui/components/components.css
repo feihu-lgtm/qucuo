@@ -153,7 +153,7 @@ button.npc-action-card:focus-visible { outline: 1px solid var(--accent); outline
 .rdv-title { font-size: var(--fs-xl); letter-spacing: 4px; color: var(--text); }
 .rdv-sub { margin-top: 4px; font-family: var(--font-note); font-size: var(--fs-md); letter-spacing: 1px; color: var(--note); }
 .rdv-empty { padding: 20px 2px; font-size: var(--fs-sm); line-height: var(--lh-normal); color: var(--text-dim); }
-.rdv-districts { display: flex; flex: none; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 2px 0 6px; scrollbar-width: thin; }
+.rdv-districts { display: flex; flex: none; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 2px 0 6px; }
 .rdv-district {
   flex: none;
   display: grid;
