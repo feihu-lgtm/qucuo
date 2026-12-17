@@ -100,18 +100,18 @@ describe("队友装备面板", () => {
     expect(off.querySelector(".team-status").textContent).toBe("随行");
   });
 
-  it("点「留守」打开选址菜单（不再是下拉），关掉菜单不改动", () => {
+  it("点「留守」只记下要给谁挑留守处（菜单由全局浮层弹出，不在侧栏里弹），不直接改动留守", async () => {
+    const { sessionUiStore } = await import("../../../store/sessionUiStore.js");
+    sessionUiStore.setState({ stationPickerFor: null });
     const two = { ...cs(), snowLeopard: { unlocked: true, active: false, data: { name: "雪豹" } } };
     const onStation = vi.fn();
     act(() => root.render(<TeamModule companionState={two} varTree={{}} room={{ name: "鱼定村" }} onStationCompanion={onStation} />));
     const off = [...host.querySelectorAll(".team-row")].find((r) => r.dataset.on === "false");
     act(() => off.querySelector(".team-station-btn").click());
-    const title = [...document.querySelectorAll(".rdv-title")].map((el) => el.textContent);
-    expect(title.some((t) => /^让.+留守何处$/.test(t))).toBe(true);
-    const cancel = [...document.querySelectorAll(".rdv-actions button")].find((b) => b.textContent === "取消");
-    act(() => cancel.click());
-    expect(document.querySelector(".rdv-title")).toBeNull();
+    expect(sessionUiStore.getState().stationPickerFor).toMatchObject({ key: "snowLeopard" });
+    expect(host.querySelector(".rdv-panel")).toBeNull();
     expect(onStation).not.toHaveBeenCalled();
+    sessionUiStore.setState({ stationPickerFor: null });
   });
 
   it("纯函数：候选只要带 id 的同类未穿戴件；主属性文案", () => {

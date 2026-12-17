@@ -2,14 +2,7 @@
 // 再下面是该据点里能去的房间卡片（有房间图就配图，没有就是字卡），每张卡都标从你这里走过去要几个时辰。
 // 纯展示：清单与路程由 app/letters.js 的 usePlacePickerPlaces 算好传进来。
 import React, { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { placeArtUrl, roomArtUrl } from "../art/art.js";
-
-// 选址菜单可能从侧栏里点开（队伍面板的「留守」）：侧栏自成层叠上下文，弹层若留在原地，
-// 手机上会被顶栏、底栏压住、底部按钮点不到。挂到 body 上，层级与定位按整页算；没有 document（服务端渲染、测试）时原地渲染。
-export function toBody(node) {
-  return typeof document !== "undefined" && document.body ? createPortal(node, document.body) : node;
-}
 
 function clip(text, n) {
   const t = String(text || "").replace(/\s+/g, "");

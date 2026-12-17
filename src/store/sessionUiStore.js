@@ -76,6 +76,9 @@ export const sessionUiStore = createStore(() => ({
   settingsInitialTab: null,
   activeNpcMenu: null,
   activeItemMenu: null,
+  // 正在给哪位队友挑留守处（{ key 队伍槽位, label 名字 }）或 null：队伍面板只记下这一笔，菜单由全局浮层统一弹出，
+  // 侧栏自成层叠上下文，弹层若留在侧栏里，手机上会被顶栏、底栏压住
+  stationPickerFor: null,
   characterPageTarget: null,
   // COOK-7/8 灶事簿：开在哪一页（cellar / pouch / errand）或 null（纯界面态）
   kitchenAffairsTab: null,
@@ -248,6 +251,7 @@ export const setMobileTopMenu = fieldSetter("mobileTopMenu");
 export const setSettingsInitialTab = fieldSetter("settingsInitialTab");
 export const setActiveNpcMenu = fieldSetter("activeNpcMenu");
 export const setActiveItemMenu = fieldSetter("activeItemMenu");
+export const setStationPickerFor = fieldSetter("stationPickerFor");
 export const setCharacterPageTarget = fieldSetter("characterPageTarget");
 export const setPortraitTarget = fieldSetter("portraitTarget");
 export const setCollapsedGroups = fieldSetter("collapsedGroups");

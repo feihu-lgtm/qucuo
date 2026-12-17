@@ -1,13 +1,12 @@
 import { npcAffectionLabel } from "../../../domain/rules/prompt/mvu.js";
-import React, { useState } from "react";
+import React from "react";
 import { unlockedCompanions, activeCompanionKey, companionNpcEntry } from "../../../domain/rules/companion/companion.js";
-import { setActiveNpcMenu } from "../../../store/sessionUiStore.js";
-import { usePlacePickerPlaces } from "../../../app/letters.js";
+import { setActiveNpcMenu, setStationPickerFor } from "../../../store/sessionUiStore.js";
 import NpcAvatar from "../../components/NpcAvatar.jsx";
-import StationPicker from "../../components/StationPicker.jsx";
 
 // 留守落点：和书信约见同一个选址菜单（StationPicker → PlaceBrowser）——全图已开启的据点都列，
 // 每个据点只列不上锁、走得到、不是别人家里的房间（私宅不列，把队友塞进别人家里说不过去），每处标离你几个时辰。
+// 这里点「留守」只记下要给谁挑，菜单由全局浮层（GlobalOverlays → StationPickerHost）弹出。
 
 // dungeonLock（副本三栏外壳传入的只读锁）：副本里不许派人留守（派出去就召不回来）；交手中换人、给同伴换装也锁住。
 // 队友装备三槽在「详情与装备」菜单里（GlobalOverlays → CompanionGearSection），这里只管出战、去留与开详情。
@@ -15,10 +14,7 @@ import StationPicker from "../../components/StationPicker.jsx";
 export default function TeamModule({ companionState, varTree, onSwitchCompanion, onStationCompanion, dungeonLock = null }) {
   const combatLock = Boolean(dungeonLock?.inCombat);
   const stationLock = Boolean(dungeonLock?.active);
-  const places = usePlacePickerPlaces();
-  const [stationFor, setStationFor] = useState(null); // 正在挑留守处的队友槽位
   if (!unlockedCompanions(companionState).length) return null;
-  const pickingSlot = stationFor ? unlockedCompanions(companionState).find((s) => s.key === stationFor) : null;
   // 队伍栏：已解锁的队友都列出来，点头像换出战（单槽互斥）。
   // 【为什么要能换】战斗引擎是 2v2，同时只带一个；明日香入队时会自动顶掉雪豹，
   // 玩家得有地方换回去，否则等于永久失去雪豹。
@@ -76,7 +72,7 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
                   aria-label={`${slot.label}随行或留守`}
                   title={stationLock ? "副本里派不了人留守" : stationedAt ? "改留守处，或唤回随行" : "挑一处让这位队友留守"}
                   disabled={stationLock}
-                  onClick={() => setStationFor(slot.key)}
+                  onClick={() => setStationPickerFor({ key: slot.key, label: slot.label })}
                 >{stationedAt ? "改留守" : "留守"}</button>
               )}
               {/* 详情：细看、切磋、送礼，以及这位队友的装备三槽 */}
@@ -89,16 +85,6 @@ export default function TeamModule({ companionState, varTree, onSwitchCompanion,
         );
       })}
       </ul>
-      {pickingSlot && (
-        <StationPicker
-          name={pickingSlot.label}
-          places={places}
-          stationedAt={companionState[pickingSlot.key]?.stationed || null}
-          onClose={() => setStationFor(null)}
-          onPick={(spot) => { onStationCompanion?.(pickingSlot.key, spot); setStationFor(null); }}
-          onRecall={() => { onStationCompanion?.(pickingSlot.key, null); setStationFor(null); }}
-        />
-      )}
     </div>
   );
 }
