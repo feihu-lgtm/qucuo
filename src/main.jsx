@@ -11,13 +11,14 @@ import React, { lazy, Suspense, useEffect, useState, useRef, useTransition } fro
 import { createRoot } from "react-dom/client";
 import { prefersReducedMotion } from "./utils/viewport.js";
 import StartScreen from "./ui/screens/StartScreen.jsx";
-import { randomizeStartBgModeOnLaunch } from "./ui/screens/startBgMode.js";
+import { randomizeStartBgModeOnLaunch } from "./ui/entry/startBgMode.js";
+import { consumeForceStartScreenFlag, peekForceStartScreenFlag, reloadToStartScreen } from "./ui/entry/bootFlags.js";
 
 // 每次打开游戏：首页画面在余味夜窗与雨中朵朵之间随机二选一（写进存档，首页、创角、设置页都读同一张）。
 // 游戏内「返回主菜单」也是整页刷新：此时只偷看一次性返回标记、不消费（仍由 consumeForceStartScreenFlag 在挂载时清除），
 // 有标记就不抽签，保留玩家此前选定的画面
 randomizeStartBgModeOnLaunch(Math.random, { returning: peekForceStartScreenFlag() });
-import { BOOT_VEIL_MS, centerReach, loadSettingsPanel, START_LEAVE_MS, transitionDelay, waitMs } from "./ui/screens/settingsTransition.js";
+import { BOOT_VEIL_MS, centerReach, loadSettingsPanel, START_LEAVE_MS, transitionDelay, waitMs } from "./ui/entry/transition.js";
 import ErrorBoundary from "./ui/components/ErrorBoundary.jsx";
 import { loadAutoSave, init as initSaves } from "./infra/saves.js";
 import { loadConfig } from "./infra/apiConfig.js";
@@ -79,27 +80,6 @@ function InkSpinner({ delayed = false }) {
 function hasExistingAutoSave() {
   try {
     return !!loadAutoSave();
-  } catch {
-    return false;
-  }
-}
-
-// 只读不清：启动抽签前判断这次刷新是不是「返回主菜单」
-function peekForceStartScreenFlag() {
-  try {
-    return sessionStorage.getItem("wuxia_mud_force_start_screen") === "1";
-  } catch {
-    return false;
-  }
-}
-
-// 玩家在游戏内点了"返回主菜单"时会设置这个一次性标记再刷新页面；
-// 读到后立刻清除，保证只在这一次刷新里生效，不会把后续所有刷新都焊死在开始菜单。
-function consumeForceStartScreenFlag() {
-  try {
-    const flagged = sessionStorage.getItem("wuxia_mud_force_start_screen") === "1";
-    if (flagged) sessionStorage.removeItem("wuxia_mud_force_start_screen");
-    return flagged;
   } catch {
     return false;
   }
@@ -314,10 +294,7 @@ function mount() {
   // 崩溃后若只是就地清 error 重渲染，崩因（比如坏存档）多半还在，会立刻再崩死循环；
   // 刷新回干净的开始界面最稳，玩家可从那里换存档/新开局。
   // rescue：顶层崩溃时自动下载出错前存档，并给「回到出错前一步」「带着出错时进度」两条续玩路（见 ErrorBoundary）。
-  const backToStart = () => {
-    try { sessionStorage.setItem("wuxia_mud_force_start_screen", "1"); } catch { /* ignore */ }
-    window.location.reload();
-  };
+  const backToStart = reloadToStartScreen;
   createRoot(document.getElementById("root"), {
     onCaughtError(error, errorInfo) {
       document.getElementById("startup-splash")?.remove();

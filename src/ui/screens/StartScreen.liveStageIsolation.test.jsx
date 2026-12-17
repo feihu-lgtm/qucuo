@@ -9,10 +9,10 @@ import StartScreen from "./StartScreen.jsx";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import OptionalLayerBoundary from "./OptionalLayerBoundary.jsx";
 import { installPreloadErrorFallback } from "../../app/preloadErrorFallback.js";
-import { START_BG_MODE_KEY } from "./startBgMode.js";
+import { START_BG_MODE_KEY } from "../entry/startBgMode.js";
 import { saveToSlot } from "../../infra/saves.js";
 // 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
-import { BATH_CG_ENABLED } from "./startBgMode.js";
+import { BATH_CG_ENABLED } from "../entry/startBgMode.js";
 
 const chunk = vi.hoisted(() => ({ loads: 0 }));
 // 模拟 vite 的 __vitePreload：分块拉不到时先派发 vite:preloadError（payload 点名分块 URL），未被拦就原样抛出

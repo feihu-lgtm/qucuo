@@ -15,7 +15,7 @@
 import React, { useEffect, useState } from "react";
 import { loadVersionHistory } from "../../utils/version.js";
 import ModalShell from "../primitives/ModalShell.jsx";
-import { VERSION_PANEL_COPY } from "../i18n/entryCopy.js";
+import { VERSION_PANEL_COPY } from "../entry/copy.js";
 
 // lang 只由开始界面传入；游戏内页不传，默认中文。条目本身（代号、notes）始终是中文原文。
 export default function VersionHistoryPanel({ onClose, accentDim = "var(--accent)", lang = "zh" }) {

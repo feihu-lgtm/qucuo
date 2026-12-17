@@ -5,9 +5,9 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
-import { START_BG_MODE_KEY } from "./startBgMode.js";
+import { START_BG_MODE_KEY } from "../entry/startBgMode.js";
 // 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
-import { BATH_CG_ENABLED } from "./startBgMode.js";
+import { BATH_CG_ENABLED } from "../entry/startBgMode.js";
 
 const chunk = vi.hoisted(() => ({ yuan: 0, yuwei: 0, yuweiFail: false, props: { yuan: [], yuwei: [] } }));
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));

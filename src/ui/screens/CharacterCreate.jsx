@@ -19,7 +19,7 @@ import StarterSkillCards from "./StarterSkillCards.jsx";
 import PortraitBodyStep from "./PortraitBodyStep.jsx";
 import EntrySteps from "./EntrySteps.jsx";
 import { emptyBodyProfile } from "../../domain/rules/character/bodyProfile.js";
-import { readStartBgMode, startBgStyle } from "./startBgMode.js";
+import { readStartBgMode, startBgStyle } from "../entry/startBgMode.js";
 import { preloadOpening } from "./openingAssets.js";
 import {
   applyBodyPreset,
@@ -50,7 +50,7 @@ const GENDERS = [
 ];
 
 // apiStepDone：本局开头刚走过接通说书人（ApiSetupStep），步骤栏把「说书人」排在线首，前后连成一条线
-export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
+export default function CharacterCreate({ onConfirm, onExit, apiStepDone = false }) {
   // 捏人这几分钟里先把开场卷首的两张图和界面分片取好，点「踏入曲措乡」后不黑屏等图
   useEffect(() => { preloadOpening(); import("./OpeningSequence.jsx").catch(() => null); }, []);
   // 待用主角卡：开始界面入册时若勾了「这张卡当我自己」，卡会存在这里等着。
@@ -170,6 +170,12 @@ export default function CharacterCreate({ onConfirm, apiStepDone = false }) {
     <div className="character-create-root" data-theme="night">
       <div className="entry-backdrop" data-dim="deep" style={backdropStyle()} />
       <div className={`character-create-card${step === "appearance" ? " character-create-card--wide" : ""}`} data-step={step}>
+        {onExit && (
+          <button type="button" className="entry-btn character-create-exit" data-variant="text"
+            onClick={() => { if (!name.trim() || window.confirm("回到主菜单？已填的名号与设定不会保留。")) onExit(); }}>
+            ← 返回主菜单
+          </button>
+        )}
         <div className="character-create-title">初入江湖</div>
         <div className="character-create-sub">报上名号，方好行走曲措乡。</div>
         <EntrySteps step={step} withApi={apiStepDone} onlyIdentity={usingCard} />

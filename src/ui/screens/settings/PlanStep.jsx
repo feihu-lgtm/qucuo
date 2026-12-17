@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import {
   deleteConfigProfile, exportConfigProfiles, importConfigProfiles, listConfigProfiles, loadConfigProfile, migrateProvider, saveConfigProfile,
-} from "./apiKit.js";
+} from "../../entry/apiKit.js";
 import { CALL_TYPES, callRouteOf } from "../../../content/callTypes.js";
 import { keyringOf } from "../../../content/keyring.js";
-import { downloadText, pickTextFile, ts } from "./fileIo.js";
+import { downloadText, pickTextFile, ts } from "../../entry/fileIo.js";
 
 // 第四步 · 存为方案：一个方案存整套——章法、全部钥匙、十九类调用各自的钥匙、型号与兜底。换方案就整套换。
 export default function PlanStep({ cfg, patch }) {

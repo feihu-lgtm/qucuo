@@ -1,5 +1,5 @@
 import React from "react";
-import { listModels, probeConnection, noticeFor } from "./apiKit.js";
+import { listModels, probeConnection, noticeFor } from "../../entry/apiKit.js";
 import { clearMemories } from "../../../infra/memoryStore.js";
 import { ApiSettingsGroup } from "../ApiProviderSettings.jsx";
 import ApiConfigBoard from "./ApiConfigBoard.jsx";

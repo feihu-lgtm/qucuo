@@ -9,11 +9,11 @@ import CharacterCreate from "./CharacterCreate.jsx";
 import StartIntro, { playWithMutedFallback } from "./StartIntro.jsx";
 import {
   DEFAULT_START_BG_MODE, START_BG_MODE_KEY, START_BG_MODES, nextStartBgMode, readStartBgMode, startBgStyle, startBgUrl, writeStartBgMode,
-} from "./startBgMode.js";
-import { ENTRY_COPY } from "../i18n/entryCopy.js";
+} from "../entry/startBgMode.js";
+import { ENTRY_COPY } from "../entry/copy.js";
 import * as viewport from "../../utils/viewport.js";
 // 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
-import { BATH_CG_ENABLED, START_INTRO_ENABLED } from "./startBgMode.js";
+import { BATH_CG_ENABLED, START_INTRO_ENABLED } from "../entry/startBgMode.js";
 
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

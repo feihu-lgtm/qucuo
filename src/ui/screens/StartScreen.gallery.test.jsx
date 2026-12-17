@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import StartScreen from "./StartScreen.jsx";
-import { ENTRY_COPY } from "../i18n/entryCopy.js";
+import { ENTRY_COPY } from "../entry/copy.js";
 
 function render(lang) {
   vi.stubGlobal("window", { localStorage: { getItem: () => lang, setItem: () => {} } });

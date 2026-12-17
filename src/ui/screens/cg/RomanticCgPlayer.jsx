@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import YuanDuoduoLiveStage from "../YuanDuoduoLiveStage.jsx";
 import OptionalLayerBoundary from "../OptionalLayerBoundary.jsx";
 import { layoutForViewport, stageBgVars, webglAvailable } from "../yuanStageLayout.js";
-import { startBgStyle } from "../startBgMode.js";
+import { startBgStyle } from "../../entry/startBgMode.js";
 import { useViewport } from "../../hooks/useViewport.js";
 import { prefersReducedMotion } from "../../../utils/viewport.js";
 import { loadCgCopy } from "../../../copy/cg/loadCgCopy.js";

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { hasApiCredentials } from "./apiKit.js";
+import { hasApiCredentials } from "../../entry/apiKit.js";
 import { CALL_TYPES, callRouteOf } from "../../../content/callTypes.js";
 import { keyringOf } from "../../../content/keyring.js";
 import CallModeChooser from "./CallModeChooser.jsx";

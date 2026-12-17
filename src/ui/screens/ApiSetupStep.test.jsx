@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ApiSetupStep from "./ApiSetupStep.jsx";
 import { defaultConfig, saveConfigProfile } from "../../infra/apiConfig.js";
-import { providerSwitchPatch } from "./settings/apiKit.js";
+import { providerSwitchPatch } from "../entry/apiKit.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

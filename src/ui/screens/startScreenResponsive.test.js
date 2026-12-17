@@ -74,15 +74,15 @@ describe("StartScreen mobile layout", () => {
     expect(readFileSync(join(duelDir, "DuelLog.jsx"), "utf-8")).toContain('className="duel-log"');
   });
 
-  it("has an iOS-only block for settings that goes full-screen with a four-column home in landscape", () => {
+  it("has an iOS-only block for settings that goes full-screen with a three-column home in landscape", () => {
     const at = MOBILE_CSS.indexOf("/* iOS 专门适配：设置");
     expect(at).toBeGreaterThan(-1);
     const block = MOBILE_CSS.slice(at, MOBILE_CSS.indexOf("\n}\n", at));
     expect(block).toContain("@supports (-webkit-touch-callout: none) {");
-    expect(block).toMatch(/\.settings-home-card \{\s*padding:\s*clamp\(/);
+    expect(block).toMatch(/\.set-home-card \{\s*padding:\s*clamp\(/);
     const landscape = block.slice(block.indexOf("@media (orientation: landscape) and (max-height: 500px) {"));
     expect(landscape).toMatch(/\.settings-panel \{\s*width:\s*100%/);
-    expect(landscape).toMatch(/\.settings-home-grid \{\s*grid-template-columns:\s*repeat\(4,/);
+    expect(landscape).toMatch(/\.set-home \{\s*grid-template-columns:\s*repeat\(3,/);
     const settings = readFileSync(join(HERE, "SettingsPanel.jsx"), "utf-8");
     // 设置面板套 ModalShell：根节点的 mobile-overlay-root 由外壳在默认（全屏）手机形态下加上，
     // 这里确认它用外壳、没有关掉全屏，且根节点与面板带着 iOS 适配规则要的类。
@@ -91,8 +91,8 @@ describe("StartScreen mobile layout", () => {
     // 根节点仍带 settings-root（iOS 适配规则挂在它上面），#1048 起另加 settings-root--cg 换 CG 遮罩
     expect(settings).toMatch(/className="settings-root(?: [^"]*)?"/);
     expect(settings).toContain("mobile-settings-panel settings-panel");
-    expect(settings).toContain('className="settings-home-grid"');
-    expect(settings).toContain('className="settings-home-card"');
+    expect(settings).toContain('className="set-home"');
+    expect(settings).toContain('className="set-home-card"');
   });
 
   it("has iOS rules for the 8-portrait appearance step and body profile panel with 16px no-zoom inputs", () => {
@@ -146,8 +146,8 @@ describe("StartScreen mobile layout", () => {
   });
 
   it("renders centered subtitle '—— 三条河流中的江湖 ——' aligned with the title image", () => {
-    // 副题文案随首页中英切换移进 i18n/entryCopy.js，StartScreen 经 t.subtitle 渲染
-    const COPY = readFileSync(join(HERE, "..", "i18n", "entryCopy.js"), "utf-8");
+    // 副题文案随首页中英切换移进 ui/entry/copy.js，StartScreen 经 t.subtitle 渲染
+    const COPY = readFileSync(join(HERE, "..", "entry", "copy.js"), "utf-8");
     expect(COPY).toContain("—— 三条河流中的江湖 ——");
     expect(COPY).not.toContain("三曲交汇处的江湖");
     expect(SCREEN).toContain("{t.subtitle}");

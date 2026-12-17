@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ENTRY_COPY, VERSION_PANEL_COPY, BUG_REPORT_COPY, detectEntryLang } from "./entryCopy.js";
+import { ENTRY_COPY, VERSION_PANEL_COPY, BUG_REPORT_COPY, detectEntryLang } from "./copy.js";
 
 describe("entry bilingual copy", () => {
   it.each([["ENTRY_COPY", ENTRY_COPY], ["VERSION_PANEL_COPY", VERSION_PANEL_COPY], ["BUG_REPORT_COPY", BUG_REPORT_COPY]])(

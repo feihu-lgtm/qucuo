@@ -1,5 +1,5 @@
 import React from "react";
-import { API_TYPES } from "./apiKit.js";
+import { API_TYPES } from "../../entry/apiKit.js";
 import FailureNotice from "./FailureNotice.jsx";
 
 // 模型检测结果的展示块：失败说明卡 + 可点选列表（原 api tab 里重复 3 份的同一结构）。

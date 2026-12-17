@@ -9,7 +9,7 @@ import StartScreen from "./StartScreen.jsx";
 import ErrorBoundary from "../components/ErrorBoundary.jsx";
 import { installPreloadErrorFallback } from "../../app/preloadErrorFallback.js";
 // 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
-import { BATH_CG_ENABLED } from "./startBgMode.js";
+import { BATH_CG_ENABLED } from "../entry/startBgMode.js";
 
 vi.mock("./YuanDuoduoLiveStage.jsx", () => {
   const err = new TypeError("Importing a module script failed.");

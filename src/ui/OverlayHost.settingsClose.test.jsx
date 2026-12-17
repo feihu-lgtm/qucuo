@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OVERLAY, initializeUiOverlays, uiStore } from "../store/uiStore.js";
 
 vi.mock("../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
-vi.mock("./screens/settingsTransition.js", async (importOriginal) => ({
+vi.mock("./entry/transition.js", async (importOriginal) => ({
   ...(await importOriginal()),
   loadSettingsPanel: async () => {
     const R = await import("react");

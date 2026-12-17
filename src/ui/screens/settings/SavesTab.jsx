@@ -3,7 +3,7 @@ import { listSlots, saveToSlot, loadSlot, deleteSlot, clearAutoSave, autoSave, e
 import { loadStorageConfig, saveStorageConfig, setStorageDriver, getCloudConflicts, getCloudQueue, resolveCloudConflict, wipeCloudAll, flushCloudQueue } from "../../../infra/storageDriver.js";
 import { setRngState, setSeed } from "../../../utils/rng.js";
 import { clearInspectCache, inspectCacheSize } from "../../../infra/inspectCache.js";
-import { downloadText, pickTextFile, ts } from "./fileIo.js";
+import { downloadText, pickTextFile, ts } from "../../entry/fileIo.js";
 import { Button } from "../../primitives/index.js";
 
 // 存档管理 tab。slots/slotLabel 状态由壳持有（切 tab 回来不丢），本组件只做渲染与事件。

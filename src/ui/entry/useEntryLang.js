@@ -1,6 +1,6 @@
 // 开始界面的语言状态：读写 localStorage，同步 <html lang>。存储不可用时静默回落，不影响游戏。
 import { useCallback, useEffect, useState } from "react";
-import { ENTRY_LANG_KEY, detectEntryLang } from "./entryCopy.js";
+import { ENTRY_LANG_KEY, detectEntryLang } from "./copy.js";
 
 function readStored() {
   try { return window.localStorage.getItem(ENTRY_LANG_KEY); } catch { return null; }

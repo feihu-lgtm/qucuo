@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// 开局「图鉴」：zh/en 菜单文案、分批加载、检索、分类、点缩略图弹大图灯箱。
+// 图鉴 ·「画卷」页（首页与局内同一个图鉴）：zh/en 菜单文案、分批加载、检索、分类、点缩略图弹大图灯箱。
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import ArtGalleryModal, { GALLERY_PAGE } from "./ArtGalleryModal.jsx";
+import GalleryPane, { GALLERY_PAGE } from "./GalleryPane.jsx";
 import { GALLERY_ENTRIES } from "../art/galleryCatalog.js";
-import { ENTRY_COPY } from "../i18n/entryCopy.js";
+import { ENTRY_COPY } from "../entry/copy.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -23,7 +23,7 @@ describe("开局图鉴", () => {
   });
 
   it("首屏只渲 60 张，加载更多 / 展开全部；缩略图懒加载", () => {
-    act(() => root.render(<ArtGalleryModal onClose={() => {}} />));
+    act(() => root.render(<GalleryPane />));
     expect(document.body.textContent).toContain("全图图鉴");
     expect(document.body.textContent).toContain(`共 ${GALLERY_ENTRIES.length} 张`);
     expect(thumbs()).toHaveLength(GALLERY_PAGE);
@@ -37,13 +37,9 @@ describe("开局图鉴", () => {
   });
 
   it("检索 + 分类，点缩略图弹灯箱并可翻页", () => {
-    act(() => root.render(<ArtGalleryModal onClose={() => {}} />));
+    // 检索框在图鉴顶上的统一搜索栏里，画卷页从 keyword 收到关键字
+    act(() => root.render(<GalleryPane keyword="雪满弓" />));
     act(() => btn("人物立绘").click());
-    const input = document.querySelector(".gallery-search");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "雪满弓");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
     expect(thumbs()).toHaveLength(1);
     act(() => thumbs()[0].click());
     expect(document.querySelector(".image-lightbox-img").getAttribute("alt")).toBe("雪满弓");

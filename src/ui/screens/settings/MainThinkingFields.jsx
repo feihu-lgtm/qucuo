@@ -1,6 +1,6 @@
 import React from "react";
 import { FieldLabel } from "../../primitives/index.js";
-import { describeZhipuThinking, migrateProvider } from "./apiKit.js";
+import { describeZhipuThinking, migrateProvider } from "../../entry/apiKit.js";
 
 // 说书人 · 主模型卡里的思考档。思考档分两处：这里管主模型，判官 · 小模型卡里另有一处管小模型。
 const MODES = Object.freeze(["off", "low", "medium", "high", "custom"]);
