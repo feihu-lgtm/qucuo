@@ -88,7 +88,7 @@
 /* 切步 */
 .api-step-pane { animation: api-step-in-fwd 0.32s var(--ease-ink); }
 .api-step-pane[data-dir="back"] { animation-name: api-step-in-back; }
-.api-step { display: flex; flex-direction: column; gap: 18px; }
+.api-step { display: flex; flex-direction: column; gap: 22px; }
 .api-step-nav { display: flex; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid var(--hairline); }
 .api-step-nav-gap { flex: 1; }
 .api-inline-link {
@@ -177,19 +177,19 @@
 .api-pg-line { margin: 4px 0 0; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--ember) 40%, var(--border)); border-radius: 2px; background: color-mix(in srgb, var(--ember) 6%, transparent); color: color-mix(in srgb, var(--ember) 70%, var(--text)); font-size: var(--fs-xs); line-height: 1.8; }
 
 /* 方案 */
-.plan-step { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; }
-.plan-card { display: flex; flex-direction: column; gap: 14px; padding: 18px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-panel); }
+.plan-step { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; }
+.plan-card { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-panel); }
 .plan-name { font-size: var(--fs-md); letter-spacing: 0.08em; }
-.plan-summary { margin: 0; display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 8px 12px; font-size: var(--fs-xs); }
-.plan-summary dt { color: var(--text-dim); }
+.plan-summary { margin: 0; display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 10px 14px; font-size: var(--fs-sm); line-height: 1.7; }
+.plan-summary dt { color: var(--text-dim); font-size: var(--fs-xs); letter-spacing: 0.12em; padding-top: 1px; }
 .plan-summary dd { margin: 0; color: var(--text-sub); }
-.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.plan-actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
 .plan-note { margin: 0; font-size: var(--fs-xs); color: var(--good); animation: api-fade-up 0.25s var(--ease-ink); }
-.plan-list { display: flex; flex-direction: column; }
-.plan-list-title { font-size: var(--fs-xs); letter-spacing: 0.3em; color: var(--text-dim); padding-bottom: 8px; border-bottom: 1px solid var(--hairline); }
-.plan-empty { padding: 14px 0; font-size: var(--fs-xs); color: var(--text-dim); }
+.plan-list { display: flex; flex-direction: column; padding: 18px 20px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--bg-panel); }
+.plan-list-title { font-size: var(--fs-sm); letter-spacing: 0.3em; color: var(--text-dim); padding-bottom: 10px; border-bottom: 1px solid var(--hairline); }
+.plan-empty { padding: 18px 0; font-size: var(--fs-sm); color: var(--text-dim); }
 .plan-list ul { list-style: none; margin: 0; padding: 0; }
-.plan-list li { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--hairline); }
+.plan-list li { display: flex; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid var(--hairline); }
 .plan-list-name { flex: 1; min-width: 0; font-size: var(--fs-sm); letter-spacing: 0.08em; overflow-wrap: anywhere; }
 
 /* 图解 */
@@ -288,7 +288,11 @@
   .api-stepper-status { display: none; }
   .api-guide-btn-text { display: none; }
   .key-form { grid-template-columns: minmax(0, 1fr); }
-  .plan-step { grid-template-columns: minmax(0, 1fr); }
+  .plan-step { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .plan-card { padding: 16px; gap: 14px; }
+  .plan-list { padding: 14px 16px; }
+  .plan-summary { grid-template-columns: 4em minmax(0, 1fr); gap: 8px 10px; font-size: var(--fs-xs); }
+  .plan-summary dt { font-size: var(--fs-xs); }
   .flow-lists { grid-template-columns: minmax(0, 1fr); }
   .flow-row { flex-direction: column; gap: 22px; }
   .flow-node + .flow-node::before { left: calc(50% - 1px); top: -19px; width: 2px; height: 16px; background: linear-gradient(180deg, var(--text-dim) 50%, transparent 50%) 0 0 / 2px 6px repeat-y; animation-name: api-flow-dash-v; }
