@@ -7,9 +7,13 @@ import "./planNote.css";
 // Vertex 要凭证文件，只能当主钥匙用，这里不列。
 const KEY_PROVIDER_GROUPS = () => providerGroups(PROVIDERS, (p) => p.id !== "vertex");
 
+const CUSTOM = "__custom__";
+
 export default function ExtraKeyCard({ cfg, patch, keyItem, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const [status, setStatus] = useState(null); // { state: "busy" | "ok" | "fail", text }
+  const [typing, setTyping] = useState(() => Boolean(keyItem.model) && !(keyItem.models || []).includes(keyItem.model)
+    && !((PROVIDERS[keyItem.provider] || PROVIDERS.custom).models || []).includes(keyItem.model));
   const provider = PROVIDERS[keyItem.provider] || PROVIDERS.custom;
   const update = (fields) => {
     const next = { ...keyItem, ...fields };
@@ -35,7 +39,8 @@ export default function ExtraKeyCard({ cfg, patch, keyItem, defaultOpen = false 
     setStatus(r.ok ? { state: "ok", text: `通 · ${r.model} · ${r.ms}ms` } : { state: "fail", text: r.notice?.title || `${r.code} · ${r.cause}` });
   };
   const ready = Boolean(keyItem.apiKey && (keyItem.endpoint || keyItem.provider !== "custom"));
-  const listId = `key-models-${keyItem.id}`;
+  // 型号库：检测拉回的 + 这家服务商（含编程套餐）预制的；库里没有的可手填
+  const library = [...new Set([...(keyItem.models || []), ...(provider.models || [])])];
   return (
     <section className="key-card" data-open={open ? "" : undefined}>
       <button type="button" className="key-card-head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -67,8 +72,13 @@ export default function ExtraKeyCard({ cfg, patch, keyItem, defaultOpen = false 
             </label>
             {provider.plan && provider.planTerms && <div className="key-field key-field-wide api-plan-note">须知：{provider.planTerms}</div>}
             <label className="key-field key-field-wide"><span>默认型号</span>
-              <input className="ui-input" list={listId} value={keyItem.model || ""} placeholder="检测后从列表挑，或手填" onChange={(e) => update({ model: e.target.value })} />
-              <datalist id={listId}>{[...new Set([...(keyItem.models || []), ...(provider.plan ? provider.models : [])])].map((m) => <option key={m} value={m} />)}</datalist>
+              <select className="ui-input" value={typing ? CUSTOM : (keyItem.model || "")}
+                onChange={(e) => { const v = e.target.value; if (v === CUSTOM) { setTyping(true); return; } setTyping(false); update({ model: v }); }}>
+                <option value="">{library.length ? "从库里挑一个型号" : "先点「检测型号」拉出型号库"}</option>
+                {library.map((m) => <option key={m} value={m}>{m}</option>)}
+                <option value={CUSTOM}>手填型号…</option>
+              </select>
+              {typing && <input className="ui-input" value={keyItem.model || ""} placeholder="填服务商要求的型号名" onChange={(e) => update({ model: e.target.value })} />}
             </label>
           </div>
           <div className="key-actions">
