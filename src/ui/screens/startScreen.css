@@ -102,3 +102,9 @@
 }
 
 @keyframes start-panel-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+
+/* 读档里「从文件导入存档」：虚线一行，与存档分开；导入结果一句话 */
+.start-screen-root .start-screen-import { border-bottom-style: dashed; }
+.start-screen-root .start-screen-import .start-screen-panel-label { color: var(--gold); letter-spacing: 3px; }
+.start-screen-import-note { padding: 10px 16px; font-size: var(--fs-xs); line-height: 1.6; color: var(--danger-text); }
+.start-screen-import-note[data-ok] { color: var(--good); }

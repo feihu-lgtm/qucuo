@@ -6,7 +6,8 @@
 import { bloomOrigin, farthestCorner, settingsBackdropStyle } from "../entry/transition.js";
 import React, { lazy, Suspense, useState, useEffect, useMemo } from "react";
 import { NIGHT_VARS } from "../../utils/theme.js";
-import { listSlots, loadAutoSave } from "../../infra/saves.js";
+import { importSave, listSlots, loadAutoSave } from "../../infra/saves.js";
+import { pickTextFile } from "../entry/fileIo.js";
 import { registerVisit } from "../../infra/visitorCount.js";
 import { CURRENT_VERSION } from "../../utils/version.js";
 import LiveClockText from "../components/LiveClockText.jsx";
@@ -148,6 +149,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const [showVersionHistory, setShowVersionHistory] = useState(false); // 版本日志，与内页共用 VersionHistoryPanel 与 version.js
   const [showGallery, setShowGallery] = useState(false); // 图鉴（与局内同一个，懒加载）
   const [slots, setSlots] = useState([]);
+  const [importNote, setImportNote] = useState(null); // { ok, text }：从文件导入存档的结果，显示在读档列表下方
   const [panel, setPanel] = useState(null); // null 主菜单 / "load" 选存档
   // 首页三态画面（localStorage qucuo.startBgMode，默认 classic），与创角背景同一来源；「切换」按 classic → sensual → yuwei 循环
   const [bgMode, , cycleBgMode] = useStartBgMode();
@@ -244,6 +246,19 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   }, []);
 
   const slotCount = slots.length;
+  // 读档里「从文件导入存档」：导入成功即出现在列表里（按存档时间排），点它就能读
+  const importFromFile = () => pickTextFile((text) => {
+    try {
+      const before = new Set(listSlots().map((x) => x.id));
+      importSave(text);
+      const next = listSlots();
+      setSlots(next);
+      const added = next.find((x) => !before.has(x.id));
+      setImportNote({ ok: true, text: t.importOk(added?.label || t.importSave) });
+    } catch (e) {
+      setImportNote({ ok: false, text: t.importFail(e.message) });
+    }
+  });
   const menuItems = startMenuItems({
     t, hasAutoSave, slotCount,
     on: {
@@ -260,7 +275,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   let body;
   if (panel === "load") {
     body = (
-      <SubPanel title={t.chooseSave} count={t.slotCount(slots.length + (hasAutoSave ? 1 : 0))} backLabel={t.back} onBack={() => setPanel(null)}>
+      <SubPanel title={t.chooseSave} count={t.slotCount(slots.length + (hasAutoSave ? 1 : 0))} backLabel={t.back} onBack={() => { setPanel(null); setImportNote(null); }}>
         {hasAutoSave && (
           // null 约定为「读取自动存档」，main.jsx 里转成 "auto"
           <PanelItem label={t.autoSave} tag={t.autoTag} meta={t.autoSaveSub} onClick={() => onLoadSlot(null)} />
@@ -274,6 +289,11 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
             onClick={() => onLoadSlot(s.id)}
           />
         ))}
+        <button type="button" className="start-screen-panel-item start-screen-import" onClick={importFromFile}>
+          <span className="start-screen-panel-label">＋ {t.importSave}</span>
+          <span className="start-screen-panel-meta">{t.importSaveSub}</span>
+        </button>
+        {importNote && <div className="start-screen-import-note" role="status" data-ok={importNote.ok ? "" : undefined}>{importNote.text}</div>}
       </SubPanel>
     );
   } else {
