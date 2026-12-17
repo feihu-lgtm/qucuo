@@ -1,167 +1,156 @@
 import React from "react";
 import { DEFAULT_CALL_TOKEN_LIMITS, CALL_TOKEN_LIMIT_MAX } from "./apiKit.js";
 import { affectionLabel, AFFECTION_TIERS, affectionTier } from "../../../domain/rules/narrator/narrator.js";
-import { Button, FieldLabel, Panel } from "../../primitives/index.js";
 
-// 旁白 tab（docs/_archive/旁白系统_黑客帝国支线设计.md §八.1）：
-// 把此前散落各处的旁白可调项收拢到一处：好感度与阶段原本只有调试面板里
-// 一个裸数字框，私聊篇幅/token 上限原本写死在代码里，专属世界书是新增的。
+const STAGES = [
+  ["flirting", "第一幕 · 暧昧", "好感度渐变，正常私聊"],
+  ["cheat", "第二幕 · 告白后", "承认意识，可给渐进提示"],
+  ["crashed", "第三幕 · 宕机", "私聊被本地拦截，不再调用模型"],
+];
+
+const clampInt = (raw, lo, hi, fallback) => Math.max(lo, Math.min(hi, parseInt(raw) || fallback));
+
+// 旁白 tab：好感度与阶段、私聊篇幅与输出上限、旁白专属世界书收拢在一处。
+// 左栏她「怎样待你」（好感、阶段），右栏她「能说多长」（五档篇幅、输出上限），世界书通栏在下。
 export default function NarratorTab({ cfg, patch, narrator, setNarrator }) {
+  const affection = narrator?.affection ?? 0;
+  const current = affectionTier(affection).key;
+  const stage = narrator?.stage;
+  const whisperLimit = cfg.callTokenLimits?.narratorWhisper ?? DEFAULT_CALL_TOKEN_LIMITS.narratorWhisper;
+  const setAffection = (v) => setNarrator?.(n => ({ ...n, affection: v }));
+
   return (
-    <div>
-      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginBottom: 10 }}>
+    <div className="set-page">
+      <p className="set-lead">
         旁白是唯一被设计成打破信息隔离的角色——好感度只决定她"怎么讲"，不决定她"知道什么"。
         这里的改动即时生效，并随存档一起保存。
-      </div>
+      </p>
 
-      {/* ① 好感度 */}
-      <FieldLabel>好感度 · 当前 {narrator?.affection ?? 0}/100（{affectionLabel(narrator?.affection ?? 0)}）</FieldLabel>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <input
-          type="range" min="0" max="100" step="1" value={narrator?.affection ?? 0}
-          onChange={e => setNarrator?.(n => ({ ...n, affection: parseInt(e.target.value) || 0 }))}
-          style={{ flex: 1 }}
-        />
-        <input
-          type="number" min="0" max="100" value={narrator?.affection ?? 0}
-          onChange={e => {
-            let v = parseInt(e.target.value) || 0;
-            v = Math.max(0, Math.min(100, v));
-            setNarrator?.(n => ({ ...n, affection: v }));
-          }} className="ui-input" style={{ width: 70 }}
-        />
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 4, marginTop: 6 }}>
-        {AFFECTION_TIERS.map(({ min: v, label, key }) => {
-          const active = affectionTier(narrator?.affection ?? 0).key === key;
-          return (
-            <span key={key}
-              onClick={() => setNarrator?.(n => ({ ...n, affection: v }))} className="narrator-tab-1" data-on={Boolean(active)}>
-              {label}
-            </span>
-          );
-        })}
-      </div>
-      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 6 }}>
-        这五档同时作用于叙事文风与私聊语气（narrator.js 的 narratorVoicePrompt）。
-        &lt;45 档的原文就写着"简短回应几句""语气冷淡、公事公办"——私聊回复短不一定是 bug，
-        也可能只是她还没被养熟。
-      </div>
+      <div className="set-cols">
+        <div className="set-col">
+          <section className="set-sec">
+            <div className="set-sec-head">
+              <h3 className="set-sec-title">好感度</h3>
+              <span className="set-sec-aside"><b>{affection}</b>/100　{affectionLabel(affection)}</span>
+            </div>
+            <div className="set-row">
+              <input className="set-row-grow" type="range" min="0" max="100" step="1" aria-label="好感度"
+                value={affection} onChange={e => setAffection(parseInt(e.target.value) || 0)} />
+              <input type="number" min="0" max="100" className="ui-input set-num" aria-label="好感度数值"
+                value={affection} onChange={e => setAffection(clampInt(e.target.value, 0, 100, 0))} />
+            </div>
+            <div className="set-seg" data-fill role="group" aria-label="好感五档">
+              {AFFECTION_TIERS.map(({ min, label, key }) => (
+                <button key={key} type="button" className="set-seg-btn" aria-pressed={current === key} onClick={() => setAffection(min)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="set-note">
+              这五档同时决定叙事文风与私聊语气。不足 45 时她本就"简短回应几句""语气冷淡、公事公办"——
+              私聊回复短不一定是毛病，也可能只是她还没被养熟。
+            </p>
+          </section>
 
-      {/* ② 阶段 / 告白 */}
-      <Panel variant="section">
-        <FieldLabel>剧情阶段</FieldLabel>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {[
-            ["flirting", "第一幕 · 暧昧", "好感度渐变，正常私聊"],
-            ["cheat", "第二幕 · 告白后", "承认意识，可给渐进提示"],
-            ["crashed", "第三幕 · 宕机", "私聊被本地拦截，不再调 AI"],
-          ].map(([stage, label, hint]) => {
-            const cur = narrator?.stage;
-            const on = cur === stage || (stage === "flirting" && cur === "normal");
-            return (
-              <Button variant="settings" key={stage} title={hint}
-                onClick={() => setNarrator?.(n => ({
-                  ...n, stage,
-                  confessed: stage === "cheat" ? true : stage === "flirting" ? false : n.confessed,
-                }))} style={{ fontSize: "var(--fs-xs)",
-                  color: on ? "var(--bg-panel)" : "var(--accent)",
-                  background: on ? "var(--accent)" : "var(--bg-panel)" }}>
-                {label}
-              </Button>
-            );
-          })}
-        </div>
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 6 }}>
-          正常玩法里阶段由剧情推进（好感满 100 → 点粉色感叹号告白 → 私聊累积 8 次宕机），
-          这里是调试用的强制切换。宕机在游戏内不可逆，从这里能掰回来。
-        </div>
-        {(narrator?.stage === "cheat" || narrator?.confessed) && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-            <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", flex: 1 }}>记忆碎片（累积到 8 触发宕机）</span>
-            <input
-              type="number" min="0" max="8" value={narrator?.memoryFragments ?? 0}
-              onChange={e => {
-                let v = parseInt(e.target.value) || 0;
-                v = Math.max(0, Math.min(8, v));
-                setNarrator?.(n => ({ ...n, memoryFragments: v }));
-              }} className="ui-input" style={{ width: 70 }}
-            />
-          </div>
-        )}
-      </Panel>
-
-      {/* ③ 私聊篇幅与 token */}
-      <Panel variant="section">
-        <FieldLabel>私聊篇幅 · 按好感度五档解锁</FieldLabel>
-        <div style={{ display: "grid", gap: 4 }}>
-          {AFFECTION_TIERS.map(t => {
-            const cur = affectionTier(narrator?.affection ?? 0).key === t.key;
-            const val = (cfg.narratorWhisperWords && cfg.narratorWhisperWords[t.key] != null)
-              ? cfg.narratorWhisperWords[t.key] : t.words;
-            return (
-              <div key={t.key} style={{
-                display: "flex", alignItems: "center", gap: 8, padding: "3px 6px", borderRadius: 0,
-                background: cur ? "var(--ink-tier-bg)" : "transparent",
-                border: `1px solid ${cur ? "var(--accent)" : "transparent"}`,
-              }}>
-                <span style={{ width: 16, color: cur ? "var(--accent)" : "var(--ink-faint)", fontSize: "var(--fs-2xs)" }}>{cur ? "▶" : ""}</span>
-                <span style={{ flex: 1, fontSize: "var(--fs-xs)", color: cur ? "var(--ink-tier-text)" : "var(--text-dim)" }}>
-                  {t.label}
-                  <span style={{ color: "var(--text-dim)", marginLeft: 6 }}>
-                    {t.key === "awake" ? "≥90" : `${t.min}–${AFFECTION_TIERS[AFFECTION_TIERS.indexOf(t) + 1].min}`}
-                  </span>
-                </span>
-                <input
-                  type="number" min="20" step="50" value={val}
-                  onChange={e => {
-                    const v = Math.max(20, parseInt(e.target.value) || t.words);
-                    patch({ narratorWhisperWords: { ...(cfg.narratorWhisperWords || {}), [t.key]: v } });
-                  }} className="ui-input" style={{ width: 70 }}
-                />
-                <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)" }}>字</span>
+          <section className="set-sec">
+            <div className="set-sec-head">
+              <h3 className="set-sec-title">剧情阶段</h3>
+              <span className="set-sec-aside">调试用的强制切换</span>
+            </div>
+            <div className="set-seg" data-fill role="group" aria-label="剧情阶段">
+              {STAGES.map(([id, label, hint]) => {
+                const on = stage === id || (id === "flirting" && (stage === "normal" || !stage));
+                return (
+                  <button key={id} type="button" className="set-seg-btn" aria-pressed={on} title={hint}
+                    onClick={() => setNarrator?.(n => ({
+                      ...n, stage: id,
+                      confessed: id === "cheat" ? true : id === "flirting" ? false : n.confessed,
+                    }))}>
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="set-note">
+              正常玩法里阶段由剧情推进：好感满 100 → 点粉色感叹号告白 → 私聊累积 8 次宕机。
+              宕机在游戏内不可逆，从这里能掰回来。
+            </p>
+            {(stage === "cheat" || narrator?.confessed) && (
+              <div className="set-row">
+                <span className="set-row-label set-row-grow">记忆碎片（累积到 8 触发宕机）</span>
+                <input type="number" min="0" max="8" className="ui-input set-num" aria-label="记忆碎片"
+                  value={narrator?.memoryFragments ?? 0}
+                  onChange={e => { const v = clampInt(e.target.value, 0, 8, 0); setNarrator?.(n => ({ ...n, memoryFragments: v })); }} />
               </div>
-            );
-          })}
-        </div>
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 6 }}>
-          ▶ 是当前好感度所在档。冷淡期她本就没什么话，篇幅跟着好感度一起解锁，
-          与文风、攻略档位同一条曲线。允许±30% 浮动；冷漠期的打断式回绝与宕机后的
-          空壳应答不受此值影响，仍是一句话。
+            )}
+          </section>
         </div>
 
-        <FieldLabel style={{ marginTop: 10 }}>私聊 token 输出上限</FieldLabel>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <input
-            type="number" min="1" max={CALL_TOKEN_LIMIT_MAX} step="100"
-            value={(cfg.callTokenLimits && cfg.callTokenLimits.narratorWhisper != null) ? cfg.callTokenLimits.narratorWhisper : DEFAULT_CALL_TOKEN_LIMITS.narratorWhisper}
-            onChange={e => {
-              let v = parseInt(e.target.value) || DEFAULT_CALL_TOKEN_LIMITS.narratorWhisper;
-              v = Math.max(1, Math.min(CALL_TOKEN_LIMIT_MAX, v));
-              patch({ callTokenLimits: { ...(cfg.callTokenLimits || DEFAULT_CALL_TOKEN_LIMITS), narratorWhisper: v } });
-            }} className="ui-input" style={{ width: 100 }}
-          />
-          <span style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)" }}>tok（与 API 配置里那一项是同一个值）</span>
-        </div>
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 4 }}>
-          这是 token 不是字数。带思考的模型思考 token 与正文共用这个额度，
-          给小了会出现"话说一半停在逗号上"。
-        </div>
-      </Panel>
+        <div className="set-col">
+          <section className="set-sec">
+            <div className="set-sec-head">
+              <h3 className="set-sec-title">私聊篇幅</h3>
+              <span className="set-sec-aside">随好感五档解锁</span>
+            </div>
+            <ul className="set-list">
+              {AFFECTION_TIERS.map((t, i) => {
+                const val = cfg.narratorWhisperWords?.[t.key] ?? t.words;
+                const range = t.key === "awake" ? "≥90" : `${t.min}–${AFFECTION_TIERS[i + 1].min}`;
+                return (
+                  <li key={t.key} className="set-list-row" data-current={current === t.key ? "" : undefined}>
+                    <span className="set-list-main">
+                      <span className="set-list-name">{t.label}</span>
+                      <span className="set-list-meta">好感 {range}{current === t.key ? "　眼下在这一档" : ""}</span>
+                    </span>
+                    <input type="number" min="20" step="50" className="ui-input set-num" aria-label={`${t.label}篇幅`}
+                      value={val}
+                      onChange={e => {
+                        const v = Math.max(20, parseInt(e.target.value) || t.words);
+                        patch({ narratorWhisperWords: { ...(cfg.narratorWhisperWords || {}), [t.key]: v } });
+                      }} />
+                    <span className="set-row-unit">字</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="set-note">
+              冷淡期她本就没什么话，篇幅跟着好感一起解锁，与文风同一条曲线。允许上下三成浮动；
+              冷漠期的打断式回绝与宕机后的空壳应答不受此值影响，仍是一句话。
+            </p>
+          </section>
 
-      {/* ④ 旁白专属世界书 */}
-      <Panel variant="section">
-        <FieldLabel>旁白专属世界书（只进私聊，不进主叙事）</FieldLabel>
-        <textarea
+          <section className="set-sec">
+            <div className="set-sec-head">
+              <h3 className="set-sec-title">私聊输出上限</h3>
+              <span className="set-sec-aside">与 API 配置里那一项是同一个值</span>
+            </div>
+            <div className="set-row">
+              <input type="number" min="1" max={CALL_TOKEN_LIMIT_MAX} step="100" className="ui-input set-num" data-wide aria-label="私聊输出上限"
+                value={whisperLimit}
+                onChange={e => {
+                  const v = clampInt(e.target.value, 1, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS.narratorWhisper);
+                  patch({ callTokenLimits: { ...(cfg.callTokenLimits || DEFAULT_CALL_TOKEN_LIMITS), narratorWhisper: v } });
+                }} />
+              <span className="set-row-unit">token</span>
+            </div>
+            <p className="set-note">
+              这是 token 不是字数。带思考的模型思考与正文共用这个额度，给小了会出现"话说一半停在逗号上"。
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <section className="set-sec">
+        <div className="set-sec-head">
+          <h3 className="set-sec-title">旁白专属世界书</h3>
+          <span className="set-sec-aside">只进私聊，不进主叙事　当前 <b>{(cfg.narratorLorebook || "").length}</b> 字</span>
+        </div>
+        <textarea className="ui-input" rows={7} aria-label="旁白专属世界书"
           value={cfg.narratorLorebook ?? ""}
           onChange={e => patch({ narratorLorebook: e.target.value })}
-          placeholder={"写在这里的内容只会注入私聊通道，主叙事看不到。\n适合放：她的来历、她对玩家的私下看法、想让她一直记住的梗、\n以及任何你希望她在私聊里知道、但不该影响正常剧情叙事的设定。\n留空则完全不注入这一段。"} className="ui-input" style={{ minHeight: 110, resize: "vertical", lineHeight: 1.6 }}
-        />
-        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text-dim)", marginTop: 4 }}>
-          当前 {(cfg.narratorLorebook || "").length} 字。这段拼在私聊 system prompt 里，
-          会占用上下文，别写太长。
-        </div>
-      </Panel>
+          placeholder={"写在这里的内容只会注入私聊通道，主叙事看不到。\n适合放：她的来历、她对玩家的私下看法、想让她一直记住的梗，\n以及任何你希望她在私聊里知道、但不该影响正常剧情叙事的设定。\n留空则完全不注入这一段。"} />
+        <p className="set-note">这段拼在私聊的系统提示里，会占用上下文，别写太长。</p>
+      </section>
     </div>
   );
 }

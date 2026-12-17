@@ -42,35 +42,34 @@ export default function DualCallFields({
         <div className="call-mode-reveal" data-open={tuneOpen ? "" : undefined} aria-hidden={!tuneOpen}>
           <div className="call-mode-reveal-inner" inert={!tuneOpen}>
             <FieldLabel>默认提取模型（所有意图共用，空则沿用主模型；填了小模型渠道时以渠道为准）</FieldLabel>
-            <div style={{ display: "flex", gap: 6 }}>
-              <input className="ui-input" style={{ flex: 1 }} aria-label="默认提取模型"
+            <div className="set-row">
+              <input className="ui-input set-row-grow" aria-label="默认提取模型"
                 value={cfg.extractionModel || ""}
                 onChange={(e) => patch({ extractionModel: e.target.value })}
                 placeholder={`留空则使用主模型 ${getApiModel(cfg)}`} />
-              <Button variant="settings" style={{ whiteSpace: "nowrap", opacity: modelStatus === "loading" ? 0.5 : 1 }}
+              <Button variant="settings" aria-busy={modelStatus === "loading"}
                 onClick={modelStatus === "loading" ? undefined : () => handleDetectModels("extractionModel")}>
                 {modelStatus === "loading" && modelPickerTarget === "extractionModel" ? "检测中…" : "检测"}
               </Button>
             </div>
             {picker("extractionModel", cfg.extractionModel, (m) => patch({ extractionModel: m }))}
 
-            <FieldLabel style={{ marginTop: 10 }}>各意图单独指定模型（空则使用默认提取模型）</FieldLabel>
+            <FieldLabel>各意图单独指定模型（空则使用默认提取模型）</FieldLabel>
             <div className="dual-call-tune-hint">
               每行都是可填写的输入框，灰字是当前会沿用的模型。要为某个意图单独指定，直接填写，或点「检测」从列表里挑。
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 6 }}>
+            <div className="set-stack">
               {EXTRACTION_INTENT_LABELS.map(([key, label]) => {
                 const cur = cfg.extractionModels?.[key] ?? "";
                 const placeholder = cfg.extractionModel || getApiModel(cfg) || "主模型";
                 const setIntent = (m) => patch({ extractionModels: { ...(cfg.extractionModels || {}), [key]: m } });
                 return (
                   <div key={key}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ width: 120, fontSize: "var(--fs-xs)", color: "var(--text-dim)", flexShrink: 0 }}>{label}</span>
-                      <input className="ui-input" aria-label={`${label}的提取模型`}
-                        style={{ flex: 1, borderColor: cur ? "var(--ink-edge-active)" : "var(--border)" }}
+                    <div className="set-row">
+                      <span className="set-row-label" data-wide="">{label}</span>
+                      <input className="ui-input set-row-grow" aria-label={`${label}的提取模型`} data-filled={cur ? "" : undefined}
                         value={cur} onChange={(e) => setIntent(e.target.value)} placeholder={placeholder} />
-                      <Button variant="settings" style={{ whiteSpace: "nowrap", fontSize: "var(--fs-2xs)", padding: "4px 8px", flexShrink: 0, opacity: modelStatus === "loading" ? 0.5 : 1 }}
+                      <Button variant="settings" data-size="sm" aria-busy={modelStatus === "loading"}
                         onClick={modelStatus === "loading" ? undefined : () => handleDetectModels(key)}>
                         {modelStatus === "loading" && modelPickerTarget === key ? "检测中…" : "检测"}
                       </Button>
@@ -80,9 +79,9 @@ export default function DualCallFields({
                 );
               })}
             </div>
-            <div style={{ fontSize: "var(--fs-2xs)", color: "var(--ink-note-teal)", lineHeight: 1.5 }}>
-              优先级：小模型渠道（填全时整套接管）→ 意图专属模型 → 默认提取模型 → 主模型。
-            </div>
+            <p className="set-note">
+              优先级：小钥匙（填全时整套接管）→ 意图专属模型 → 默认提取模型 → 主模型。
+            </p>
           </div>
         </div>
       </div>
