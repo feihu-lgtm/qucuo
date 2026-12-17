@@ -3843,3 +3843,62 @@ button.quest-choice-btn { font-family: inherit; line-height: inherit; }
 .topbar-shichen-dial-alias { font-size: var(--fs-xs); }
 .topbar-shichen-dial-span { font-size: var(--fs-xs); opacity: .75; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .topbar-shichen-dial { transition: none; } }
+
+/* ── 行囊 · 重排 ──
+   分栏：七个分栏在窄栏里换行排成小签（不再硬塞四列网格，长名带件数会挤进隔壁格）；名字与件数之间留空，
+   选中金框金字（与设置、图鉴一致，和一级页签的朱红下划线分开层级），空栏压暗仍可点。
+   物件行：小图、名字（品阶另起一行压小）、右侧角标；已披挂金框，可用/可穿压暗提示。
+   分区：标题左、件数右，说明另起一行。 */
+.ui-tabs.pack-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 12px;
+  margin-bottom: 12px;
+}
+.pack-tabs > .ui-btn[data-variant="chrome"] {
+  justify-content: center;
+  height: auto;
+  min-height: 28px;
+  padding: 0 10px;
+  margin: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-sub);
+  letter-spacing: 1px;
+  transition: border-color var(--dur) var(--ease-ink), color var(--dur) var(--ease-ink), background-color var(--dur) var(--ease-ink);
+}
+.pack-tabs > .ui-btn[data-variant="chrome"]:hover { border-color: color-mix(in srgb, var(--gold) 55%, var(--hairline)); color: var(--text); }
+.pack-tabs > .ui-btn[data-variant="chrome"][aria-selected="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  color: var(--gold-bright);
+}
+.pack-tab-label { display: inline-flex; align-items: baseline; gap: 5px; }
+.pack-tab-count { margin-left: 0; }
+.pack-tabs > .ui-btn[aria-selected="true"] .pack-tab-label,
+.pack-tabs > .ui-btn[aria-selected="true"] .pack-tab-count { color: var(--gold-bright); }
+
+.pack-sec { margin-bottom: 14px; }
+.pack-sec-head { justify-content: space-between; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.pack-sec-count { font-size: var(--fs-2xs); letter-spacing: 0; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.pack-sec-hint { margin: -2px 0 6px; font-size: var(--fs-2xs); line-height: 1.6; color: var(--text-dim); }
+
+.pack-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 40px;
+  padding: 4px 4px 4px 2px;
+  transition: background-color var(--dur) var(--ease-ink);
+}
+.pack-row:hover { background: color-mix(in srgb, var(--gold) 4%, transparent); }
+.pack-row-art { justify-content: center; width: 28px; height: 28px; }
+.pack-row-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pack-row-name { overflow-wrap: anywhere; line-height: 1.45; }
+.pack-row-q { font-size: var(--fs-2xs); line-height: 1.4; color: var(--text-dim); }
+.pack-row-tag { font-size: var(--fs-2xs); letter-spacing: 1px; color: var(--text-dim); white-space: nowrap; }
+.pack-row-tag[data-kind="on"] { padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent); color: var(--gold); }
+.pack-row-tag[data-kind="count"] { color: var(--text-sub); }
