@@ -22,11 +22,12 @@ function ItemRow({ it, rowKey }) {
   const color = isObj ? (QUALITY_COLOR[quality] || "var(--warn)") : "var(--text)";
   const dishLike = isObj && (it.dishBox || isPackedDishItem(it));
   const canConsume = !!(dishLike || (isObj && it.consumable) || CATALOG_INDEX[name]?.consumable || recipeNameOfItem(it));
-  const tag = isObj && it.equipped ? "已披挂"
-    : isObj && it.dishBox ? `${it.portions}份`
-    : canConsume ? "用"
-    : (isObj && ["weapon", "armor", "accessory"].includes(it.category)) ? "穿"
-    : "";
+  // 右侧角标：已披挂（金框）、食盒份数、可用、可穿；什么都不是就不标
+  const [tag, tagKind] = isObj && it.equipped ? ["已披挂", "on"]
+    : isObj && it.dishBox ? [`${it.portions}份`, "count"]
+    : canConsume ? ["可用", "hint"]
+    : (isObj && ["weapon", "armor", "accessory"].includes(it.category)) ? ["可穿", "hint"]
+    : ["", ""];
   const tierLabel = isObj && it.dishBox ? it.dishTier : (isObj && quality !== "白" ? itemTier(it).name : "");
   return (
     <div key={rowKey} onClick={() => setActiveItemMenu({ item: it, mode: "inventory", canConsume })} className="pack-row">
@@ -39,20 +40,26 @@ function ItemRow({ it, rowKey }) {
       >
         <ItemIcon item={it} size="xs" />
       </button>
-      <span className="pack-row-name" style={{ color }}>
-        {name}{tierLabel ? <span className="pack-row-q">（<TierName tier={itemTier(it).tier} glow={it.glow}>{tierLabel}</TierName>）</span> : ""}
+      <span className="pack-row-main">
+        <span className="pack-row-name" style={{ color }}>{name}</span>
+        {tierLabel && <span className="pack-row-q"><TierName tier={itemTier(it).tier} glow={it.glow}>{tierLabel}</TierName></span>}
       </span>
-      {tag && <span className="pack-row-tag">{tag}</span>}
+      {tag && <span className="pack-row-tag" data-kind={tagKind}>{tag}</span>}
     </div>
   );
 }
 
 const dishRow = (dish) => <ItemRow key={dish.id} rowKey={dish.id} it={dish} />;
 
-function Section({ label, sub, children, empty }) {
+// 分区：标题左、件数右，说明另起一行压暗
+function Section({ label, count, sub, children, empty }) {
   return (
-    <div className="right-section">
-      <div className="panel-sec-label">{label}{sub ? <span className="panel-sec-sub"> {sub}</span> : null}</div>
+    <div className="right-section pack-sec">
+      <div className="panel-sec-label pack-sec-head">
+        <span>{label}</span>
+        {count ? <span className="pack-sec-count">{count}</span> : null}
+      </div>
+      {sub ? <div className="pack-sec-hint">{sub}</div> : null}
       {children}
       {empty && <div className="panel-empty-dim">空空如也</div>}
     </div>
@@ -66,7 +73,7 @@ export default function InventoryModule({ inv }) {
   const view = bagView(inv, time, varTree);
   const show = (key) => tab === "all" || tab === key;
   const rowsOf = (indices) => indices.map((i) => <ItemRow key={typeof inv[i] === "object" ? (inv[i].id || i) : i} rowKey={i} it={inv[i]} />);
-  // 分栏名与件数分开排：件数缩小压暗，空栏整格压暗（仍可点），见 panels.css「背包分栏」。
+  // 分栏是一排可换行的小签：名字与件数之间留空，空栏压暗（仍可点），见 panels.css「背包分栏」。
   const tabs = BAG_TABS.map((t) => {
     const n = view.counts[t.key] || 0;
     return {
@@ -83,10 +90,10 @@ export default function InventoryModule({ inv }) {
     <>
       <Tabs items={tabs} value={tab} onChange={setTab} ariaLabel="背包分栏" className="pack-tabs" />
       {show("gear") && (view.sections.gear.length > 0 || tab === "gear") && (
-        <Section label={SECTION_LABEL.gear} empty={!view.sections.gear.length}>{rowsOf(view.sections.gear)}</Section>
+        <Section label={SECTION_LABEL.gear} count={view.sections.gear.length} empty={!view.sections.gear.length}>{rowsOf(view.sections.gear)}</Section>
       )}
       {show("food") && (view.counts.food > 0 || tab === "food") && (
-        <Section label={SECTION_LABEL.food} sub={view.dishes.length ? `食盒 ${view.dishes.length} 样 · 点开可吃可送人` : ""} empty={!view.counts.food}>
+        <Section label={SECTION_LABEL.food} count={view.counts.food} sub={view.dishes.length ? `其中食盒 ${view.dishes.length} 样，点开可吃、可送人` : ""} empty={!view.counts.food}>
           {view.dishes.map(dishRow)}
           {rowsOf(view.sections.food)}
         </Section>
@@ -95,13 +102,13 @@ export default function InventoryModule({ inv }) {
         ? <Section label="食材" empty />
         : <FoodPouch view={view.pouch} />)}
       {show("med") && (view.sections.med.length > 0 || tab === "med") && (
-        <Section label={SECTION_LABEL.med} empty={!view.sections.med.length}>{rowsOf(view.sections.med)}</Section>
+        <Section label={SECTION_LABEL.med} count={view.sections.med.length} empty={!view.sections.med.length}>{rowsOf(view.sections.med)}</Section>
       )}
       {show("quest") && (view.sections.quest.length > 0 || tab === "quest") && (
-        <Section label={SECTION_LABEL.quest} empty={!view.sections.quest.length}>{rowsOf(view.sections.quest)}</Section>
+        <Section label={SECTION_LABEL.quest} count={view.sections.quest.length} empty={!view.sections.quest.length}>{rowsOf(view.sections.quest)}</Section>
       )}
       {show("misc") && (view.sections.misc.length > 0 || tab === "misc") && (
-        <Section label={SECTION_LABEL.misc} sub="点击看介绍" empty={!view.sections.misc.length}>{rowsOf(view.sections.misc)}</Section>
+        <Section label={SECTION_LABEL.misc} count={view.sections.misc.length} empty={!view.sections.misc.length}>{rowsOf(view.sections.misc)}</Section>
       )}
       {tab === "all" && view.counts.all === 0 && <Section label="包袱" empty />}
     </>

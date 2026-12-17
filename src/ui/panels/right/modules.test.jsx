@@ -82,7 +82,7 @@ describe("extracted right-panel modules", () => {
       { id: "b", name: "青锋剑", category: "weapon", quality: "白" },
     ] });
     expect(html).toContain("食材袋 · 1/40 份");
-    expect(html).toContain("武器装备</div>");
+    expect(html).toContain("<span>武器装备</span>");
     expect(html).toContain("青锋剑");
     const pouch = html.slice(html.indexOf("food-pouch"));
     expect(pouch).not.toContain("style="); // 食材袋零内联样式
@@ -94,8 +94,8 @@ describe("extracted right-panel modules", () => {
       { id: "k", name: "废弃小屋钥匙", category: "misc", quality: "白", tags: ["钥匙", "任务"] },
     ] });
     for (const label of ["武器装备", "食品", "食材", "药品", "任务道具", "杂物"]) expect(html).toContain(label);
-    expect(html).toContain("药品</div>");
-    expect(html).toContain("任务道具</div>");
+    expect(html).toContain("<span>药品</span>");
+    expect(html).toContain("<span>任务道具</span>");
     // 分栏件数拆开排：名字与件数分两个 span，空栏标 data-empty
     expect(html).toContain('<span class="pack-tab-label">药品<span class="pack-tab-count">1</span></span>');
     expect(html).toContain('<span class="pack-tab-label" data-empty="">食材</span>');
