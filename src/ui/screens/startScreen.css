@@ -1,0 +1,104 @@
+/* ── 开始界面 · 升级 ──
+   与设置、图鉴同一路：墨底、细线，金色点出指向与选中；朱红仍只给「开始游戏」这一个主行动。
+   这里只加外观与动效，占屏、滚动与手机断点仍由 mobile.css 管；水墨晕开的转场不动。
+   动效两处：打开首页时题图落定、菜单自上而下依次显出；进读档子菜单时整块从右滑入。 */
+
+/* 侧板右缘：一道压暗的金线，和设置、图鉴面板的边同色 */
+.start-screen-root .start-screen-content { border-right-color: color-mix(in srgb, var(--gold) 22%, var(--hairline)); }
+
+/* ── 菜单与存档项：指向时左缘金线自中间长满，题字转金 ── */
+.start-screen-root .start-screen-menu-item,
+.start-screen-root .start-screen-panel-item { position: relative; }
+.start-screen-root .start-screen-menu-item::before,
+.start-screen-root .start-screen-panel-item::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--gold);
+  transform: scaleY(0);
+  transition: transform 0.3s var(--ease-ink);
+}
+.start-screen-root .start-screen-menu-item:not(:disabled):hover::before,
+.start-screen-root .start-screen-menu-item:focus-visible::before,
+.start-screen-root .start-screen-panel-item:hover::before,
+.start-screen-root .start-screen-panel-item:focus-visible::before { transform: scaleY(1); }
+.start-screen-root .start-screen-menu-item:not(:disabled):hover,
+.start-screen-root .start-screen-panel-item:hover { background: color-mix(in srgb, var(--gold) 5%, transparent); }
+.start-screen-root .start-screen-menu-label,
+.start-screen-root .start-screen-panel-label { transition: color 0.22s var(--ease-ink), letter-spacing 0.32s var(--ease-ink); }
+.start-screen-root .start-screen-menu-item:not(:disabled):hover .start-screen-menu-label { color: var(--gold-bright); letter-spacing: 8px; }
+.start-screen-root .start-screen-panel-item:hover .start-screen-panel-label { color: var(--gold-bright); }
+.start-screen-root .start-screen-menu-sub,
+.start-screen-root .start-screen-panel-meta { transition: color 0.22s var(--ease-ink); }
+.start-screen-root .start-screen-menu-item:not(:disabled):hover .start-screen-menu-sub,
+.start-screen-root .start-screen-panel-item:hover .start-screen-panel-meta { color: var(--text-sub); }
+.start-screen-root .start-screen-menu-item:focus-visible,
+.start-screen-root .start-screen-panel-item:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.start-screen-root .start-screen-menu-item:not(:disabled):active,
+.start-screen-root .start-screen-panel-item:active { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+
+/* ── 打开首页的一刻：题图落定，菜单依次显出，页脚最后淡入 ──
+   从设置回来（data-enter="settings"）沿用原有的回位动画，离场时（data-leaving）由墨晕接管，这里都不插手。 */
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-title { animation: start-title-in 620ms var(--ease-out) 40ms both; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item { animation: start-item-in 460ms var(--ease-out) 140ms both; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item:nth-child(2) { animation-delay: 190ms; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item:nth-child(3) { animation-delay: 240ms; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item:nth-child(4) { animation-delay: 290ms; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item:nth-child(5) { animation-delay: 340ms; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item:nth-child(6) { animation-delay: 390ms; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-menu-item:nth-child(7) { animation-delay: 440ms; }
+.start-screen-root:not([data-enter]):not([data-leaving]) .start-screen-bottom-bar { animation: motion-fade 520ms ease-out 420ms both; }
+
+/* ── 读档子菜单 ── */
+.start-screen-root .start-screen-load-panel { animation: start-panel-in 0.32s var(--ease-ink) both; }
+.start-screen-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.start-screen-panel-head .start-screen-panel-title { flex: 1; min-width: 0; padding: 0; border-bottom: none; text-align: center; }
+.start-screen-panel-head .start-screen-back-button {
+  margin-top: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  transition: color var(--dur) var(--ease-ink);
+}
+.start-screen-panel-head .start-screen-back-button:hover,
+.start-screen-panel-head .start-screen-back-button:focus-visible { color: var(--gold-bright); }
+.start-screen-panel-count { flex: none; min-width: 3em; text-align: right; font-size: var(--fs-xs); letter-spacing: 1px; color: var(--text-dim); }
+.start-screen-panel-label { display: inline-flex; align-items: center; gap: 8px; }
+.start-screen-panel-tag {
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+  color: var(--gold);
+  font-size: var(--fs-2xs);
+  letter-spacing: 2px;
+  line-height: 1.6;
+}
+.start-screen-panel-dot { color: var(--border); }
+.start-screen-root .start-screen-load-panel-list .start-screen-panel-item { animation: start-item-in 380ms var(--ease-out) both; }
+.start-screen-root .start-screen-load-panel-list .start-screen-panel-item:nth-child(2) { animation-delay: 40ms; }
+.start-screen-root .start-screen-load-panel-list .start-screen-panel-item:nth-child(3) { animation-delay: 80ms; }
+.start-screen-root .start-screen-load-panel-list .start-screen-panel-item:nth-child(4) { animation-delay: 120ms; }
+.start-screen-root .start-screen-load-panel-list .start-screen-panel-item:nth-child(n+5) { animation-delay: 160ms; }
+
+/* ── 页脚：文字链接指向转金；电脑上与菜单之间隔一道细线 ── */
+.start-screen-root .start-screen-link:hover { color: var(--gold-bright); border-bottom-color: var(--gold); }
+.start-screen-root .start-screen-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.start-screen-root .start-screen-lang-switch .start-screen-link[data-active] { color: var(--gold-bright); }
+.start-screen-root .start-bg-toggle { transition: border-color var(--dur) var(--ease-ink), color var(--dur) var(--ease-ink); }
+.start-screen-root .start-bg-toggle:hover { border-color: var(--gold); color: var(--gold-bright); }
+.start-screen-root .start-bg-toggle:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+@media (min-width: 768px) {
+  .start-screen-root .start-screen-footer { padding-top: 14px; border-top: 1px solid var(--hairline); }
+}
+
+@keyframes start-panel-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
