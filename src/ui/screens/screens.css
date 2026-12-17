@@ -1810,7 +1810,7 @@
   color: var(--text-dim);
 }
 .start-screen-footer-separator { width: 1px; height: 10px; background: var(--border); }
-/* 首页中英切换（i18n/entryCopy.js）：当前语言不加下划线、用正文色，另一个保持链接样式 */
+/* 首页中英切换（ui/entry/copy.js）：当前语言不加下划线、用正文色，另一个保持链接样式 */
 .start-screen-lang-switch { display: inline-flex; align-items: center; gap: 4px; }
 .start-screen-lang-switch .start-screen-link[data-active] { color: var(--ink-text); border-bottom-color: transparent; cursor: default; }
 /* 英文模式才出现：游戏简介与覆盖范围说明，跟副题一样居中、压低一档 */

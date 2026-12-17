@@ -14,6 +14,7 @@ import { styles } from "./startScreenStyles.js";
 import { ENTRY_COPY } from "../entry/copy.js";
 import { useEntryLang } from "../entry/useEntryLang.js";
 import { startMenuItems } from "../entry/startMenu.js";
+import "./startScreen.css";
 import { BATH_CG_ENABLED, ENABLED_START_BG_MODES, START_INTRO_ENABLED, startBgStyle, useStartBgMode } from "../entry/startBgMode.js";
 import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewport.js";
 import { useViewport } from "../hooks/useViewport.js";
@@ -77,25 +78,44 @@ function TitleBlock({ t, lang }) {
   );
 }
 
-function SubPanel({ title, backLabel, onBack, children }) {
+// 子菜单（读档）：标题行左边一枚「← 返回」、中间题名、右边份数；下面一列存档，过长时在面板里滚。
+function SubPanel({ title, count, backLabel, onBack, children }) {
   return (
     <div className="start-screen-load-panel" style={styles.loadPanel}>
-      <div className="entry-label start-screen-panel-title">{title}</div>
+      <div className="start-screen-panel-head">
+        <button type="button" className="entry-btn start-screen-back-button" data-variant="text" onClick={onBack}>
+          ← {backLabel}
+        </button>
+        <span className="entry-label start-screen-panel-title">{title}</span>
+        {count && <span className="start-screen-panel-count">{count}</span>}
+      </div>
       <div className="start-screen-load-panel-list">{children}</div>
-      <button type="button" className="entry-btn start-screen-back-button" data-variant="text" onClick={onBack}>
-        {backLabel}
-      </button>
     </div>
   );
 }
 
-function PanelItem({ label, meta, onClick }) {
+// 一份存档：上面名字（自动存档带金色角签），下面一行进度来源与存档时间
+function PanelItem({ label, tag, meta, time, onClick }) {
   return (
     <button type="button" className="start-screen-panel-item" onClick={onClick}>
-      <span className="start-screen-panel-label">{label}</span>
-      {meta && <span className="start-screen-panel-meta">{meta}</span>}
+      <span className="start-screen-panel-label">
+        {label}
+        {tag && <span className="start-screen-panel-tag">{tag}</span>}
+      </span>
+      {(meta || time) && (
+        <span className="start-screen-panel-meta">
+          {meta}{meta && time && <span className="start-screen-panel-dot" aria-hidden="true"> · </span>}{time}
+        </span>
+      )}
     </button>
   );
+}
+
+// 存档时间：中文「12月17日 11:03」，英文「Dec 17, 11:03 AM」
+function saveTime(ts, lang) {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(lang === "en" ? "en-US" : "zh-CN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 // 水墨晕开：外圈一层更淡的墨晕领在前面，主层随后铺满；点击处荡出两圈金色涟漪。
@@ -240,16 +260,17 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   let body;
   if (panel === "load") {
     body = (
-      <SubPanel title={t.chooseSave} backLabel={t.back} onBack={() => setPanel(null)}>
+      <SubPanel title={t.chooseSave} count={t.slotCount(slots.length + (hasAutoSave ? 1 : 0))} backLabel={t.back} onBack={() => setPanel(null)}>
         {hasAutoSave && (
           // null 约定为「读取自动存档」，main.jsx 里转成 "auto"
-          <PanelItem label={t.autoSave} meta={t.autoSaveSub} onClick={() => onLoadSlot(null)} />
+          <PanelItem label={t.autoSave} tag={t.autoTag} meta={t.autoSaveSub} onClick={() => onLoadSlot(null)} />
         )}
         {slots.map((s) => (
           <PanelItem
             key={s.id}
             label={s.label}
-            meta={`${s.presetName}　${new Date(s.savedAt).toLocaleString()}`}
+            meta={s.presetName}
+            time={saveTime(s.savedAt, lang)}
             onClick={() => onLoadSlot(s.id)}
           />
         ))}
