@@ -18,6 +18,7 @@ import {
   beginPanelMorph, capture, captureList, consumeCapture, finishPanelMorph, play, playList, revealFrom, withFollowing,
 } from "../motion/flip.js";
 import NpcAvatar from "./NpcAvatar.jsx";
+import KeyStar from "./KeyStar.jsx";
 import { npcDisplayArtUrl } from "../art/art.js";
 import { gameStore } from "../../store/gameStore.js";
 import { useArtTier } from "../../store/sessionUiStore.js";
@@ -161,7 +162,7 @@ export default function NpcActionMenu({ npc, inv, initialZoom = false, onClose, 
           />
         )}
         <div className="npc-menu-head-text">
-          <div className="npc-menu-title">{npc.name}{npc.intimate ? " ♥" : ""}</div>
+          <div className="npc-menu-title">{npc.name}<KeyStar name={npc.name} />{npc.intimate ? " ♥" : ""}</div>
           <div className="npc-menu-brief">{npc.brief}</div>
         </div>
       </div>

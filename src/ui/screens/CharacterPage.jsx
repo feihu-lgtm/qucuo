@@ -12,6 +12,7 @@ import ModalShell from "../primitives/ModalShell.jsx";
 import { Button } from "../primitives/index.js";
 import { openLedgerFromCharacterPage } from "./jianghuLife/jianghuLifeNav.js";
 import NpcAvatar from "../components/NpcAvatar.jsx";
+import KeyStar from "../components/KeyStar.jsx";
 import { giftableItems } from "../../store/bagView.js";
 import { gameStore } from "../../store/gameStore.js";
 
@@ -57,7 +58,7 @@ export default function CharacterPage({ varTree, claimedMilestones, onClaimMiles
                 <NpcAvatar name={name} size="md" />
                 <div className="char-card-meta">
                   <div className="char-card-name">
-                    <span>{name}</span>
+                    <span>{name}<KeyStar name={name} /></span>
                     {milestone && <span className="char-card-milestone">● 任务</span>}
                   </div>
                   <div className="char-card-aff">{npcAffectionLabel(affection)}</div>

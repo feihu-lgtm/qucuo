@@ -7,6 +7,7 @@ import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import CodexScreen from "./CodexScreen.jsx";
 import { startMenuItems } from "../entry/startMenu.js";
 import { ENTRY_COPY } from "../entry/copy.js";
+import { KEY_CHARACTERS, isKeyCharacter } from "../../domain/data/npc/keyCharacters.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -17,7 +18,7 @@ describe("图鉴 · 每个地方的谁", () => {
   const btn = (sel, text) => [...document.querySelectorAll(sel)].find((b) => b.textContent.includes(text));
 
   it("据点页签 → 屋子卡 → 人物卡 → 详情摊开字段与立绘", () => {
-    act(() => root.render(<CodexScreen home onClose={() => {}} />));
+    act(() => root.render(<CodexScreen home initialTab="npc" onClose={() => {}} />));
     expect(document.querySelectorAll(".rdv-district").length).toBeGreaterThan(10);
     act(() => btn(".rdv-district", "鱼定村").click());
     const room = document.querySelector(".rdv-room");
@@ -32,13 +33,39 @@ describe("图鉴 · 每个地方的谁", () => {
   });
 
   it("江湖行走里能挑同行伙伴，伙伴有多张立绘可切", () => {
-    act(() => root.render(<CodexScreen home onClose={() => {}} />));
+    act(() => root.render(<CodexScreen home initialTab="npc" onClose={() => {}} />));
     act(() => btn(".rdv-district", "江湖行走").click());
     act(() => btn(".rdv-room", "同行伙伴").click());
-    const names = [...document.querySelectorAll(".codex-npc-name")].map((n) => n.textContent);
+    const names = [...document.querySelectorAll(".codex-npc-name")].map((n) => n.textContent.replace("★", ""));
     expect(names).toContain("雪豹");
     act(() => btn(".codex-npc-card", "雪豹").click());
+    expect(btn(".codex-npc-card", "雪豹").querySelector(".key-star")).toBeTruthy();
     expect(document.querySelector(".cps-art-main img")).toBeTruthy();
+  });
+});
+
+describe("图鉴 · 重要角色", () => {
+  let host; let root;
+  beforeEach(() => { host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); });
+  afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerHTML = ""; });
+
+  it("图鉴默认打开最前面的「重要角色」页：十五位都在，分两组，详情写明「重要角色」，头像角上带星", () => {
+    act(() => root.render(<CodexScreen home onClose={() => {}} />));
+    expect(document.querySelector(".codex-tab[data-on='true']").textContent).toContain("重要角色");
+    const names = [...document.querySelectorAll(".codex-key-name")].map((n) => n.textContent.replace("★", ""));
+    for (const n of KEY_CHARACTERS) expect(names).toContain(n);
+    expect([...document.querySelectorAll(".codex-key-group .codex-place-title")].map((t) => t.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining("立绘较全"), expect.stringContaining("待补立绘")]),
+    );
+    expect(document.querySelector(".cps .key-badge").textContent).toContain("重要角色");
+    expect(document.querySelectorAll(".codex-key-card .npc-ava-key").length).toBe(KEY_CHARACTERS.length);
+  });
+
+  it("化形同伴的兽名与人名都标星", () => {
+    expect(isKeyCharacter("白栖雪")).toBe(true);
+    expect(isKeyCharacter("雪豹")).toBe(true);
+    expect(isKeyCharacter("珍珠")).toBe(true);
+    expect(isKeyCharacter("花嫂")).toBe(false);
   });
 });
 

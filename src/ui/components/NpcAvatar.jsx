@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { npcDisplayArtUrl } from "../art/art.js";
 import { gameStore } from "../../store/gameStore.js";
+import { isKeyCharacter } from "../../domain/data/npc/keyCharacters.js";
 
 // 统一人物头像框（夜色精修 · 镂空水墨底）：
 //   size: xs(22px) | sm(28px) | md(40px) | lg(56px) | xl(92px) | dossier(144px)
 //   有图时显示 transparent cutout webp；缺图或加载失败时优雅降级为单字印章，永不破图。
+//   重要角色（keyCharacters.js 名册）右上角一颗小金星，游戏里、图鉴里凡用到头像处都一眼认得出。
 export default function NpcAvatar({
   name = "",
   size = "md",
@@ -70,6 +72,7 @@ export default function NpcAvatar({
       ) : (
         <span className="npc-ava-seal" aria-hidden="true">{sealText}</span>
       )}
+      {isKeyCharacter(name) && <span className="npc-ava-key" title="重要角色" aria-label="重要角色">★</span>}
     </span>
   );
 }

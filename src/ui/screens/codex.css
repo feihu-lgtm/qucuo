@@ -67,3 +67,22 @@
   .gallery-pane { padding: 10px; }
 }
 .codex-people-main .rdv-districts, .codex-people-main .rdv-rooms { flex: none; overflow-y: visible; }
+
+/* 重要角色页：一句说明，两组大卡（立绘较全 / 待补立绘），点卡右边摊开这个人 */
+.codex-key-lead { margin: 0 0 4px; font-size: var(--fs-sm); line-height: 1.8; color: var(--text-sub); }
+.codex-key-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.codex-key-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.codex-key-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 8px 10px; border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--card-border));
+  background: var(--bg-item); color: var(--text); font-family: inherit; cursor: pointer;
+  transition: border-color var(--dur) var(--ease-ink), background-color var(--dur) var(--ease-ink);
+}
+.codex-key-card:hover { border-color: color-mix(in srgb, var(--gold) 70%, var(--card-border)); background: color-mix(in srgb, var(--gold) 5%, var(--bg-item)); }
+.codex-key-card[data-on="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+.codex-key-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.codex-key-name { margin-top: 4px; font-size: var(--fs-md); letter-spacing: 0.12em; }
+.codex-key-count { font-size: var(--fs-xs); color: var(--gold); }
+.codex-key-count[data-few] { color: var(--danger-text); }
+.codex-key-where { font-size: var(--fs-2xs); color: var(--text-dim); text-align: center; }
+.cps > .key-badge { align-self: center; }
