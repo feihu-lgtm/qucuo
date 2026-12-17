@@ -43,7 +43,7 @@ import { useWorldRulesRunner } from "./app/hooks/useWorldRulesRunner.js";
 import { DEFAULT_PRESETS } from "./engine/newGame.js";
 import { selectEffectiveStats } from "./features/stats/logic.js";
 import { hasApiCredentials } from "./infra/apiConfig.js";
-import { centerReach, SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/screens/settingsTransition.js";
+import { centerReach, SETTINGS_STAGE_LEAVE_MS, settingsBackdropStyle, transitionDelay } from "./ui/entry/transition.js";
 import { useQuestSceneOpening } from "./app/hooks/useQuestSceneOpening.js";
 const ApiSetupStep = lazy(() => import("./ui/screens/ApiSetupStep.jsx"));
 
@@ -420,7 +420,8 @@ export default function MudRPG({ initialLoadSlotId = null, initialOpenSettings =
   }, []);
   const overlayHost = <OverlayHost ctx={overlayCtx} apiReady={apiReady} apiStepWalked={apiStepWalked}
     beforeCloseSettings={settingsOnly ? leaveSettingsStage : undefined}
-    onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart("settings"); }} />;
+    onCloseInitialSettings={() => { if (bootedForSettingsRef.current) returnToStart("settings"); }}
+    onReturnToStart={() => returnToStart()} />;
   const layout = buildLayoutCtx({
     ui, game, overlayHost, autosave, actions, activeBuffs, activeConditions, addLog, jotNote,
   });

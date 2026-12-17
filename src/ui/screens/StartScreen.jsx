@@ -3,7 +3,7 @@
 // 右侧露出压暗的背景卷轴。菜单是一列文字行，朱红竖线只标「开始游戏」这一个主行动；
 // 分组之间用一像素细线隔开，不用描边方框、投影和 emoji。样式在 screens.css。
 
-import { bloomOrigin, farthestCorner, settingsBackdropStyle } from "./settingsTransition.js";
+import { bloomOrigin, farthestCorner, settingsBackdropStyle } from "../entry/transition.js";
 import React, { lazy, Suspense, useState, useEffect, useMemo } from "react";
 import { NIGHT_VARS } from "../../utils/theme.js";
 import { listSlots, loadAutoSave } from "../../infra/saves.js";
@@ -11,9 +11,10 @@ import { registerVisit } from "../../infra/visitorCount.js";
 import { CURRENT_VERSION } from "../../utils/version.js";
 import LiveClockText from "../components/LiveClockText.jsx";
 import { styles } from "./startScreenStyles.js";
-import { ENTRY_COPY } from "../i18n/entryCopy.js";
-import { useEntryLang } from "../i18n/useEntryLang.js";
-import { BATH_CG_ENABLED, ENABLED_START_BG_MODES, START_INTRO_ENABLED, startBgStyle, useStartBgMode } from "./startBgMode.js";
+import { ENTRY_COPY } from "../entry/copy.js";
+import { useEntryLang } from "../entry/useEntryLang.js";
+import { startMenuItems } from "../entry/startMenu.js";
+import { BATH_CG_ENABLED, ENABLED_START_BG_MODES, START_INTRO_ENABLED, startBgStyle, useStartBgMode } from "../entry/startBgMode.js";
 import { prefersReducedMotion, subscribeReducedMotion } from "../../utils/viewport.js";
 import { useViewport } from "../hooks/useViewport.js";
 import { isMobileStage, layoutForViewport, stageBgVars, webglAvailable } from "./yuanStageLayout.js";
@@ -25,7 +26,7 @@ import TitleHint from "../components/TitleHint.jsx";
 
 const BugReportModal = lazy(() => import("./BugReportModal.jsx"));
 const VersionHistoryPanel = lazy(() => import("./VersionHistoryPanel.jsx"));
-const ArtGalleryModal = lazy(() => import("./ArtGalleryModal.jsx"));
+const CodexScreen = lazy(() => import("./CodexScreen.jsx"));
 const StartIntro = lazy(() => import("./StartIntro.jsx"));
 // 元朵朵花池 WebGL 动态层：可选 chunk。首屏先露 classic 静态首图，动态层就绪后淡入。
 // 分块拿不到（断网、404、旧页面）时回退空组件：报错点名了本分块时 preloadErrorFallback 不刷新、错误落到这里的 catch；
@@ -114,7 +115,7 @@ function StartInkBloom({ to, x, y }) {
 }
 
 export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, onOpenSettings, onOpenCardImport, onQuickBattle, onTavernSim, onExit, enterFrom = null }) {
-  // 点「开始游戏」「设置」：以点击处为圆心水墨晕开再交出去（转场见 settingsTransition.js）；期间菜单不再响应。
+  // 点「开始游戏」「设置」：以点击处为圆心水墨晕开再交出去（转场见 ui/entry/transition.js）；期间菜单不再响应。
   const [leaving, setLeaving] = useState(null); // null | { to: "start" | "settings", key, x, y }
   const leaveTo = (to, key, event, action) => {
     if (leaving) return;
@@ -125,7 +126,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   const [hasAutoSave, setHasAutoSave] = useState(false);
   const [showBugReport, setShowBugReport] = useState(false); // 意见信箱/上报bug
   const [showVersionHistory, setShowVersionHistory] = useState(false); // 版本日志，与内页共用 VersionHistoryPanel 与 version.js
-  const [showGallery, setShowGallery] = useState(false); // 全图图鉴（懒加载）
+  const [showGallery, setShowGallery] = useState(false); // 图鉴（与局内同一个，懒加载）
   const [slots, setSlots] = useState([]);
   const [panel, setPanel] = useState(null); // null 主菜单 / "load" 选存档
   // 首页三态画面（localStorage qucuo.startBgMode，默认 classic），与创角背景同一来源；「切换」按 classic → sensual → yuwei 循环
@@ -135,7 +136,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   // 访客计数（图个乐呵）：借 Supabase 当账本（见 visitorCount.js）。服务挂了、超时或被墙时
   // 数字保持 null，页脚那一段静默不显示，绝不拖累游戏本身。
   const [visitStats, setVisitStats] = useState({ visitors: null, hits: null });
-  // 首页中英切换：只翻入口外壳，游戏正文仍是中文（见 i18n/entryCopy.js 顶部说明）
+  // 首页中英切换：只翻入口外壳，游戏正文仍是中文（见 ui/entry/copy.js 顶部说明）
   const [lang, setLang] = useEntryLang();
   const t = ENTRY_COPY[lang];
   // 焦点锁定构图：静态两版首图与动态层共用一份 cover 布局（手机竖屏把元朵朵的脸锁在标题与菜单之间）
@@ -223,27 +224,16 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
   }, []);
 
   const slotCount = slots.length;
-  const hasAnySave = hasAutoSave || slotCount > 0;
-
-  const menuItems = [
-    // 「导入角色卡」下架后开局只剩新建角色：开始游戏直接放开场动画，不再弹只有一项的子面板
-    { key: "start", label: t.start, sub: t.startSub, action: (event) => (!START_INTRO_ENABLED || prefersReducedMotion() ? leaveTo("start", "start", event, onStart) : setShowIntro(true)), always: true, primary: true },
-    {
-      key: "load",
-      label: t.load,
-      sub: hasAnySave ? t.saves(slotCount + (hasAutoSave ? 1 : 0)) : t.noSaves,
-      action: () => setPanel("load"),
-      always: hasAnySave,
+  const menuItems = startMenuItems({
+    t, hasAutoSave, slotCount,
+    on: {
+      // 开局只剩新建角色：开始游戏直接放开场动画，不再弹只有一项的子面板
+      start: (event) => (!START_INTRO_ENABLED || prefersReducedMotion() ? leaveTo("start", "start", event, onStart) : setShowIntro(true)),
+      load: () => setPanel("load"),
+      quickBattle: onQuickBattle, tavernSim: onTavernSim, cards: onOpenCardImport,
+      gallery: () => setShowGallery(true), settings: openSettings, exit: onExit,
     },
-    // 斗蛐蛐、酒馆经营（醉三江）和角色入册暂时从首页关掉：hidden 只是不渲染，功能代码都在，删掉 hidden 即恢复。
-    { key: "quickbattle", label: t.quickBattle, sub: t.quickBattleSub, action: onQuickBattle, always: true, hidden: true },
-    { key: "tavernsim", label: t.tavernSim, sub: t.tavernSimSub, action: onTavernSim, always: true, hidden: true },
-    // 入册放在开局之前：导入的卡要当主角，只能在角色还没创建的时候用。
-    { key: "cards", label: t.cards, sub: t.cardsSub, action: onOpenCardImport, always: true, hidden: true },
-    { key: "gallery", label: t.gallery, sub: t.gallerySub, action: () => setShowGallery(true), always: true },
-    { key: "settings", label: t.settings, sub: t.settingsSub, action: openSettings, always: true },
-    { key: "exit", label: t.exit, sub: t.exitSub, action: onExit, always: true },
-  ];
+  });
 
   const hasVisitLine = visitStats.hits != null || visitStats.todayActive != null;
 
@@ -435,7 +425,7 @@ export default function StartScreen({ onStart, onStartImportSelf, onLoadSlot, on
 
       {showGallery && (
         <Suspense fallback={null}>
-          <ArtGalleryModal onClose={() => setShowGallery(false)} />
+          <CodexScreen home onClose={() => setShowGallery(false)} />
         </Suspense>
       )}
 

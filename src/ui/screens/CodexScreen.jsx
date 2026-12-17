@@ -1,26 +1,28 @@
-// 图鉴系统 · 百物 · 人物 · 武学总览（夜色精修）
+// 图鉴（夜色精修）：人物 · 百物 · 武学 · 锅谱 · 画卷，首页「图鉴」与局内顶栏「图鉴」是同一个。
 // -----------------------------------------------------------------------------
-// 从顶栏「图鉴」打开的全屏覆盖层，整合人物志、百物实物图标与四源武学总录。
+// 数据只从图鉴总账一处取（domain/data/codex）。人物页按「每个地方的谁」排：左栏据点→屋子，中栏那里的人，右栏这个人。
+// home：从首页打开，还没有存档——不分已结识/已得，人物全览。
 import React, { useState, useMemo } from "react";
-import { CATALOG } from "../../domain/data/items/catalog.js";
+import {
+  CODEX_ITEMS as CATALOG, moveCodexBySource, groupMoves, moveCodexStats, MOVE_SOURCE,
+  ITEM_DISTRIBUTION, DISTRICT_REGION, getCodexPeople, getCodexPlaceTree, peopleAtPlace,
+  CODEX_PLACE_ALL, CODEX_ROOM_LOOSE, QUALITY_COLOR, NPC_ART_VARIANTS, itemTier, tierNameOf, tierOfQuality,
+} from "../../domain/data/codex/index.js";
 import { CATEGORY_LABEL, QUALITY } from "../../domain/rules/economy/equipment.js";
-import { moveCodexBySource, groupMoves, moveCodexStats, MOVE_SOURCE } from "../../domain/data/kungfu/moveCodex.js";
-import { ITEM_DISTRIBUTION } from "../../domain/data/items/distribution.js";
-import { DISTRICT_REGION } from "../../domain/data/items/regionMap.js";
-import { getNpcCodexEntries, getNpcCodexRegions } from "../../domain/data/npc/npcCodex.js";
 import { moveEffectBrief, passiveBonusBrief } from "../../domain/rules/economy/itemEffectText.js";
-import { QUALITY_COLOR } from "../../domain/data/items/qualityColor.js";
 import { Icon } from "../primitives/index.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 import NpcAvatar from "../components/NpcAvatar.jsx";
 import ArtTierToggle from "../components/ArtTierToggle.jsx";
 import { npcArtUrl } from "../art/art.js";
-import { NPC_ART_VARIANTS } from "../../domain/data/art/artManifest.js";
 import ItemIcon from "../components/ItemIcon.jsx";
 import CulinaryCompendium from "./culinary/CulinaryCompendium.jsx";
+import GalleryPane from "./GalleryPane.jsx";
 import { useArtTier } from "../../store/sessionUiStore.js";
 import TierName from "../components/TierName.jsx";
-import { itemTier, tierNameOf, tierOfQuality } from "../../domain/data/items/tierNames.js";
+import "./codex.css";
+
+const CODEX_TABS = [["npc", "人物"], ["item", "百物"], ["skill", "武学"], ["cook", "百味锅谱"], ["art", "画卷"]];
 
 const REGION_DISTRICTS = (() => {
   const m = {};
@@ -63,15 +65,17 @@ const CAT_FILTERS = [
 const Q_FILTERS = ["全部", ...QUALITY];
 const SRC_TABS = [MOVE_SOURCE.WUGUAN, MOVE_SOURCE.SIGNATURE, MOVE_SOURCE.STANDARD, MOVE_SOURCE.BURDEN];
 
-export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose }) {
-  useArtTier(); // v0.24.20：订阅立绘档位（三档），切档即时重绘本组件立绘
-  const [tab, setTab] = useState("npc"); // npc | item | skill | cook（COOK-8B 百味锅谱）
+export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClose, home = false, initialTab = "npc" }) {
+  useArtTier(); // 订阅立绘档位（三档），切档即时重绘本组件立绘
+  const [tab, setTab] = useState(initialTab); // npc | item | skill | cook | art
   const [srcTab, setSrcTab] = useState(MOVE_SOURCE.WUGUAN);
   const [catFilter, setCatFilter] = useState("all");
   const [qFilter, setQFilter] = useState("全部");
-  const [npcRegion, setNpcRegion] = useState("全部");
+  const [place, setPlace] = useState(CODEX_PLACE_ALL);   // 据点名或分组名
+  const [room, setRoom] = useState(null);                 // 据点里的哪间屋，null = 整个据点
+  const [openDistrict, setOpenDistrict] = useState(null); // 左栏展开着哪个据点
   const [metOnly, setMetOnly] = useState(false);
-  const [revealAll, setRevealAll] = useState(false);
+  const [revealAll, setRevealAll] = useState(home);
   const [search, setSearch] = useState("");
   const [ownedOnly, setOwnedOnly] = useState(false);
   const [codexStance, setCodexStance] = useState("normal"); // normal | wartime（有战时立绘的角色在图鉴切看）
@@ -91,22 +95,24 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
     return set;
   }, [varTree]);
 
-  const allNpcs = useMemo(() => getNpcCodexEntries(), []);
-  const npcRegions = useMemo(() => getNpcCodexRegions(), []);
+  const allNpcs = useMemo(() => getCodexPeople(), []);
+  const placeTree = useMemo(() => getCodexPlaceTree(), []);
+  const placeSet = useMemo(() => peopleAtPlace(place, room), [place, room]);
+  const pickPlace = (nextPlace, nextRoom = null) => { setPlace(nextPlace); setRoom(nextRoom); };
   const [selectedNpcName, setSelectedNpcName] = useState(() => allNpcs[0]?.name || null);
   const kw = search.trim();
 
   const visibleNpcs = useMemo(() => {
     return allNpcs.filter((npc) => {
-      if (npcRegion !== "全部" && npc.region !== npcRegion) return false;
+      if (placeSet && !placeSet.has(npc.name)) return false;
       const met = metSet.has(npc.name);
       if (metOnly && !met) return false;
-      if (kw && !npc.name.includes(kw) && !npc.region.includes(kw) && !(met && (npc.brief.includes(kw) || npc.bio.includes(kw)))) {
+      if (kw && !npc.name.includes(kw) && !npc.region.includes(kw) && !(npc.room || "").includes(kw) && !(met && (npc.brief.includes(kw) || npc.bio.includes(kw)))) {
         return false;
       }
       return true;
     });
-  }, [allNpcs, npcRegion, metOnly, metSet, kw]);
+  }, [allNpcs, placeSet, metOnly, metSet, kw]);
 
   const selectedNpc = useMemo(() => {
     return visibleNpcs.find(n => n.name === selectedNpcName)
@@ -137,6 +143,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
   const itemOwnedCount = useMemo(() => CATALOG.filter(it => ownedItems.has(it.name)).length, [ownedItems]);
   const metCount = useMemo(() => allNpcs.filter(n => metSet.has(n.name)).length, [allNpcs, metSet]);
 
+  const placeTitle = place === CODEX_PLACE_ALL ? "全部人物" : [place, room].filter(Boolean).join(" · ");
   const selectedMet = selectedNpc ? metSet.has(selectedNpc.name) : false;
   const selectedLocked = selectedNpc ? (!selectedMet && !revealAll) : true;
   const hasWartimeArt = Boolean(selectedNpc && !selectedLocked && NPC_ART_VARIANTS[selectedNpc.name]?.["战时"]);
@@ -145,26 +152,27 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
   const selectedAff = typeof selectedAttrs.好感度 === "number" ? selectedAttrs.好感度 : null;
   const selectedLedger = Array.isArray(selectedAttrs.心账) ? selectedAttrs.心账.slice(-4) : [];
 
+  const tabButtons = CODEX_TABS.map(([tabId, label]) => (
+    <button key={tabId} type="button" role="tab" aria-selected={tab === tabId} className="codex-tab" data-on={tab === tabId} onClick={() => setTab(tabId)}>{label}</button>
+  ));
+
   return (
     <ModalShell
       onClose={onClose}
       layer="screen-high"
       showClose={false}
-      ariaLabel="百物 · 人物 · 武学总览"
+      ariaLabel="图鉴"
       panelClassName="mobile-codex-panel codex-shell"
     >
       <div className="mobile-overlay-header codex-header">
         <div className="codex-title-wrap">
-          <span className="codex-title">百物 · 人物 · 武学总览</span>
-          <span className="codex-subtitle">曲措乡人情风物与武学全录</span>
+          <span className="codex-title">图鉴</span>
+          <span className="codex-subtitle">曲措乡的人、物、武学与画卷</span>
         </div>
         <div className="codex-header-actions">
           <ArtTierToggle />
           <div className="codex-tabs" role="tablist" aria-label="图鉴分类">
-            <button type="button" className="codex-tab" data-on={tab === "npc"} onClick={() => setTab("npc")}>人物</button>
-            <button type="button" className="codex-tab" data-on={tab === "item"} onClick={() => setTab("item")}>物品</button>
-            <button type="button" className="codex-tab" data-on={tab === "skill"} onClick={() => setTab("skill")}>武学</button>
-            <button type="button" className="codex-tab" data-on={tab === "cook"} onClick={() => setTab("cook")}>百味锅谱</button>
+            {tabButtons}
           </div>
           <button type="button" className="mobile-overlay-close codex-close" onClick={onClose} title="合上（也可按 ESC）">× 关闭</button>
         </div>
@@ -174,11 +182,14 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder={tab === "npc" ? "搜人名、据点或身份…" : "搜名字或介绍…"}
+          placeholder={tab === "npc" ? "搜人名、据点、屋子或身份…" : tab === "art" ? "搜名字、地点、物件…" : "搜名字或介绍…"}
+          aria-label="搜索图鉴"
           className="codex-search-input"
         />
         {search && <button type="button" className="codex-clear-btn" onClick={() => setSearch("")}>清空</button>}
-        {tab === "npc" ? (
+        {tab === "npc" ? (home ? (
+          <span className="codex-stat-count">共 {allNpcs.length} 人</span>
+        ) : (
           <>
             <span className="codex-stat-count">已结识 {metCount}/{allNpcs.length}</span>
             <button type="button" className="codex-chip" data-on={metOnly} onClick={() => setMetOnly(v => !v)}>只看已结识</button>
@@ -186,7 +197,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
               全览 {revealAll ? "开" : "关"}
             </button>
           </>
-        ) : tab === "cook" ? null : (
+        )) : (tab === "cook" || tab === "art" || home) ? null : (
           <button type="button" className="codex-chip" data-on={ownedOnly} onClick={() => setOwnedOnly(v => !v)}>
             {ownedOnly ? "✓ 只看已得" : "只看已得"}
           </button>
@@ -195,19 +206,44 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
 
       {tab === "npc" && (
         <div className="codex-npc-body">
+          <nav className="codex-places" aria-label="按地点看人物">
+            <button type="button" className="codex-place" data-on={place === CODEX_PLACE_ALL} onClick={() => pickPlace(CODEX_PLACE_ALL)}>
+              <span className="codex-place-name">全部人物</span><span className="codex-place-count">{allNpcs.length}</span>
+            </button>
+            <div className="codex-place-group">据点</div>
+            {placeTree.districts.map((d) => {
+              const open = openDistrict === d.name;
+              return (
+                <div key={d.name} className="codex-place-node" data-open={open ? "" : undefined}>
+                  <button type="button" className="codex-place" aria-expanded={open} data-on={place === d.name && !room}
+                    onClick={() => { pickPlace(d.name); setOpenDistrict(open && place === d.name && !room ? null : d.name); }}>
+                    <span className="codex-place-caret" aria-hidden="true">▸</span>
+                    <span className="codex-place-name">{d.name}</span><span className="codex-place-count">{d.count}</span>
+                  </button>
+                  {open && (
+                    <div className="codex-rooms">
+                      {d.rooms.map((r) => (
+                        <button key={r.name} type="button" className="codex-room" data-loose={r.name === CODEX_ROOM_LOOSE ? "" : undefined}
+                          data-on={place === d.name && room === r.name} onClick={() => pickPlace(d.name, r.name)}>
+                          <span className="codex-place-name">{r.name}</span><span className="codex-place-count">{r.people.length}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <div className="codex-place-group">江湖</div>
+            {placeTree.groups.map((g) => (
+              <button key={g.name} type="button" className="codex-place" data-on={place === g.name} onClick={() => { pickPlace(g.name); setOpenDistrict(null); }}>
+                <span className="codex-place-name">{g.name}</span><span className="codex-place-count">{g.people.length}</span>
+              </button>
+            ))}
+          </nav>
           <div className="codex-npc-left">
-            <div className="codex-filter-row">
-              {npcRegions.map(region => (
-                <button
-                  key={region}
-                  type="button"
-                  className="codex-chip"
-                  data-on={npcRegion === region}
-                  onClick={() => setNpcRegion(region)}
-                >
-                  {region}
-                </button>
-              ))}
+            <div className="codex-place-title">
+              <span>{placeTitle}</span>
+              <span className="codex-place-title-count">{visibleNpcs.length} 人</span>
             </div>
             <div className="mobile-codex-content codex-npc-grid">
               {visibleNpcs.map((npc) => {
@@ -225,7 +261,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
                     <NpcAvatar name={npc.name} size="xl" locked={locked} />
                     <div className="codex-npc-name">{locked ? "？？？" : npc.name}</div>
                     <div className="codex-npc-meta">
-                      {npc.region}
+                      {(place !== CODEX_PLACE_ALL && npc.room) ? npc.room : npc.region}
                       {aff != null && !locked ? ` · ${affectionTierName(aff)} ${aff}` : (!npc.hasArt && !locked ? " · 暂无小像" : "")}
                     </div>
                   </button>
@@ -252,7 +288,7 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
                   </div>
                 )}
                 <div className="codex-detail-sub">
-                  {selectedNpc.region} · {selectedLocked ? "行踪未明" : (selectedNpc.brief || "江湖中人")}
+                  {[selectedNpc.region, selectedNpc.room].filter(Boolean).join(" · ")} · {selectedLocked ? "行踪未明" : (selectedNpc.brief || "江湖中人")}
                   {!selectedLocked && <span className="codex-tier-pill">{levelTierLabel(selectedNpc.levelCap)}</span>}
                 </div>
               </div>
@@ -322,6 +358,8 @@ export default function CodexScreen({ inv = [], skills = [], varTree = {}, onClo
       )}
 
       {tab === "cook" && <CulinaryCompendium keyword={search} />}
+
+      {tab === "art" && <GalleryPane keyword={search} />}
 
       {tab === "skill" && (
         <div className="codex-list-body">

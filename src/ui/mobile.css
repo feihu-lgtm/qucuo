@@ -1221,14 +1221,14 @@
 
 /* iOS 专门适配：设置。
    竖屏：首页卡片按 dvh 收紧，SE 也一屏放下七张卡。
-   横屏：全屏铺满（宽于 767 的机型原本是居中小窗，背后游戏露出来），首页卡片排四列、两行放下；各子页在全屏里滚。 */
+   横屏：全屏铺满（宽于 767 的机型原本是居中小窗，背后游戏露出来），首页三列、API 一格跨两列，两行放下；各子页在全屏里滚。 */
 @supports (-webkit-touch-callout: none) {
   @media (max-width: 767px) and (orientation: portrait) {
-    .settings-home-grid {
+    .set-home {
       gap: clamp(8px, 1.6dvh, 12px) !important;
     }
 
-    .settings-home-card {
+    .set-home-card {
       padding: clamp(10px, 2.4dvh, 20px) 12px !important;
     }
   }
@@ -1261,13 +1261,15 @@
       margin-bottom: 6px !important;
     }
 
-    .settings-home-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    /* 三列：API 一格跨两列，五格正好两行排满 */
+    .set-home {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       gap: 8px !important;
     }
 
-    .settings-home-card {
-      padding: 10px 8px !important;
+    .set-home-card {
+      min-height: 0 !important;
+      padding: 10px 12px !important;
     }
   }
 }

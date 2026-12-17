@@ -13,7 +13,7 @@ import { submitBugReport } from "../../infra/bugReport.js";
 import { CURRENT_VERSION } from "../../utils/version.js";
 import { getRngState } from "../../utils/rng.js";
 import { buildModalDebugBundle, getSelectedBugReportTurns } from "./bugReportDebugBundle.js";
-import { BUG_REPORT_COPY } from "../i18n/entryCopy.js";
+import { BUG_REPORT_COPY } from "../entry/copy.js";
 import ModalShell from "../primitives/ModalShell.jsx";
 
 const EMPTY_DEBUG_SOURCES = Object.freeze({ version: CURRENT_VERSION, rngState: getRngState });

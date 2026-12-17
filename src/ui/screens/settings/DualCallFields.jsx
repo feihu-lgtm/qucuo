@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { getApiModel } from "./apiKit.js";
+import { getApiModel } from "../../entry/apiKit.js";
 import ModelPicker from "./ModelPicker.jsx";
 import SmallChannelFields from "./SmallChannelFields.jsx";
 import { Button, FieldLabel } from "../../primitives/index.js";

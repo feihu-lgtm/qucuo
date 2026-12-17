@@ -6,7 +6,7 @@ import {
   getCompanionProfile,
   resolveCompanionKeyByAlias,
 } from "../../data/npc/companionProfiles.js";
-import { getNpcCodexEntries } from "../../data/npc/npcCodex.js";
+import { getCodexPeople as getNpcCodexEntries } from "../../data/codex/people.js";
 import {
   INTIMATE_DETAIL_FIELDS,
   formatCompanionBodyBlock,

@@ -48,7 +48,8 @@ describe("首页与创角：入口回归", () => {
   });
 
   it("斗蛐蛐暂时下线：首页菜单项标 hidden 不渲染，代码与接线保留", () => {
-    const item = START.split("\n").find((line) => line.includes('key: "quickbattle"'));
+    // 菜单模型在开局目录（ui/entry/startMenu.js），首页只把动作接上
+    const item = read("..", "entry", "startMenu.js").split("\n").find((line) => line.includes('key: "quickbattle"'));
     expect(item).toMatch(/hidden: true/);
     expect(START).toMatch(/menuItems\.filter\(\(item\) => !item\.hidden\)/);
     expect(MAIN).toMatch(/import\("\.\/ui\/screens\/quickBattle\/QuickBattleScreen\.jsx"\)/);

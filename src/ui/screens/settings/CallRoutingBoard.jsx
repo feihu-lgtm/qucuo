@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react
 import { CALL_GROUPS, CALL_TYPES, callRouteOf, callTypeOf, setCallRoute } from "../../../content/callTypes.js";
 import { keyringOf } from "../../../content/keyring.js";
 import { deferredInPerTurn, perTurnOnly } from "../../../content/perTurn.js";
-import { getAiGenRecords, getAiUsageSnapshot, PROVIDERS, subscribeAiGen, subscribeAiUsage, todayUsage } from "./apiKit.js";
+import { getAiGenRecords, getAiUsageSnapshot, PROVIDERS, subscribeAiGen, subscribeAiUsage, todayUsage } from "../../entry/apiKit.js";
 import "./routeBoard.css";
 
 // 第三步 · 调用分派：每类调用先选钥匙、再从这把钥匙的型号库里挑型号（库里没有可手填），可设兜底（主选抛错时换它请一次）。

@@ -10,7 +10,7 @@ import { layoutForViewport, canvasToContainer } from "./yuanStageLayout.js";
 import { ANCHORS } from "./yuanduoduoRigCore.js";
 import StartScreen from "./StartScreen.jsx";
 // 浴池首图 / 开场动画暂时下线：下列标了 skipIf 的用例测的是开启时的行为，开关打开才跑（关时的行为见 startOffline.test.jsx）
-import { BATH_CG_ENABLED } from "./startBgMode.js";
+import { BATH_CG_ENABLED } from "../entry/startBgMode.js";
 
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

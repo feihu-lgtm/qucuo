@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { listModels, noticeFor, probeConnection, providerApiType, providerGroups, PROVIDERS } from "./apiKit.js";
+import { listModels, noticeFor, probeConnection, providerApiType, providerGroups, PROVIDERS } from "../../entry/apiKit.js";
 import { keyCfg, removeKey, upsertKey } from "../../../content/keyring.js";
 import "./planNote.css";
 

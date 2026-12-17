@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { providerGroups, resolveOpenAIEndpoint } from "./settings/apiKit.js";
+import { providerGroups, resolveOpenAIEndpoint } from "../entry/apiKit.js";
 import { switchMainProvider } from "../../content/apiMemory.js";
 import { DEFAULT_VERTEX_MODEL } from "../../content/apiModel.js";
 import { FieldLabel } from "../primitives/index.js";

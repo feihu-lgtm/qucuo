@@ -1,12 +1,18 @@
-// 人物志图鉴静态底账（domain/data 纯数据汇聚）：
-// 汇总据点固定驻场、OC 冒险者、同游伙伴、游走人物与已入库小像名录，
-// 只暴露展示字段（不含任何规则计算），供图鉴面板读取。
-import { RESIDENT_NPCS } from "./residentNpcs.js";
-import { NPC_POOL } from "./npcPool.js";
+// 图鉴总账 · 人物：汇总据点固定驻场、OC 冒险者、同游伙伴、游走人物与已入库小像名录，
+// 只暴露展示字段（不含任何规则计算）。每人带三个归属字段：
+//   region   —— 图鉴分组名（据点名，或「同行伙伴」「江湖游侠」「曲措众生」这类）
+//   district —— 落在哪个据点（不是据点的为 null）
+//   room     —— 落在据点里的哪间屋（驻场人物才有；游走、未定的为 null）
+// 「每个地方的谁」由 places.js 按这三个字段排成地点目录。
+import { RESIDENT_NPCS } from "../npc/residentNpcs.js";
+import { NPC_POOL } from "../npc/npcPool.js";
 import { ADVENTURER_POOL } from "../adventurers/adventurers.js";
 import { ADVENTURER_POOL_IP, FIXED_OC_REGISTRY } from "../adventurers/adventurersIP.js";
 import { NPC_ART } from "../art/artManifest.js";
-import { COMPANION_PROFILES } from "./companionProfiles.js";
+import { COMPANION_PROFILES } from "../npc/companionProfiles.js";
+import { QUCUO_MAP } from "../map/qucuoMap.js";
+
+const DISTRICTS = new Set(Object.keys(QUCUO_MAP));
 
 const ART_SET = new Set(NPC_ART);
 const COMPANION_REGION = new Set(["雪豹", "珍珠", "明日香"]);
@@ -39,7 +45,7 @@ function normalizeCarry(npc) {
 
 let cachedEntries = null;
 
-export function getNpcCodexEntries() {
+export function getCodexPeople() {
   if (cachedEntries) return cachedEntries;
   const byName = new Map();
   const upsert = (name, patch) => {
@@ -49,6 +55,8 @@ export function getNpcCodexEntries() {
       byName.set(name, {
         name,
         region: patch.region || "曲措众生",
+        district: patch.district ?? (DISTRICTS.has(patch.region) ? patch.region : null),
+        room: patch.room || null,
         brief: patch.brief || "",
         bio: patch.bio || patch.brief || "",
         levelCap: typeof patch.levelCap === "number" ? patch.levelCap : 0,
@@ -60,6 +68,8 @@ export function getNpcCodexEntries() {
     byName.set(name, {
       ...prev,
       region: prev.region === "曲措众生" && patch.region ? patch.region : prev.region,
+      district: prev.district || patch.district || (DISTRICTS.has(patch.region) ? patch.region : null),
+      room: prev.room || patch.room || null,
       brief: prev.brief || patch.brief || "",
       bio: prev.bio.length >= (patch.bio || "").length ? prev.bio : patch.bio,
       levelCap: Math.max(prev.levelCap, typeof patch.levelCap === "number" ? patch.levelCap : 0),
@@ -71,6 +81,8 @@ export function getNpcCodexEntries() {
     for (const npc of list || []) {
       upsert(npc.name, {
         region: COMPANION_REGION.has(npc.name) ? "同行伙伴" : district,
+        district: COMPANION_REGION.has(npc.name) ? null : district,
+        room: COMPANION_REGION.has(npc.name) ? null : (npc.innerRoom || null),
         brief: npc.brief || "",
         bio: npc.fullBio || npc.personality || npc.brief || "",
         levelCap: npc.levelCap,
@@ -132,20 +144,4 @@ export function getNpcCodexEntries() {
     return a.name.localeCompare(b.name, "zh-CN");
   });
   return cachedEntries;
-}
-
-export function getNpcCodexRegions() {
-  const counts = new Map();
-  for (const entry of getNpcCodexEntries()) {
-    counts.set(entry.region, (counts.get(entry.region) || 0) + 1);
-  }
-  return ["全部", ...[...counts.entries()]
-    .sort((a, b) => {
-      if (a[0] === "同行伙伴") return -1;
-      if (b[0] === "同行伙伴") return 1;
-      if (a[0] === "曲措众生") return 1;
-      if (b[0] === "曲措众生") return -1;
-      return b[1] - a[1];
-    })
-    .map(([r]) => r)];
 }

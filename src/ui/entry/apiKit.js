@@ -1,7 +1,7 @@
 // API 配置界面的唯一 infra 出入口：设置面板 API tab 与开局接通说书人（ApiSetupStep）共用。
 // 界面层只从这里拿配置读写、连接测试与服务商表，不再各自直连 infra/apiConfig.js。
-import { classifyError, failureNotice } from "../../../utils/apiErrors.js";
-import { getApiModel } from "../../../content/apiModel.js";
+import { classifyError, failureNotice } from "../../utils/apiErrors.js";
+import { getApiModel } from "../../content/apiModel.js";
 import {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,
   describeZhipuThinking, zhipuCanDisableThinking,
@@ -9,7 +9,7 @@ import {
   isDefaultEndpoint, listConfigProfiles, listModels, loadConfigProfile, migrateProvider, orderedProviders, providerApiType,
   resolveOpenAIEndpoint, saveConfigProfile, testConnection, wordCountToMaxTokens,
   getAiUsageSnapshot, subscribeAiUsage, todayUsage, getAiGenRecords, subscribeAiGen,
-} from "../../../infra/apiConfig.js";
+} from "../../infra/apiConfig.js";
 
 export {
   API_TYPES, CALL_TOKEN_LIMIT_MAX, DEFAULT_CALL_TOKEN_LIMITS, DEFAULT_INTENT_BUDGETS, PROVIDERS,

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   getApiModel, hasApiCredentials, importVertexCredential, listModels, migrateProvider, providerApiType, PROVIDERS, testConnection,
-} from "./apiKit.js";
+} from "../../entry/apiKit.js";
 import { applySmallChannel, smallChannelOf, smallChannelReady } from "../../../content/smallChannel.js";
 import { applyMainPatch } from "../../../content/apiMemory.js";
 import { extraKeys, newKeyId, upsertKey } from "../../../content/keyring.js";

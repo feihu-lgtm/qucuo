@@ -1,4 +1,5 @@
 import { openLetters } from "../../store/sessionUiStore.js";
+import { reloadToStartScreen } from "../entry/bootFlags.js";
 // 顶栏——横贯全宽的功能入口条 + 头像选择弹层。
 // ---------------------------------------------------------------------------
 // 从 MudRPG.jsx 抽出。两部分内容：
@@ -190,8 +191,7 @@ export default function TopBar({
   const unreadLetters = useGameStore(unreadLetterCount);
   const confirmMainMenu = () => {
     if (window.confirm("返回开始菜单？当前进度已自动保存，可以随时继续。")) {
-      sessionStorage.setItem("wuxia_mud_force_start_screen", "1");
-      window.location.reload();
+      reloadToStartScreen();
     }
   };
 

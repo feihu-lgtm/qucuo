@@ -4,7 +4,7 @@ import {
   smallChannelOf, smallChannelProbesOf, smallChannelReady, smallThinkingChoice, switchSmallChannelProvider,
   withSmallChannelProbes, isSmallChannelPlan, SMALL_CHANNEL_PLAN_ENDPOINTS,
 } from "../../../content/smallChannel.js";
-import { describeZhipuThinking, noticeFor, PROVIDERS, resolveOpenAIEndpoint, zhipuCanDisableThinking } from "./apiKit.js";
+import { describeZhipuThinking, noticeFor, PROVIDERS, resolveOpenAIEndpoint, zhipuCanDisableThinking } from "../../entry/apiKit.js";
 import FailureNotice from "./FailureNotice.jsx";
 import { usesPerRequestQuota as mainUsesPerRequestQuota } from "../../../content/perTurn.js";
 import { Button, FieldLabel } from "../../primitives/index.js";

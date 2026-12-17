@@ -9,7 +9,7 @@ import StartScreen from "./StartScreen.jsx";
 import {
   BATH_CG_ENABLED, DEFAULT_START_BG_MODE, ENABLED_START_BG_MODES, START_BG_MODE_KEY, START_INTRO_ENABLED,
   nextStartBgMode, readStartBgMode, startBgUrl, writeStartBgMode,
-} from "./startBgMode.js";
+} from "../entry/startBgMode.js";
 
 vi.mock("../../copy/loadCopy.js", () => ({ loadCopy: () => "（文案桩）" }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

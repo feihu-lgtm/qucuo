@@ -2009,6 +2009,8 @@
   background: var(--bg-panel);
 }
 .character-create-card--wide { width: min(880px, 94vw); padding: 24px 28px 26px; }
+/* 建角各步都能退回主菜单：卡片右上角一枚文字钮 */
+.character-create-exit { position: absolute; top: 14px; right: 16px; min-height: 36px; font-size: var(--fs-xs); letter-spacing: 0.12em; }
 /* 七维两列、武功三卡在 440 宽里太挤，这两步放宽一档 */
 .character-create-card[data-step="stats"] { width: min(560px, 92vw); }
 /* v0.24.22 选武学：装备栏 + 门类筛选 + 分组卡，放到与形貌步同宽 */

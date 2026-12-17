@@ -1,16 +1,16 @@
 // 开局一条线的第一步：接通说书人。没配 API 就点「开始游戏」时，不再落到一张「尚未配置 API 凭证」的告示页，
 // 而是直接在创角同款卡片里把服务商、密钥、模型填好，点一下即测即走，接着进名号、形貌、七维、武学。
 // 复用：外观用创角卡片与 entry-* 原件；配置主体（四步：章法 → 钥匙匣 → 调用分派 → 方案）与设置页「API 配置」
-// 共用 settings/ApiConfigBoard.jsx，两边看到的是同一套；连接测试走 settings/apiKit.js。
+// 共用 settings/ApiConfigBoard.jsx，两边看到的是同一套；连接测试走 ui/entry/apiKit.js。
 // 样式在 screens.css 的「开局接通说书人」段与 settings/callMode.css。
 import React, { useEffect, useRef, useState } from "react";
-import { readStartBgMode, startBgStyle } from "./startBgMode.js";
+import { readStartBgMode, startBgStyle } from "../entry/startBgMode.js";
 import EntrySteps from "./EntrySteps.jsx";
 import ApiConfigBoard from "./settings/ApiConfigBoard.jsx";
 import FailureNotice from "./settings/FailureNotice.jsx";
 import {
   hasApiCredentials, listConfigProfiles, listModels, loadConfigProfile, noticeFor, probeConnection,
-} from "./settings/apiKit.js";
+} from "../entry/apiKit.js";
 
 const COPY = {
   newGame: { title: "初入江湖", next: "接通，去报名号" },

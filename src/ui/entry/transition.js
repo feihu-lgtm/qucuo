@@ -10,14 +10,14 @@
 // 时长与 screens.css「首页转场」一节一致；减少动效时不等。
 import { prefersReducedMotion } from "../../utils/viewport.js";
 
-export { settingsBackdropStyle } from "./settingsBackdrop.js";
+export { settingsBackdropStyle } from "./backdrop.js";
 
 export const START_LEAVE_MS = 680;
 export const SETTINGS_STAGE_LEAVE_MS = 440;
 export const BOOT_VEIL_MS = 620;
 
 // 设置面板分块的唯一入口：OverlayHost 的 lazy 与首页预取共用，保证是同一个模块。
-export const loadSettingsPanel = () => import("./SettingsPanel.jsx");
+export const loadSettingsPanel = () => import("../screens/SettingsPanel.jsx");
 
 export function transitionDelay(ms) {
   return prefersReducedMotion() ? 0 : ms;

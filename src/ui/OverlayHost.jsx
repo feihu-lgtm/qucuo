@@ -3,7 +3,7 @@ import { emptyBodyProfile } from "../domain/rules/character/bodyProfile.js";
 import MusicPanel from "./screens/MusicPanel.jsx";
 import { getHomestead } from "../domain/rules/map/homestead.js";
 import GlobalOverlays from "./panels/GlobalOverlays.jsx";
-import { loadSettingsPanel } from "./screens/settingsTransition.js";
+import { loadSettingsPanel } from "./entry/transition.js";
 import { OVERLAY, closeOverlay, openOverlay } from "../store/uiStore.js";
 import LoadingEmblem from "./components/LoadingEmblem.jsx";
 import {
@@ -16,7 +16,7 @@ const HomesteadPanel = lazy(() => import("./screens/buildings/HomesteadPanel.jsx
 const CharacterCreate = lazy(() => import("./screens/CharacterCreate.jsx"));
 const OpeningSequence = lazy(() => import("./screens/OpeningSequence.jsx"));
 
-export default function OverlayHost({ ctx, apiReady, apiStepWalked = false, onCloseInitialSettings, beforeCloseSettings }) {
+export default function OverlayHost({ ctx, apiReady, apiStepWalked = false, onCloseInitialSettings, beforeCloseSettings, onReturnToStart }) {
   const apiCfg = useSessionUi(s => s.apiCfg);
   const settingsInitialTab = useSessionUi(s => s.settingsInitialTab);
   const uiScale = useSessionUi(s => s.uiScale);
@@ -62,7 +62,7 @@ export default function OverlayHost({ ctx, apiReady, apiStepWalked = false, onCl
   if (ctx.showCharCreate) {
     return (
       <Suspense fallback={null}>
-        <CharacterCreate onConfirm={ctx.handleCreateCharacter} apiStepDone={apiStepWalked} />
+        <CharacterCreate onConfirm={ctx.handleCreateCharacter} onExit={onReturnToStart} apiStepDone={apiStepWalked} />
       </Suspense>
     );
   }

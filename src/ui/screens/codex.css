@@ -1,0 +1,66 @@
+/* ── 图鉴 · 统一版式 ──
+   与设置同一路：墨底、细线，金色只点当前与选中。电脑上面板拉宽，人物页三栏：
+   左栏地点目录（据点 → 屋子；江湖分组），中栏那里的人，右栏这个人。手机上地点目录收到上方，可滚动。 */
+.ui-modal-panel.codex-shell { width: min(1320px, 96vw); height: min(90vh, 980px); max-width: 96vw; border-color: color-mix(in srgb, var(--gold) 20%, var(--border)); }
+.codex-shell .codex-tab[data-on="true"] { color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.codex-shell .codex-chip[data-on="true"] { border-color: var(--gold); color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.codex-shell .codex-chip:hover { border-color: color-mix(in srgb, var(--gold) 55%, var(--hairline)); }
+.codex-shell .codex-npc-card[data-on="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
+
+/* 地点目录 */
+.codex-places {
+  flex: none;
+  width: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 8px 16px 14px;
+  border-right: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.codex-place-group { margin: 12px 0 4px; padding: 0 8px; font-size: var(--fs-xs); letter-spacing: 0.24em; color: var(--text-dim); }
+.codex-place, .codex-room {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 8px;
+  border: none;
+  background: none;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur) var(--ease-ink), background-color var(--dur) var(--ease-ink);
+}
+.codex-room { min-height: 30px; padding-left: 26px; font-size: var(--fs-xs); }
+.codex-room[data-loose] { color: var(--text-dim); }
+.codex-place:hover, .codex-room:hover { color: var(--text); background: color-mix(in srgb, var(--gold) 4%, transparent); }
+.codex-place[data-on="true"], .codex-room[data-on="true"] { color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 10%, transparent); box-shadow: inset 2px 0 0 var(--gold); }
+.codex-place:focus-visible, .codex-room:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.codex-place-caret { width: 1em; font-size: var(--fs-2xs); color: var(--text-dim); transition: transform var(--dur) var(--ease-ink); }
+.codex-place-node[data-open] .codex-place-caret { transform: rotate(90deg); }
+.codex-place-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.codex-place-count { flex: none; font-size: var(--fs-xs); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.codex-rooms { display: flex; flex-direction: column; gap: 1px; padding-bottom: 4px; animation: codex-rooms-in 0.24s var(--ease-ink) both; }
+.codex-place-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 2px 0 10px; margin-bottom: 10px; border-bottom: 1px solid var(--hairline); font-size: var(--fs-md); letter-spacing: 0.16em; color: var(--text); }
+.codex-place-title-count { font-size: var(--fs-xs); letter-spacing: 0.06em; color: var(--text-dim); }
+
+/* 画卷页 */
+.gallery-pane { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+.gallery-pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gallery-pane-title { font-size: var(--fs-md); letter-spacing: 0.2em; color: var(--text); }
+.gallery-pane .gallery-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@keyframes codex-rooms-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 767px) {
+  .codex-npc-body { flex-direction: column; }
+  .codex-places { width: auto; max-height: 30vh; border-right: none; border-bottom: 1px solid var(--hairline); padding: 6px 8px; }
+  .codex-place, .codex-room { min-height: 44px; }
+  .gallery-pane { padding: 10px; }
+}

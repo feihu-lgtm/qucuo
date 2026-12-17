@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bloomOrigin, centerReach, farthestCorner, settingsBackdropStyle, transitionDelay, waitMs, loadSettingsPanel } from "./settingsTransition.js";
+import { bloomOrigin, centerReach, farthestCorner, settingsBackdropStyle, transitionDelay, waitMs, loadSettingsPanel } from "./transition.js";
 
 afterEach(() => vi.unstubAllGlobals());
 

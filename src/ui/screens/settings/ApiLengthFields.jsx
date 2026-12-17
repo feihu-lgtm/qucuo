@@ -1,7 +1,7 @@
 import React from "react";
 import {
   API_TYPES, wordCountToMaxTokens, DEFAULT_INTENT_BUDGETS, DEFAULT_CALL_TOKEN_LIMITS, CALL_TOKEN_LIMIT_MAX,
-} from "./apiKit.js";
+} from "../../entry/apiKit.js";
 
 const WORD_PRESETS = [["简短", 300], ["适中", 600], ["详细", 900], ["长篇", 1500]];
 const INTENT_ROWS = [
