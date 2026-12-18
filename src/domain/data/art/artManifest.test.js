@@ -173,10 +173,10 @@ describe("美术素材登记表", () => {
     }
     const huTable = NPC_ART_VARIANTS["呼延雪"];
     const huKeys = Object.keys(huTable);
-    expect(huKeys, "呼延雪 总变体数").toHaveLength(27 + 9);
+    expect(huKeys, "呼延雪 总变体数").toHaveLength(27 + 45);
     expect(huKeys.filter((k) => k.startsWith("心情_")), "呼延雪 心情").toHaveLength(10);
     expect(huKeys.filter((k) => k.startsWith("节日_")), "呼延雪 节日").toHaveLength(10);
-    expect(huKeys.filter((k) => k.startsWith("私密_")), "呼延雪 私密").toHaveLength(7 + 9);
+    expect(huKeys.filter((k) => k.startsWith("私密_")), "呼延雪 私密").toHaveLength(7 + 45);
     expect(NPC_ART_PRIVATE_VARIANTS["呼延雪"], "呼延雪 私密门控").toEqual(huKeys.filter((k) => k.startsWith("私密_")));
     for (const k of huKeys) {
       expect(huTable[k], `呼延雪·${k}`).toBe(`呼延雪·${k}`);
