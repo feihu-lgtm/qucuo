@@ -157,7 +157,7 @@ describe("美术素材登记表", () => {
   });
 
   it("随从变体第一批：五位女随从各 27 与苏唐全套 82 变体、私密表双向齐全", () => {
-    for (const npc of ["呼延雪", "余味", "梅朵", "龙汐月", "燕绾烟"]) {
+    for (const npc of ["余味", "梅朵", "龙汐月", "燕绾烟"]) {
       const table = NPC_ART_VARIANTS[npc];
       const keys = Object.keys(table);
       expect(keys, npc).toHaveLength(27);
@@ -170,6 +170,17 @@ describe("美术素材登记表", () => {
         expect(table[k], `${npc}·${k}`).toBe(`${npc}·${k}`);
         expect(existsSync(webpFile("npc", `${npc}·${k}`)), `${npc}·${k}`).toBe(true);
       }
+    }
+    const huTable = NPC_ART_VARIANTS["呼延雪"];
+    const huKeys = Object.keys(huTable);
+    expect(huKeys, "呼延雪 总变体数").toHaveLength(27 + 45);
+    expect(huKeys.filter((k) => k.startsWith("心情_")), "呼延雪 心情").toHaveLength(10);
+    expect(huKeys.filter((k) => k.startsWith("节日_")), "呼延雪 节日").toHaveLength(10);
+    expect(huKeys.filter((k) => k.startsWith("私密_")), "呼延雪 私密").toHaveLength(7 + 45);
+    expect(NPC_ART_PRIVATE_VARIANTS["呼延雪"], "呼延雪 私密门控").toEqual(huKeys.filter((k) => k.startsWith("私密_")));
+    for (const k of huKeys) {
+      expect(huTable[k], `呼延雪·${k}`).toBe(`呼延雪·${k}`);
+      expect(existsSync(webpFile("npc", `呼延雪·${k}`)), `呼延雪·${k}`).toBe(true);
     }
     const tangTable = NPC_ART_VARIANTS["苏唐"];
     const tangKeys = Object.keys(tangTable);
