@@ -183,6 +183,19 @@ describe("美术素材登记表", () => {
       expect(huTable[k], `呼延雪·${k}`).toBe(`呼延雪·${k}`);
       expect(existsSync(webpFile("npc", `呼延雪·${k}`)), `呼延雪·${k}`).toBe(true);
     }
+    const heTable = NPC_ART_VARIANTS["何雨谢"];
+    const heKeys = Object.keys(heTable);
+    expect(heKeys, "何雨谢 总变体数").toHaveLength(27);
+    expect(heKeys.filter((k) => k.startsWith("日常_")), "何雨谢 日常").toHaveLength(10);
+    expect(heKeys.filter((k) => k.startsWith("威仪_")), "何雨谢 威仪").toHaveLength(1);
+    expect(heKeys.filter((k) => k.startsWith("武学_")), "何雨谢 武学").toHaveLength(3);
+    expect(heKeys.filter((k) => k.startsWith("岁时_")), "何雨谢 岁时").toHaveLength(4);
+    expect(heKeys.filter((k) => k.startsWith("私密_")), "何雨谢 私密").toHaveLength(9);
+    expect(NPC_ART_PRIVATE_VARIANTS["何雨谢"], "何雨谢 私密门控").toEqual(heKeys.filter((k) => k.startsWith("私密_")));
+    for (const k of heKeys) {
+      expect(heTable[k], `何雨谢·${k}`).toBe(`何雨谢·${k}`);
+      expect(existsSync(webpFile("npc", `何雨谢·${k}`)), `何雨谢·${k}`).toBe(true);
+    }
     const tangTable = NPC_ART_VARIANTS["苏唐"];
     const tangKeys = Object.keys(tangTable);
     expect(tangKeys, "苏唐 总变体数").toHaveLength(82);
