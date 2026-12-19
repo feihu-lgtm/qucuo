@@ -8,7 +8,7 @@ export function createSchema(z) {
   const 七维 = z.object({ 根骨: z.number().min(0).max(20), 悟性: z.number().min(0).max(20), 体魄: z.number().min(0).max(20), 魅力: z.number().min(0).max(20), 智谋: z.number().min(0).max(20), 身法: z.number().min(0).max(20), 气运: z.number().min(0).max(20) });
   const 十七功 = z.object({ 内功: 百分, 眼功: 百分, 耳功: 百分, 硬功: 百分, 软功: 百分, 轻功: 百分, 拳掌: 百分, 指爪: 百分, 腿法: 百分, 剑法: 百分, 刀法: 百分, 长柄: 百分, 短柄: 百分, 暗器: 百分, 琴功: 百分, 毒术: 百分, 医书: 百分 });
   const 境界 = z.object({ 品阶: 人物品阶, 等级: z.number().int().min(1).max(30), 经验: z.object({ 当前: z.number().min(0), 升级所需: z.number().min(1) }) });
-  const 物件 = z.object({ 类别: z.enum(['兵刃', '护甲', '饰品', '坐骑', '药品', '食品', '食材', '任务道具', '杂物']), 品阶: 品阶, 数量: z.number().int().min(0), 效用: 文本, 说明: 文本 });
+  const 物件 = z.object({ 类别: z.enum(['兵刃', '护甲', '饰品', '坐骑', '药品', '食品', '食材', '任务道具', '杂物']), 品阶: 品阶, 数量: z.number().int().min(0), 效用: 文本, 说明: 文本, 新鲜度: 百分.nullable().optional() });
   const 装备件 = z.object({ 物件名: 文本, 品阶: 品阶, 攻: z.number().min(0).nullable(), 防: z.number().min(0).nullable(), 效用: 文本, 耐久: 百分, 铭文: 文本, 钟爱: z.boolean() });
   const 槽 = z.union([z.object({}).strict(), 装备件]);
   const 装备栏 = z.object({ 兵刃: 槽, 副手: 槽, 护体: 槽, 饰品一: 槽, 饰品二: 槽, 坐骑: 槽 });
@@ -24,11 +24,13 @@ export function createSchema(z) {
 
   return z.object({
     世界: z.object({
-      纪年: 文本, 时辰: 文本, 节气: 文本, 天气: 文本, 当前位置: 文本, 当前地点: 文本,
+      纪年: 文本, 日: z.number().int().min(1).max(30), 天数: z.number().int().min(1), 时辰: 文本, 节气: 文本, 天气: 文本, 当前位置: 文本, 当前地点: 文本,
       见闻: z.object({
         概况: 文本,
         动态新闻: z.record(z.string(), z.object({ 内容: 文本, 日期: 文本, 重要性: z.enum(['极高', '高', '普通', '低']), 来源: 文本, 已过期: z.boolean(), 相关地点: 文本, 相关势力: 文本 })),
       }),
+      天烹录: z.record(z.string(), z.string()),
+      足迹: z.record(z.string(), z.string()),
       流水账: z.record(z.string(), z.object({ 时间: 文本, 类型: z.enum(['银两入账', '银两支出', '购入物件', '卖出物件', '物件得失', '经验获取', '其他']), 金额: z.number(), 物件: 文本, 数量: z.number(), 余额: z.number(), 说明: 文本 })),
     }),
     主角: z.object({
@@ -38,6 +40,7 @@ export function createSchema(z) {
       特质, 特质上限: z.number().int().min(0).max(8),
       潜能: z.object({ 累计: z.number().int().min(0), 今日: z.number().int().min(0).max(15) }),
       资产: z.object({ 银两: z.number().min(0), 信鸽: z.number().int().min(0), 行囊: z.record(z.string(), 物件) }),
+      书信: z.record(z.string(), z.object({ 来人: 文本, 日期: 文本, 内容: 文本, 已读: z.boolean() })),
       任务: z.record(z.string(), z.object({ 委托人: 文本, 地点: 文本, 内容: 文本, 报酬: 文本, 状态: z.enum(['进行中', '已放下', '已了', '已错过']) })),
       厨艺: z.object({
         厨阶: z.enum(['学徒', '帮厨', '掌勺', '主厨', '宗师']),
@@ -48,12 +51,13 @@ export function createSchema(z) {
       历练: z.object({ 交涉成功: z.number().int().min(0), 偷窃得手: z.number().int().min(0), 做菜道数: z.number().int().min(0), 药膳道数: z.number().int().min(0), 尝过食材: z.number().int().min(0), 宴席压轴: z.number().int().min(0), 踏足据点: z.number().int().min(0), 采猎次数: z.number().int().min(0), 黑市打听: z.number().int().min(0), 压制暗流: z.number().int().min(0), 设局次数: z.number().int().min(0), 商铺成交: z.number().int().min(0), 商道契约: z.number().int().min(0), 结交人情: z.number().int().min(0), 习得武艺: z.number().int().min(0) }),
     }),
     主要NPC: z.record(z.string(), z.object({
-      好感: z.number().min(-100).max(100), 心里话: 文本, 身份: 文本, 当前位置: 文本,
+      好感: z.number().min(-100).max(100), 信任: 百分, 心里话: 文本, 身份: 文本, 当前位置: 文本,
       关系分类: z.enum(['家人', '挚友', '同门', '熟识', '初识', '陌生', '仇敌']), 关系描述: 文本, 关键事件: 文本,
       关系时间线: z.array(z.object({ 时间: 文本, 事件: 文本 })), 攻略, 心账,
     })),
     同伴: z.record(z.string(), z.object({
-      好感: z.number().min(0).max(100), 心里话: 文本, 身份: 文本, 当前位置: 文本, 随行: z.boolean(),
+      好感: z.number().min(0).max(100), 信任: 百分, 心里话: 文本, 身份: 文本, 当前位置: 文本, 随行: z.boolean(),
+      支线: z.record(z.string(), z.object({ 进度: 文本, 结局: z.enum(['未定', '甲', '乙']) })),
       外貌: 文本, 性格: 文本, 背景: 文本, 所属势力: 文本, 攻略, 心账,
       ...武人, 特质, 行囊: z.record(z.string(), 物件),
     })),
@@ -69,11 +73,24 @@ export function createSchema(z) {
       队伍: z.record(z.string(), z.object({ 位置: 文本, 路线: 文本, 下一站: 文本, 余程: z.number().min(0), 牲口: z.object({ 数: z.number().int().min(0), 上限: z.number().int().min(0) }), 脚力: 百分, 护卫: z.number().int().min(0), 货舱: z.record(z.string(), z.object({ 数量: z.number().min(0), 单位: 文本, 进价: z.number().min(0) })) })),
       行情: z.record(z.string(), z.record(z.string(), z.object({ 价: z.number().min(0), 时: 文本 }))),
     }),
+    节庆: z.object({
+      跑马大会: z.object({
+        本期: z.number().int().min(1),
+        阶段: z.enum(['未到', '筹备', '会期', '已过']),
+        报名: z.record(z.string(), z.boolean()),
+        赛马: z.record(z.string(), z.object({ 品种: 文本, 脾性: z.enum(['烈', '稳', '躁', '懒']), 速度: z.number().min(0).max(20), 耐力: z.number().min(0).max(20), 心情: 百分, 伤病: z.number().min(0).max(10), 来历: 文本 })),
+        积分: z.record(z.string(), z.number().min(0)),
+        押注: z.record(z.string(), z.object({ 赛项: 文本, 押谁: 文本, 银两: z.number().min(0), 赔率: z.number().min(1), 结果: z.enum(['未开', '赢', '输']) })),
+        名次: z.record(z.string(), 文本),
+        总魁: 文本,
+      }),
+    }),
     江湖: z.object({
       声誉: z.record(z.string(), z.number().min(-100).max(100)),
       人情: z.record(z.string(), z.object({ 方向: z.enum(['他欠我', '我欠他']), 对象: 文本, 缘由: 文本, 时间: 文本, 已还: z.boolean() })),
       约定: z.record(z.string(), z.object({ 对象: 文本, 内容: 文本, 时地: 文本 })),
       事件: z.record(z.string(), z.object({ 经过: 文本, 知情者: 文本 })),
+      宿敌: z.record(z.string(), z.object({ 绰号: 文本, 仇由: 文本, 伤疤弱点: 文本, 档: z.number().int().min(1).max(4), 所属: 文本, 追杀令: z.boolean(), 假死: z.boolean() })),
     }),
   }).passthrough();
 }

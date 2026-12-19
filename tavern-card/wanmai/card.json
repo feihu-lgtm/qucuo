@@ -45,6 +45,16 @@
       "id": "alt-caravan",
       "kind": "alternate",
       "file": "greetings/04-caravan.md"
+    },
+    {
+      "id": "alt-register",
+      "kind": "alternate",
+      "file": "greetings/05-register.md"
+    },
+    {
+      "id": "alt-qucuo",
+      "kind": "alternate",
+      "file": "greetings/06-qucuo.md"
     }
   ],
   "worldbook": "worldbook/manifest.json",
@@ -88,16 +98,25 @@
       "role": "display"
     },
     {
-      "id": "53eaa962-c204-4c5c-a451-a5a48c402ba8",
+      "id": "627d87b2-d3e2-40ac-bf31-ee5b069ab212",
       "kind": "script",
-      "file": "scripts/zhanjuan.json",
+      "file": "scripts/chengzhang.json",
       "enabled": true,
       "required": true
     },
     {
-      "id": "627d87b2-d3e2-40ac-bf31-ee5b069ab212",
+      "id": "76d2c4c8-914c-4d8c-b255-2ae680d59f66",
+      "kind": "regex",
+      "file": "regex/panels.json",
+      "enabled": true,
+      "required": true,
+      "order": 45,
+      "role": "display"
+    },
+    {
+      "id": "21fac277-f095-4837-a97f-1ffe6a0b5ad2",
       "kind": "script",
-      "file": "scripts/chengzhang.json",
+      "file": "scripts/diaoyongqiu.json",
       "enabled": true,
       "required": true
     }

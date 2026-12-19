@@ -68,11 +68,11 @@ def moves_for(name,p,cap,core=None):
             if not isinstance(m,dict): continue
             arch=m.get('archetype') or ('疗伤' if slot=='疗伤' else DEF.get(slot)); c,e=eff(arch,cap)
             ro='疗伤' if arch=='疗伤' else slot
-            out.append((m.get('name',''),ro,c or 0,(m.get('desc','')+('。'+e if e else '')).replace('。。','。')))
+            out.append((m.get('name',''),ro,c or 0,(m.get('desc','').rstrip('。')+('。'+e if e else '')).replace('。。','。')))
     else:
         for i,m in enumerate(((p or {}).get('kungfu') or {}).get('moves',[]) or []):
             slot=m.get('slot') or slot_of(m.get('name',''),m.get('desc',''),i); c,e=eff(DEF[slot],cap)
-            out.append((m.get('name',''),slot,c or 0,(m.get('desc','')+('。'+e if e else ''))))
+            out.append((m.get('name',''),slot,c or 0,(m.get('desc','').rstrip('。')+('。'+e if e else ''))))
     return out
 NSFW=re.compile(r'乳头|乳尖|乳房|乳肉|屁穴|屁眼|后庭|玉塞|小穴|穴口|肠壁|欢爱|欢好|床笫|浪吟|颤吟|呻吟|交合|顶入|深顶|撅臀|私处|秘径|G点|高潮|采阴补阳|酥胸|玉兔|下体|阳具|肉棒|私密处|填满|顶透|快感|肉体欢愉|阴蒂|阴唇|阴道|阴户|阴茎|情动时|动情时')
 def clean(s):
@@ -118,17 +118,18 @@ def card(name,p,src,core=None,extra=None):
     if p.get('carry'): lines.append('  随身: '+('、'.join(y for y in (fmt(x) for x in p['carry']) if y) if isinstance(p['carry'],list) else clean(p['carry'])))
     st=p.get('stealables') or {}
     eqs=[f"{clean(x.get('name'))}（{x.get('quality','白')}）" for x in (st.get('equipment') or []) if isinstance(x,dict) and not NSFW.search(str(x.get('name',''))) and clean(x.get('name'))]
+    carried={clean(x.get('name')) for x in (p.get('carry') or []) if isinstance(x,dict)}
+    eqs=[e for e in eqs if e.split('（')[0] not in carried]
     if eqs: lines.append('  身上的好东西: '+'、'.join(eqs))
     bp=p.get('bodyProfile') or {}
     BPK=[('height','身量'),('build','身段'),('face','面容'),('skin','肤色'),('hair','头发'),('clothing','衣着'),('scars','伤疤'),('scent','气味'),('voice','嗓音'),('habit','小动作')]
     looks=[clean(bp[k]) for k,lab in BPK if bp.get(k)]
     looks=[x for x in looks if x]
-    if extra and extra.get('外貌'): lines.append(f"  外貌: {extra['外貌']}")
-    elif looks: lines.append('  外貌: '+'；'.join(looks))
+    if looks: lines.append('  外貌: '+'；'.join(looks))
+    elif extra and extra.get('外貌'): lines.append(f"  外貌: {extra['外貌']}")
     elif p.get('brief'): lines.append(f"  外貌: {clean(p['brief'])}")
-    if extra and extra.get('外貌') and looks: lines.append('  体态细节: '+'；'.join(looks))
     if p.get('beastBrief'): lines.append(f"  兽形: {clean(p['beastBrief'])}")
-    if p.get('firstJoinCue'): lines.append(f"  化形契机: {clean(p['firstJoinCue'])}")
+    if p.get('firstJoinCue'): lines.append(f"  {'化形契机' if p.get('beastBrief') else '入队契机'}: {clean(p['firstJoinCue'])}")
     if p.get('personality'): lines.append(f"  性格: {clean(p['personality'])}")
     bio=clean(p.get('fullBio') or p.get('lifeHistory') or (core or {}).get('lifeHistory',''))
     if bio: lines.append(f'  来历: {bio}')
@@ -144,7 +145,9 @@ def card(name,p,src,core=None,extra=None):
     if isinstance(it,dict):
         if it.get('forbidden'): lines.append('  亲近: 不可发展亲密关系')
         elif it.get('threshold') is not None: lines.append(f"  亲近: 好感到{it['threshold']}以上才肯亲近")
-    if core and core.get('trust') is not None: lines.append(f"  初始信任: {core['trust']}")
+    tr=(core or {}).get('trust')
+    if isinstance(tr,dict) and tr.get('initial') is not None: lines.append(f"  信任: 初见{tr['initial']}，到{tr.get('questThreshold','')}才肯托付支线" if tr.get('questThreshold') else f"  信任: 初见{tr['initial']}")
+    elif isinstance(tr,(int,float)): lines.append(f"  信任: 初见{tr}")
     if p.get('preferLabel'): lines.append(f"  偏爱的礼物: {p['preferLabel']}")
     sund=[clean(x.get('name'))+('，'+clean(x.get('desc')) if x.get('desc') else '') for x in (st.get('sundries') or []) if isinstance(x,dict) and not NSFW.search(str(x.get('name',''))) and clean(x.get('name'))]
     if sund: lines.append('  可偷可换的零碎: '+'；'.join(sund))
@@ -155,7 +158,7 @@ def card(name,p,src,core=None,extra=None):
     flags=[]
     if p.get('beast'): flags.append('是野兽，打倒或驯服，不能交谈')
     if p.get('cannotSpeak'): flags.append('不会说话，叫声与动作一律写成叙述')
-    if p.get('affectionable'): flags.append('可以和它培养亲近')
+    if p.get('affectionable') and p.get('beast'): flags.append('可以和它培养亲近')
     if p.get('unlearnable'): flags.append('它的招式学不来')
     if p.get('respawn'): flags.append('被打倒后过些日子会再出现')
     if p.get('guaranteedLoot'): flags.append('打倒后必得'+'、'.join(fmt(x) for x in p['guaranteedLoot']))
@@ -169,7 +172,7 @@ def card(name,p,src,core=None,extra=None):
             if pid in PERK: lines.append(f'    - {PERK[pid][0]}（{lab}）: {perk_text(PERK[pid][1])}')
     if extra and extra.get('功能'): lines.append('  功能: '+'；'.join(extra['功能']))
     can = bool(core) or bool(p.get('companionCandidate')) or name in KEYN
-    if can: lines.append('  入队: 剧情里明确入队时，按本卡在同伴下建档，境界、资源、招式照填，七维取五加境界档位，好感沿用主要NPC 里的值。')
+    if can: lines.append('  入队: 剧情里明确入队时，按本卡在同伴下建档，境界、资源、招式照填，'+('七维照卡上写的' if isinstance(sd,dict) and sd else '七维取五加境界档位')+'，好感沿用主要NPC 里的值。')
     lines.append(f'</{name}>')
     body="<% if (!getvar('stat_data.同伴."+name+"', { defaults: null })) { %>\n"+'\n'.join(lines)+"\n<% } else { %>\n"+name+"已入队，现状以同伴变量为准，性格与来历照旧。\n<% } %>" if can else '\n'.join(lines)
     return body

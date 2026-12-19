@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "id": "21fac277-f095-4837-a97f-1ffe6a0b5ad2",
+  "name": "调用球",
+  "info": "照天都·曲措的调用球移植：今天的调用次数、按型号与 PG 档位额度、剧情规划、总结。",
+  "enabled": true,
+  "contentFile": "diaoyongqiu.js",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": false,
+    "button": false
+  }
+}
