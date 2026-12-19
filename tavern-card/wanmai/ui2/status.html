@@ -50,7 +50,7 @@ td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top;
 (function(){
 const PORTRAIT_BASE='https://cdn.jsdelivr.net/gh/feihu-lgtm/qucuo@80a52ea/public/art/npc/';const PORTRAIT_ALIAS={};
 function face(name,size){const n=String(name||'');const file=PORTRAIT_ALIAS[n]||n;const box=document.createElement('span');box.className='face';box.style.width=box.style.height=(size||40)+'px';box.textContent=n.split('·').pop().slice(0,1);
- const img=new Image();img.alt=n;img.loading='lazy';img.referrerPolicy='no-referrer';let tried=0;const tries=[file,file.split('·').pop()];
+ const img=new Image();img.alt=n;img.decoding='async';img.referrerPolicy='no-referrer';let tried=0;const tries=[file,file.split('·').pop()];
  img.onload=()=>{box.textContent='';box.appendChild(img);};img.onerror=()=>{tried++;if(tried<tries.length&&tries[tried]!==tries[tried-1])img.src=PORTRAIT_BASE+encodeURIComponent(tries[tried])+'.webp';};
  img.src=PORTRAIT_BASE+encodeURIComponent(tries[0])+'.webp';return box;}
 const TABS=['总览','武学','行装','特质','人物','任务','灶台','产业','商队','江湖','图鉴'];
