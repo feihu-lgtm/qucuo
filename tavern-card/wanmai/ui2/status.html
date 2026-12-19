@@ -41,12 +41,18 @@ td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top;
 .card{border:1px solid var(--line);padding:10px;margin-bottom:10px}
 .empty{color:var(--t3)}
 .toast{position:fixed;right:10px;bottom:10px;background:var(--raise);border:1px solid var(--line2);padding:6px 10px;font-size:12px;display:none}
+.face{flex:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--item);color:var(--t3);font-size:14px;overflow:hidden;border-radius:2px}.face img{width:100%;height:100%;object-fit:cover;object-position:top}
 </style></head><body>
 <div class="wrap" id="root"><div class="head" id="head"></div><div class="notes kai" id="notes"></div>
 <div class="panel" id="panel"><div class="tabs" role="tablist" id="tabs"></div><div class="body" id="body"></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
+const PORTRAIT_BASE='https://cdn.jsdelivr.net/gh/feihu-lgtm/qucuo@80a52ea/public/art/npc/';const PORTRAIT_ALIAS={};
+function face(name,size){const n=String(name||'');const file=PORTRAIT_ALIAS[n]||n;const box=document.createElement('span');box.className='face';box.style.width=box.style.height=(size||40)+'px';box.textContent=n.split('·').pop().slice(0,1);
+ const img=new Image();img.alt=n;img.loading='lazy';img.referrerPolicy='no-referrer';let tried=0;const tries=[file,file.split('·').pop()];
+ img.onload=()=>{box.textContent='';box.appendChild(img);};img.onerror=()=>{tried++;if(tried<tries.length&&tries[tried]!==tries[tried-1])img.src=PORTRAIT_BASE+encodeURIComponent(tries[tried])+'.webp';};
+ img.src=PORTRAIT_BASE+encodeURIComponent(tries[0])+'.webp';return box;}
 const TABS=['总览','武学','行装','特质','人物','任务','灶台','产业','商队','江湖','图鉴'];
 const STAGES=['依样比划','招熟势顺','劲透梢节','意到力随','随手成招','无招可寻'];
 const GAL=['陌生','相识','熟络','心动','告白','相许'], CHEF=['学徒','帮厨','掌勺','主厨','宗师'];
@@ -120,11 +126,11 @@ const FACES={
   for(let i=ks(pk).length;i<cap;i++)cells.push(h('div',{class:'perk empty',text:'空'}));
   return h('div',null,[sec('特质　'+ks(pk).length+' / '+cap,[h('div',{class:'perks'},cells)]),h('div',{style:'height:14px'}),sec('历练',[h('div',null,ks(hl).map(k=>h('span',{class:'chip'},[T(k+' ','dim'),show(hl[k])])))]),h('div',{class:'kai',style:'margin-top:6px',text:'历练够了、七维到了，特质会在剧情里自然觉醒。'})]);},
  人物(s){const N=s.主要NPC||{},C=s.同伴||{},B=s.灵兽||{};
-  const comp=ks(C).map(n=>{const x=C[n];return h('div',{class:'card'},[h('div',{style:'display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap'},[T(n,'g'),T(show(getP(x,'境界.品阶'))+' 第'+show(getP(x,'境界.等级'))+'级　'+(x.随行?'随行':'不在身边'),'sub')]),
+  const comp=ks(C).map(n=>{const x=C[n];return h('div',{class:'card'},[h('div',{style:'display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center'},[h('span',{style:'display:flex;gap:8px;align-items:center'},[face(n,44),T(n,'g')]),T(show(getP(x,'境界.品阶'))+' 第'+show(getP(x,'境界.等级'))+'级　'+(x.随行?'随行':'不在身边'),'sub')]),
    ladder(GAL,x.攻略),h('div',{class:'row'},[T('好感','dim'),bar(x.好感,100,'var(--up)'),h('span',{class:'num'},[ed('同伴.'+n+'.好感',x.好感,'',true)])]),h('div',{class:'row'},[T('信任','dim'),bar(x.信任,100,'var(--info)'),h('span',{class:'num'},[ed('同伴.'+n+'.信任',x.信任,'',true)])]),ks(x.支线).length?h('div',{class:'sub',style:'font-size:12px',text:'支线　'+ks(x.支线).map(k=>k+'（'+x.支线[k].进度+(x.支线[k].结局!=='未定'?'，'+x.支线[k].结局+'路':'')+'）').join('、')}):null,
    h('div',{class:'row'},[T('气血','dim'),bar(getP(x,'气血.当前'),getP(x,'气血.上限'),'var(--down)'),T(show(getP(x,'气血.当前'))+'/'+show(getP(x,'气血.上限')),'num')]),
    h('div',{class:'kai',text:x.心里话?'「'+x.心里话+'」':''}),h('div',{class:'sub',style:'font-size:12px',text:'招式　'+ks(x.临阵招式).join('、')})]);});
-  const npc=ks(N).sort((a,b)=>(N[b].好感||0)-(N[a].好感||0)).map(n=>{const x=N[n];const v=num(x.好感)||0;return [h('span',null,[T(n,'g'),h('div',{class:'dim',style:'font-size:11px',text:show(x.身份)})]),h('div',null,[h('div',{class:'bar'},[h('i',{style:`left:${v>=0?50:50+v/2}%;width:${Math.abs(v)/2}%;background:${v>=0?'var(--up)':'var(--down)'}`})]),T(show(x.关系分类)+'　'+show(x.攻略)+'　好感 ','dim'),ed('主要NPC.'+n+'.好感',x.好感,'',true),T('　信任 ','dim'),ed('主要NPC.'+n+'.信任',x.信任,'',true)]),h('span',{class:'kai',text:show(x.心里话)}),show(x.当前位置)];});
+  const npc=ks(N).sort((a,b)=>(N[b].好感||0)-(N[a].好感||0)).map(n=>{const x=N[n];const v=num(x.好感)||0;return [h('span',{style:'display:flex;gap:8px;align-items:center'},[face(n,32),h('span',null,[T(n,'g'),h('div',{class:'dim',style:'font-size:11px',text:show(x.身份)})])]),h('div',null,[h('div',{class:'bar'},[h('i',{style:`left:${v>=0?50:50+v/2}%;width:${Math.abs(v)/2}%;background:${v>=0?'var(--up)':'var(--down)'}`})]),T(show(x.关系分类)+'　'+show(x.攻略)+'　好感 ','dim'),ed('主要NPC.'+n+'.好感',x.好感,'',true),T('　信任 ','dim'),ed('主要NPC.'+n+'.信任',x.信任,'',true)]),h('span',{class:'kai',text:show(x.心里话)}),show(x.当前位置)];});
   const beast=ks(B).map(n=>h('div',{class:'card'},[T(n,'g'),T('　'+show(B[n].种类)+'　羁绊 '+show(B[n].羁绊),'sub'),h('div',{class:'kai',text:show(B[n].状态)})]));
   return h('div',null,[sec('同伴',comp.length?comp:[none('还没有人入队')]),sec('灵兽',beast.length?beast:[none('没有灵兽随行')]),sec('打过交道的人',[npc.length?table(['人物','好感与关系','心里话','此刻在'],npc):none('还没有和谁打过交道')])]);},
  任务(s){const t=getP(s,'主角.任务')||{};const rows=ks(t).map(k=>{const x=t[k];return [T(k,'g'),show(x.委托人),show(x.地点),show(x.内容),show(x.报酬),T(x.状态,x.状态==='已了'?'u':x.状态==='已错过'?'d':x.状态==='已放下'?'dim':null)];});return sec('任务',[rows.length?table(['任务','委托人','地点','内容','报酬','状态'],rows):none('眼下没有任务')]);},
@@ -152,7 +158,8 @@ const FACES={
   const lst=(o,f)=>ks(o).map(k=>h('div',null,[T(k,'dim'),'　',f(o[k])]));
   const pm=getP(s,'节庆.跑马大会')||{};const horses=ks(pm.赛马).map(k=>{const x=pm.赛马[k];return [T(k,'g'),show(x.品种)+'·'+show(x.脾性),'速 '+show(x.速度)+'　耐 '+show(x.耐力),'心情 '+show(x.心情)+(x.伤病?'　伤 '+x.伤病:'')];});const bets=ks(pm.押注).map(k=>{const x=pm.押注[k];return [show(x.赛项),show(x.押谁),show(x.银两)+' 两',show(x.赔率)+' 倍',T(x.结果,x.结果==='赢'?'u':x.结果==='输'?'d':'dim')];});
   const paoma=sec('跑马大会　第'+show(pm.本期,1)+'期　'+show(pm.阶段,'未到'),[h('div',{class:'sub',text:'报名　'+(ks(pm.报名).filter(k=>pm.报名[k]).join('、')||'未报名')+'　积分　'+(ks(pm.积分).map(k=>k+' '+pm.积分[k]).join('、')||'无')+(pm.总魁?'　总魁 '+pm.总魁:'')}),horses.length?table(['马','品种脾性','速耐','状态'],horses):none('马厩里还没有马'),bets.length?table(['赛项','押谁','银两','赔率','结果'],bets):null,ks(pm.名次).length?h('div',{class:'kai',text:'名次　'+ks(pm.名次).map(k=>k+' '+pm.名次[k]).join('　')}):null]);
-  return h('div',null,[paoma,h('div',{class:'grid g2'},[sec('势力声誉',rep.length?rep:[none('还没有哪家注意到你')]),sec('见闻',[h('div',{class:'kai',text:show(getP(w,'见闻.概况'))}),...news])]),
+  const AL=getP(s,'世界.暗流')||{};const alRows=ks(AL).filter(k=>AL[k].状态!=='停了').map(k=>{const c=AL[k];return h('div',{style:'margin-bottom:6px'},[h('div',{style:'display:flex;justify-content:space-between;gap:8px'},[T(k,c.状态==='成了'?'d':c.状态==='砸了'?'dim':'g'),T(c.状态==='走着'?show(c.谁):c.状态,'dim')]),c.状态==='走着'?h('div',{class:'bar'},[h('i',{style:`width:${Math.round(num(c.格)/num(c.满格)*100)}%;background:var(--down)`})]):null]);});
+  return h('div',null,[sec('暗流　紧张度 '+show(getP(s,'$flags.紧张度.当前值'))+'　'+show(getP(s,'$flags.紧张度.等级')),alRows.length?alRows:[none('风平浪静')]),paoma,h('div',{class:'grid g2'},[sec('势力声誉',rep.length?rep:[none('还没有哪家注意到你')]),sec('见闻',[h('div',{class:'kai',text:show(getP(w,'见闻.概况'))}),...news])]),
    h('div',{class:'grid g2',style:'margin-top:12px'},[sec('人情',ks(j.人情).length?lst(j.人情,x=>T(show(x.方向)+' '+show(x.对象)+'　'+show(x.缘由)+(x.已还?'（已还）':''))):[none('无')]),sec('约定',ks(j.约定).length?lst(j.约定,x=>T(show(x.对象)+'　'+show(x.内容)+'　'+show(x.时地))):[none('无')])]),
    sec('宿敌',[ks(j.宿敌).length?table(['宿敌','绰号','仇由','弱点','档','状态'],ks(j.宿敌).map(k=>{const x=j.宿敌[k];return [T(k,'g'),show(x.绰号),show(x.仇由),show(x.伤疤弱点),show(x.档),T(x.假死?'传言已死':x.追杀令?'追杀令':'记着仇',x.追杀令?'d':'dim')];})):none('还没有宿敌')]),
    sec('书信',[ks(getP(s,'主角.书信')).length?h('div',null,ks(s.主角.书信).slice(-12).reverse().map(k=>{const x=s.主角.书信[k];return h('div',{style:'margin-bottom:6px'},[T(show(x.来人),'g'),T('　'+show(x.日期)+(x.已读?'':'　未读'),x.已读?'dim':'d'),h('div',{class:'kai',text:show(x.内容)})]);})):none('还没有来信')]),

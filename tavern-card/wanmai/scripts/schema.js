@@ -17,7 +17,7 @@ export function createSchema(z) {
   const 特质 = z.record(z.string(), z.object({ 分支: z.enum(['交涉舌辩', '武道杀伐', '灶艺食道', '商贸人情', '暗流诡道', '江湖历练', '随从专属', '双人羁绊']), 效用: 文本 }));
   const 绝学 = z.record(z.string(), z.object({ 描述: 文本, 消耗内力: z.number().min(0), 消耗体力: z.number().min(0) }));
   const 意境 = z.record(z.string(), z.object({ 描述: 文本 }));
-  const 身上 = z.object({ 伤势: 文本, 状态: z.record(z.enum(['气乱', '麻穴', '淬毒', '昏厥']), 文本) });
+  const 身上 = z.object({ 伤势: 文本, 状态: (z.partialRecord ? z.partialRecord(z.enum(['气乱', '麻穴', '淬毒', '昏厥']), 文本) : z.record(z.enum(['气乱', '麻穴', '淬毒', '昏厥']), 文本)) });
   const 心账 = z.record(z.string(), z.object({ 类: z.enum(['恩', '怨', '欠', '诺', '见']), 内容: 文本, 时地: 文本, 已了: z.boolean() }));
   const 攻略 = z.enum(['陌生', '相识', '熟络', '心动', '告白', '相许']);
   const 武人 = { 境界, 气血: 资源, 内力: 资源, 体力: 资源, 七维, 修为点: z.number().int().min(0), 十七功, 功法, 临阵招式: 招式, 绝学, 意境, 身上, 装备栏 };
@@ -31,6 +31,7 @@ export function createSchema(z) {
       }),
       天烹录: z.record(z.string(), z.string()),
       足迹: z.record(z.string(), z.string()),
+      暗流: z.record(z.string(), z.object({ 谁: 文本, 想要: 文本, 格: z.number().int().min(0), 满格: z.number().int().min(1), 每格天数: z.number().int().min(1), 上次走: z.number().int().min(0), 状态: z.enum(['走着', '停了', '砸了', '成了']) })),
       流水账: z.record(z.string(), z.object({ 时间: 文本, 类型: z.enum(['银两入账', '银两支出', '购入物件', '卖出物件', '物件得失', '经验获取', '其他']), 金额: z.number(), 物件: 文本, 数量: z.number(), 余额: z.number(), 说明: 文本 })),
     }),
     主角: z.object({

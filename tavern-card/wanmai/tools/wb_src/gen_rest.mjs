@@ -48,7 +48,8 @@ const 世 = getvar('stat_data.世界', { defaults: {} }) || {}; const 队 = getv
 const 在途 = Object.values(队).some(t => (t.余程 || 0) > 0) || /路|途|道|山口|垭口|渡/.test(String(世.当前地点 || ''));
 const 库 = ${J(evs)};
 let 抽 = [];
-if (在途 && Math.random() < 0.35) { const 地 = String(世.当前位置 || '') + String(世.当前地点 || ''); const 合 = 库.filter(e => e.w.some(x => 地.includes(x) || /官道|山道/.test(x))); const 源 = 合.length ? 合 : 库; 抽 = [源[Math.floor(Math.random() * 源.length)]]; }
+const 张值 = (getvar('stat_data.$flags.紧张度', { defaults: { 当前值: 35 } }) || {}).当前值 || 35;
+if (在途 && Math.random() < 0.25 + 张值 / 250) { const 地 = String(世.当前位置 || '') + String(世.当前地点 || ''); const 合 = 库.filter(e => e.w.some(x => 地.includes(x) || /官道|山道/.test(x))); const 源 = 合.length ? 合 : 库; 抽 = [源[Math.floor(Math.random() * 源.length)]]; }
 %>
 <% if (抽.length) { const e = 抽[0]; %>路上可以出一件事（自然地写进去，也可以按情势略过）：「<%= e.n %>」——<%= e.s %><%= e.c ? '应对看' + e.c + '，难度' + e.d + '。' : '' %><% } %>` });
 const poolC = {}; const rgDir = path.join(S, 'content/residentGroup');
