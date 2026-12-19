@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "id": "627d87b2-d3e2-40ac-bf31-ee5b069ab212",
+  "name": "成长托管",
+  "info": "",
+  "enabled": true,
+  "contentFile": "chengzhang.js",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": false,
+    "button": false
+  }
+}

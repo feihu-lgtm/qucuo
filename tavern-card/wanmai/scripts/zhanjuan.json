@@ -1,0 +1,17 @@
+{
+  "type": "script",
+  "id": "53eaa962-c204-4c5c-a451-a5a48c402ba8",
+  "name": "展卷",
+  "info": "",
+  "enabled": true,
+  "contentFile": "zhanjuan.js",
+  "button": {
+    "enabled": false,
+    "buttons": []
+  },
+  "data": {},
+  "export_with": {
+    "data": false,
+    "button": false
+  }
+}

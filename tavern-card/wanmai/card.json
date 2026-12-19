@@ -1,0 +1,112 @@
+{
+  "projectFormat": "tavernweave.card-project",
+  "schemaVersion": 1,
+  "id": "895e1e9a-1d1d-45f5-b7d3-51a9033fe318",
+  "mode": "new",
+  "cardType": "mvu",
+  "targetSpec": "v2",
+  "metadata": {
+    "name": "万麦二十四年",
+    "creator": "小狐",
+    "character_version": "1.0",
+    "creator_notes": "万麦二十四年小雪，从川西曲措乡出发，谈情、习武、掌勺、开铺、走商。需要酒馆助手扩展；首次打开聊天时放行内嵌世界书、局部正则与角色脚本。",
+    "tags": [
+      "武侠",
+      "晚明",
+      "川西",
+      "经营",
+      "商队",
+      "MVU"
+    ]
+  },
+  "cover": "cover.png",
+  "greetings": [
+    {
+      "id": "first",
+      "kind": "default",
+      "file": "greetings/00-default.md"
+    },
+    {
+      "id": "alt-cooking",
+      "kind": "alternate",
+      "file": "greetings/01-cooking.md"
+    },
+    {
+      "id": "alt-romance",
+      "kind": "alternate",
+      "file": "greetings/02-romance.md"
+    },
+    {
+      "id": "alt-industry",
+      "kind": "alternate",
+      "file": "greetings/03-industry.md"
+    },
+    {
+      "id": "alt-caravan",
+      "kind": "alternate",
+      "file": "greetings/04-caravan.md"
+    }
+  ],
+  "worldbook": "worldbook/manifest.json",
+  "kits": [
+    {
+      "id": "mvu-runtime",
+      "version": "1.0.0",
+      "files": {
+        "kit.json": "6582f5923f8a0f5def18bdb2144efde68273024910b2606a4d37036e0fcb959d",
+        "runtime.js": "9346b61d248c5af7b6c14c17ad95be2db8d7d695d0b0e6fa4aa21b43c516ea08",
+        "script.json": "a99bed1f707874221dbd779b7775b5ae7dbca7f2a582fc26540b08a86006bf93"
+      }
+    },
+    {
+      "id": "mvu-regex",
+      "version": "1.0.0",
+      "files": {
+        "display-placeholder.json": "8ea4b261b3be331239d3a69fbf6e599b13bf4a9f8126571ea322fc078ee50ac5",
+        "hide-history.json": "20024bdcccc21b47f4504c1980681eeb327c79da5449a8195fe3312c6a901018",
+        "hide-truncated.json": "3691c9568f7c7309cee2e3272f6b0637e4002cf6736e9444a1c6b705e45878d6",
+        "kit.json": "75878ebd17fa4574d3bc6982fbd5de7f3b9c03d806d86989a8f1c85c47935cd7"
+      }
+    },
+    {
+      "id": "mvu-hide",
+      "version": "1.0.0",
+      "files": {
+        "hide-display.json": "a4bb55b54e6089f10c25030cedecf4f07f6c9928e1d3ff3217ba023fbb3ab1a4",
+        "kit.json": "2b305a10134beb6ad118fdf3307b3038e7f7537e624c33c255b53b057af8bd33"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "4c437a5a-93fe-4b0f-9ec9-78db8d746b2d",
+      "kind": "regex",
+      "file": "regex/zhipi.json",
+      "enabled": true,
+      "required": true,
+      "order": 40,
+      "role": "display"
+    },
+    {
+      "id": "53eaa962-c204-4c5c-a451-a5a48c402ba8",
+      "kind": "script",
+      "file": "scripts/zhanjuan.json",
+      "enabled": true,
+      "required": true
+    },
+    {
+      "id": "627d87b2-d3e2-40ac-bf31-ee5b069ab212",
+      "kind": "script",
+      "file": "scripts/chengzhang.json",
+      "enabled": true,
+      "required": true
+    }
+  ],
+  "capabilities": {
+    "mvu": {
+      "schemaFile": "scripts/schema.js",
+      "initEntryKey": "state.init",
+      "stateCasesFile": "state-cases.json"
+    }
+  }
+}
