@@ -55,6 +55,17 @@ for (const [name, p] of people) {
   out.push({ name, th, src: p._src, parts });
 }
 
+// 2b. 现场写的部分：tools/fengyue_extra/<人名>.md，第一行必须是「成年确认：是」，第二行可写「亲近门槛：数字」，其后是正文
+const extraDir = path.join(PROJ, 'tools/fengyue_extra'); const skipped = [];
+if (fs.existsSync(extraDir)) for (const f of fs.readdirSync(extraDir).filter(x => x.endsWith('.md') && !x.startsWith('_'))) {
+  const name = f.replace(/\.md$/, ''); const lines = fs.readFileSync(path.join(extraDir, f), 'utf8').split('\n');
+  if (!/^成年确认[：:]\s*是/.test((lines[0] || '').trim())) { skipped.push(name + '（缺成年确认）'); continue; }
+  let th = 60, start = 1; const m = (lines[1] || '').match(/^亲近门槛[：:]\s*(\d+)/); if (m) { th = +m[1]; start = 2; }
+  const text = lines.slice(start).join('\n').trim(); if (!text) { skipped.push(name + '（正文为空）'); continue; }
+  const old = out.find(o => o.name === name); if (old) old.parts.push('补写：' + text); else out.push({ name, th, src: 'tools/fengyue_extra/' + f, parts: ['风月描写：' + text] });
+}
+if (skipped.length) console.log('跳过：' + skipped.join('、'));
+
 // 3. 写进卡工程：16_风月 组，每人一条，按亲近门槛放出
 const manPath = path.join(PROJ, 'worldbook/manifest.json');
 const man = JSON.parse(fs.readFileSync(manPath, 'utf8'));
