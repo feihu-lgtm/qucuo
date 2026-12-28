@@ -1,48 +1,83 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--panel:#13120f;--item:#1b1915;--raise:#24211b;--line:#25231f;--line2:#3a362e;--t1:#ece6d6;--t2:#b9b19e;--t3:#8c8573;--note:#b9a68a;--red:#c8323a;--down:#e5675c;--gold:#cfa95a;--up:#8fb57a;--info:#7fa3b0;--q白:#d8d2c4;--q绿:#8fb57a;--q蓝:#7fa7c9;--q紫:#a98bd0;--q橙:#d9925a;--q红:#e0605a}
-*{box-sizing:border-box}html,body{margin:0;background:transparent}
-body{font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif;color:var(--t1);font-size:13px}
-.kai{font-family:"LXGW WenKai Lite","LXGW WenKai","Kaiti SC","STKaiti","KaiTi",serif;color:var(--note)}
-.card{max-width:640px;margin:8px 0;background:var(--panel);border:1px solid var(--line2);border-left:2px solid var(--gold)}
-.card.foe{border-left-color:var(--red)}.card.env{border-left-color:var(--info)}.card.awake{border-left-color:var(--gold)}
-.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:10px 14px 6px;border-bottom:1px solid var(--line)}
-.kind{font-size:11px;letter-spacing:3px;color:var(--t3)}.name{font-size:18px;letter-spacing:2px;color:var(--gold)}
-.in{padding:8px 14px 12px;display:grid;grid-template-columns:72px 1fr;gap:4px 12px;line-height:1.7}
-.k{color:var(--t3)}.v{overflow-wrap:anywhere}
-.btns{display:flex;gap:8px;padding:0 14px 12px;flex-wrap:wrap}
-button{background:none;border:1px solid var(--line2);color:var(--t2);font:inherit;font-size:12px;padding:4px 12px;cursor:pointer;min-height:30px;border-radius:2px}
-button:hover{color:var(--t1);border-color:var(--t3)}button.main{color:var(--gold);border-color:var(--gold)}
-.msg{padding:0 14px 10px;font-size:12px;color:var(--t3)}
-.face{flex:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line2);background:var(--item);color:var(--t3);font-size:14px;overflow:hidden;border-radius:2px}.face img{width:100%;height:100%;object-fit:cover;object-position:top}
+:root{--panel:#13120f;--item:#1b1915;--raise:#26221b;--line:#28251f;--line2:#40392d;--t1:#ece6d6;--t2:#bdb5a2;--t3:#978f7c;--note:#c4b295;--red:#c8323a;--down:#e5675c;--gold:#cfa95a;--gold2:#7d6637;--up:#8fb57a;--info:#7fa3b0;--q白:#d8d2c4;--q绿:#8fb57a;--q蓝:#7fa7c9;--q紫:#a98bd0;--q橙:#d9925a;--q红:#e0605a;--edge:var(--gold2);
+--song:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;--kai:"LXGW WenKai Lite","LXGW WenKai","Kaiti SC","STKaiti","KaiTi",var(--song);--xing:"Xingkai SC","STXingkai","华文行楷","LXGW WenKai Lite","LXGW WenKai","Kaiti SC","STKaiti","KaiTi",var(--song)}
+*{box-sizing:border-box}html,body{margin:0;background:transparent}plaintext{display:none!important}
+body{font-family:var(--song);color:var(--t1);font-size:14px;line-height:1.7;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+.kai{font-family:var(--kai);color:var(--note)}.g{color:var(--gold)}.dim{color:var(--t3)}.sub{color:var(--t2)}
+.card{max-width:680px;margin:8px 0;background:var(--panel);border:1px solid var(--line2);border-top:2px solid var(--edge);position:relative}
+.card:after{content:"";position:absolute;inset:3px;border:1px solid var(--line);pointer-events:none}
+.card.foe{--edge:var(--red)}.card.env{--edge:var(--info)}.card.awake{--edge:var(--gold)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 18px 10px}.top .t{min-width:0;flex:1}
+.name{font-family:var(--xing);font-size:25px;line-height:1.3;color:var(--gold);overflow-wrap:anywhere}.foe .name{color:var(--down)}.env .name{color:var(--t1)}
+.seal{flex:none;align-self:flex-start;border:1px solid var(--edge);color:var(--edge);font-family:var(--kai);font-size:13px;line-height:1.2;padding:4px 6px;border-radius:2px}
+.meta{display:flex;flex-wrap:wrap;gap:0 16px;padding:0 18px 10px;color:var(--t2)}.meta i{font-style:normal;color:var(--t3);margin-right:5px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px;padding:2px 18px 12px}.res div{min-width:0}.res .l{display:flex;justify-content:space-between;font-size:12.5px;color:var(--t2);font-variant-numeric:tabular-nums}
+.bar{height:5px;background:var(--raise);position:relative;box-shadow:inset 0 0 0 1px var(--line)}.bar i{position:absolute;left:0;top:0;bottom:0}
+.seven{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:0 18px 12px}.seven div{background:var(--panel);text-align:center;font-size:12.5px;color:var(--t3);padding:5px 0}.seven b{display:block;font-weight:400;font-size:18px;line-height:1.3;color:var(--t1)}
+.in{padding:10px 18px 14px;margin:0;border-top:1px solid var(--line)}
+.f{display:grid;grid-template-columns:minmax(4em,max-content) minmax(0,1fr);gap:2px 14px;padding:3px 0}.f dt{color:var(--t3)}.f dd{margin:0;overflow-wrap:anywhere;min-width:0}
+.it+.it{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}
+.btns{display:flex;gap:10px;padding:2px 18px 14px;flex-wrap:wrap;align-items:center}
+button{background:none;border:1px solid var(--line2);color:var(--t2);font-family:var(--kai);font-size:14px;letter-spacing:1px;padding:0 16px;cursor:pointer;min-height:36px;border-radius:2px;touch-action:manipulation}
+button:hover:not(:disabled){color:var(--t1);border-color:var(--t3)}button.main{color:var(--gold);border-color:var(--gold2)}button.main:hover:not(:disabled){color:var(--panel);background:var(--gold);border-color:var(--gold)}button:disabled{cursor:default;color:var(--t3);border-style:dashed}
+.msg{font-family:var(--kai);color:var(--gold);flex-basis:100%}.msg.bad{color:var(--down)}.msg:empty{display:none}
+.face{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--gold2);background:var(--raise);color:var(--gold);font-family:var(--xing);line-height:1;box-shadow:inset 0 0 0 2px var(--panel),inset 0 0 0 3px var(--line2)}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .35s}.face.ok img{opacity:1}
+@media(max-width:520px){.top{padding:13px 14px 8px;gap:12px}.name{font-size:22px}.meta{padding:0 14px 8px}.res{padding:2px 14px 10px;gap:4px 12px}.seven{margin:0 14px 10px}.in{padding:8px 14px 12px}.btns{padding:2px 14px 13px}.btns button{flex:1 1 auto}}
+@media(max-width:390px){.f{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 0}.f dt{font-size:12.5px;line-height:1.5}}
+@media(pointer:coarse){button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<textarea id="raw" hidden>$2</textarea>
 <div id="root"></div>
 <script>
 (function(){
 const KIND='$1';
-const PORTRAIT_BASE='https://cdn.jsdelivr.net/gh/feihu-lgtm/qucuo@80a52ea/public/art/npc/';const PORTRAIT_ALIAS={};
-function face(name,size){const n=String(name||'');const file=PORTRAIT_ALIAS[n]||n;const box=document.createElement('span');box.className='face';box.style.width=box.style.height=(size||40)+'px';box.textContent=n.split('·').pop().slice(0,1);
- const img=new Image();img.alt=n;img.decoding='async';img.referrerPolicy='no-referrer';let tried=0;const tries=[file,file.split('·').pop()];
- img.onload=()=>{box.textContent='';box.appendChild(img);};img.onerror=()=>{tried++;if(tried<tries.length&&tries[tried]!==tries[tried-1])img.src=PORTRAIT_BASE+encodeURIComponent(tries[tried])+'.webp';};
- img.src=PORTRAIT_BASE+encodeURIComponent(tries[0])+'.webp';return box;}
-const raw=document.getElementById('raw').value.trim();
-const lines=raw.split(/\n/).map(s=>s.trim()).filter(Boolean).map(s=>s.split('|').map(x=>x.trim()));
-const one={},multi={};for(const [k,...v] of lines){if(!k)continue;(multi[k]=multi[k]||[]).push(v);if(!(k in one))one[k]=v.join('｜');}
+// ---- 立绘：框里先题首字，图到了再淡入盖上；取不到就一直是这方印，框的大小始终不变 ----
+const ART='/gh/feihu-lgtm/qucuo@80a52ea/public/art/npc/',ART_HOST=['https://cdn.jsdelivr.net','https://testingcf.jsdelivr.net'],ART_GOT=new Map();
+function face(name,size){const n=String(name||''),last=n.split('·').pop(),px=(size||40)+'px';const box=document.createElement('span');box.className='face';box.style.width=box.style.height=px;box.style.fontSize=Math.round((size||40)*.5)+'px';box.textContent=last.slice(0,1)||'？';
+ const got=ART_GOT.get(n);if(!n||got===null)return box;
+ const tries=got?[got]:ART_HOST.flatMap(a=>[...new Set([n,last])].map(f=>a+ART+encodeURIComponent(f)+'.webp'));let i=0,timer=0;
+ const img=new Image();img.alt='';img.decoding='async';img.referrerPolicy='no-referrer';
+ const next=()=>{clearTimeout(timer);if(i>=tries.length){ART_GOT.set(n,null);img.onload=img.onerror=null;return;}img.src=tries[i++];timer=setTimeout(next,6000);};
+ img.onload=()=>{clearTimeout(timer);ART_GOT.set(n,img.src);img.onload=img.onerror=null;box.appendChild(img);requestAnimationFrame(()=>box.classList.add('ok'));};img.onerror=next;next();return box;}
+// ---- 写回变量：认准动手那一刻的聊天、楼层、分支，三样有一样变了就不写；一笔写完再写下一笔 ----
+const sign=()=>{const c=SillyTavern.getContext(),id=getCurrentMessageId();return [c.chatId,id,(c.chat&&c.chat[id]&&c.chat[id].swipe_id)||0].join('|');};
+const isLast=()=>{try{return getCurrentMessageId()===getLastMessageId();}catch(e){return false;}};
+let QUEUE=Promise.resolve();
+function commit(at,mut){const job=async()=>{if(!isLast())throw new Error('只有最新一楼可以改');if(sign()!==at)throw new Error('楼层已经换了，请看着新的一页再改');
+  const where={type:'message',message_id:getCurrentMessageId()};const d=structuredClone(Mvu.getMvuData(where));if(!d||!d.stat_data)throw new Error('这一楼还没有状态');
+  const said=mut(d.stat_data);if(said===false)return false;if(sign()!==at)throw new Error('楼层已经换了，请看着新的一页再改');await Mvu.replaceMvuData(d,where);return said||true;};
+ const p=QUEUE.then(job);QUEUE=p.catch(()=>{});return p;}
 const h=(t,a,k)=>{const e=document.createElement(t);if(a)for(const x in a){if(a[x]==null)continue;if(x==='text')e.textContent=a[x];else if(x==='class')e.className=a[x];else if(x.startsWith('on'))e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x]);}(k||[]).forEach(c=>c!=null&&e.appendChild(typeof c==='object'?c:document.createTextNode(c)));return e;};
 const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const n=v=>{const x=parseFloat(String(v||'').replace(/[^\d.\-]/g,''));return isFinite(x)?x:0;};
-const cls={人物面板:'',敌人面板:'foe',环境卡:'env'}[KIND]??'awake';
-const title=one.姓名||one.名称||one.地点||KIND;
-const card=h('div',{class:'card '+cls},[h('div',{class:'top'},[(KIND==='人物面板'||KIND==='敌人面板')&&title?face(title,48):null,h('span',{class:'kind',text:KIND}),h('span',{class:'name',text:title}),one.境界?h('span',{class:'kai',text:one.境界}):null])]);
-const grid=h('div',{class:'in'});
-for(const k of Object.keys(multi)){if(['姓名','名称','境界'].includes(k))continue;const vals=multi[k].map(v=>v.filter(Boolean).join('　')).join('\n');
- const vv=h('div',{class:'v'+(['背景','描述','代价','缘起','声景','气息','人群','看头','外貌','弱点','功能','状态'].includes(k)?' kai':'')});vals.split('\n').forEach((s,i)=>{if(i)vv.appendChild(h('br'));vv.appendChild(document.createTextNode(s));});grid.appendChild(h('div',{class:'k',text:k}));grid.appendChild(vv);}
-card.appendChild(grid);
-const msg=h('div',{class:'msg'});
-let live=false;try{live=getCurrentMessageId()===getLastMessageId();}catch(e){}
-async function write(mut,ok){try{const d=Mvu.getMvuData({type:'message',message_id:'latest'});mut(d.stat_data);await Mvu.replaceMvuData(d,{type:'message',message_id:'latest'});msg.textContent=ok;}catch(e){msg.textContent='写入失败：'+(e&&e.message||e);}}
 const TIER=['檐下灰雀','林间鸣鸠','溪上白鹭','草原苍鹰','雪峰金雕','九天鹏举'];
+const SEVEN=['根骨','悟性','体魄','魅力','智谋','身法','气运'];
+const PROSE=['背景','描述','代价','缘起','声景','气息','人群','看头','外貌','弱点','功能','状态','风险','效用','食客','路上','伤势','风声'];   // 这些栏是文字描写，用楷体
+function build(){
+// 正文放在页面最末的 plaintext 里：这个元素没有结束标签，里面写什么都只当文字，关不掉也跑不起来
+const src=document.getElementById('raw').textContent;const raw=src.slice(0,src.lastIndexOf('⟦卷终⟧')).trim();
+const lines=raw.split(/\n/).map(s=>s.trim()).filter(Boolean).map(s=>s.split('|').map(x=>x.trim()));
+const one=Object.create(null),multi=Object.create(null);for(const [k,...v] of lines){if(!k)continue;(multi[k]=multi[k]||[]).push(v);if(!(k in one))one[k]=v.join('｜');}
+const person=KIND==='人物面板'||KIND==='敌人面板',cls={人物面板:'',敌人面板:'foe',环境卡:'env'}[KIND]??'awake';
+const TITLE=['姓名','名称','地点','菜名','铺名','队伍','对手'].find(k=>one[k]),title=one[TITLE]||KIND;
+const card=h('div',{class:'card '+cls},[h('div',{class:'top'},[person&&one[TITLE]?face(title,60):null,h('div',{class:'t'},[h('div',{class:'name',text:title}),one.境界?h('div',{class:'kai',text:one.境界}):null]),h('span',{class:'seal',text:KIND.replace('面板','')})])]);
+const used=new Set([TITLE,'境界']);const put=e=>card.appendChild(e);
+// 一眼看完的短栏排成一行款识
+const brief=Object.keys(multi).filter(k=>!used.has(k)&&!PROSE.includes(k)&&!['气血','内力','体力','七维','招式','装备','随身','战利品','功法'].includes(k)&&multi[k].length===1&&one[k]&&[...one[k]].length<=(KIND==='环境卡'?9:7));
+if(brief.length){brief.forEach(k=>used.add(k));put(h('div',{class:'meta'},brief.map(k=>h('span',null,[h('i',{text:k}),one[k]]))));}
+const bars=['气血','内力','体力'].filter(k=>multi[k]&&multi[k][0].length>=2&&n(multi[k][0][1])>0);
+if(bars.length){bars.forEach(k=>used.add(k));put(h('div',{class:'res'},bars.map(k=>{const c=n(multi[k][0][0]),m=n(multi[k][0][1]);return h('div',null,[h('div',{class:'l'},[h('span',{text:k}),h('span',{text:c+' / '+m})]),h('div',{class:'bar'},[h('i',{style:'width:'+Math.max(0,Math.min(100,c/m*100))+'%;background:var(--'+{气血:'down',内力:'info',体力:'up'}[k]+')'})])]);})));}
+const sv=(one.七维||'').match(/\d+/g)||[];if(sv.length===7){used.add('七维');put(h('div',{class:'seven'},SEVEN.map((k,i)=>h('div',null,[h('b',{text:sv[i]}),k]))));}
+const PIN=s=>['白','绿','蓝','紫','橙','红'].find(c=>String(s||'').startsWith(c));
+const item=(name,pin,rest)=>h('div',{class:'it'},[h('span',{style:'color:var(--'+(pin?'q'+pin:'gold')+')',text:name}),rest.length?h('span',{class:'sub',text:'　'+rest.join('　')}):null]);
+const ROWS={招式:v=>item(v[0],null,[v[1],v[2]!==undefined&&v[2]!==''?'内力'+v[2]:'',v[3]].filter(Boolean)),装备:v=>item(v[1]||v[0],PIN(v[2]),[v[1]?v[0]:'',PIN(v[2])?'':v[2],v[3]].filter(Boolean)),随身:v=>item(v[0],null,[v[1]&&'×'+v[1].replace(/^[×x]\s*/,''),v[2]].filter(Boolean)),战利品:v=>item(v[0],PIN(v[1]),v.slice(PIN(v[1])?2:1).filter(Boolean))};
+const grid=h('dl',{class:'in'});
+for(const k of Object.keys(multi)){if(used.has(k))continue;const vs=multi[k].filter(v=>v.some(Boolean));if(!vs.length)continue;
+ grid.appendChild(h('div',{class:'f'},[h('dt',{text:k}),h('dd',{class:PROSE.includes(k)?'kai':null},vs.map(v=>ROWS[k]&&v[0]?ROWS[k](v):h('div',{text:v.filter(Boolean).join('　')})))]));}
+if(grid.childNodes.length)put(grid);else if(!lines.length)put(h('div',{class:'in kai',text:'这张卡没有写内容，重新生成这一楼就好。'}));
 function actor(){const lv=Math.max(1,Math.min(30,n((one.境界||'').match(/(\d+)/)?.[1]||1)));const tier=TIER.find(t=>(one.境界||'').includes(t))||TIER[Math.min(5,Math.floor((lv-1)/5))];
  const r=k=>{const v=multi[k]?multi[k][0]:[];const c=n(v[0]),m=n(v[1]||v[0]);return {当前:Math.min(c,m),上限:m};};
  const sv=(one.七维||'').split(/[\s　]+/).map(n);const K=['根骨','悟性','体魄','魅力','智谋','身法','气运'];const 七维={};K.forEach((k,i)=>七维[k]=Math.max(0,Math.min(20,sv[i]||5)));
@@ -53,13 +88,24 @@ function actor(){const lv=Math.max(1,Math.min(30,n((one.境界||'').match(/(\d+)
  const 装备栏={兵刃:{},副手:{},护体:{},饰品一:{},饰品二:{},坐骑:{}};(multi.装备||[]).forEach(v=>{let slot=v[0];if(slot==='饰品')slot=isObj(装备栏.饰品一)&&装备栏.饰品一.物件名?'饰品二':'饰品一';if(!(slot in 装备栏))return;const pin=['白','绿','蓝','紫','橙','红'].find(c=>(v[2]||'').includes(c))||'白';装备栏[slot]={物件名:v[1]||'',品阶:pin,攻:null,防:null,效用:v[3]||'',耐久:100,铭文:'',钟爱:false};});
  const lvNeed=200+60*(lv-1)+18*(lv-1)**2+6*(lv-1)**3;
  return {境界:{品阶:tier,等级:lv,经验:{当前:0,升级所需:lvNeed}},气血:r('气血'),内力:r('内力'),体力:r('体力'),七维,修为点:0,十七功,功法,临阵招式,绝学:{},意境:{},身上:{伤势:'无',状态:{}},装备栏,特质:{},行囊:{}};}
-const btns=h('div',{class:'btns'});
-if(KIND==='人物面板'&&live){
- const nm=one.姓名;
- if(/是/.test(one.可入队||''))btns.appendChild(h('button',{class:'main',type:'button',onclick:()=>write(st=>{const old=(st.主要NPC||{})[nm]||{};st.同伴=st.同伴||{};st.同伴[nm]={好感:Math.max(0,Math.min(100,n(one.好感)||old.好感||0)),信任:Math.max(0,Math.min(100,typeof old.信任==='number'?old.信任:n(one.信任)||30)),支线:{},心里话:old.心里话||'',身份:one.身份||old.身份||'',当前位置:old.当前位置||'',随行:true,外貌:one.外貌||'',性格:one.性格||'',背景:one.背景||'',所属势力:one.势力||'无',攻略:old.攻略||'相识',心账:old.心账||{},...actor()};if(st.主要NPC)delete st.主要NPC[nm];},nm+' 已入队，现状改由同伴变量记录')},['载入入队']));
- btns.appendChild(h('button',{type:'button',onclick:()=>write(st=>{st.主要NPC=st.主要NPC||{};if(st.主要NPC[nm])return;st.主要NPC[nm]={好感:Math.max(-100,Math.min(100,n(one.好感))),信任:Math.max(0,Math.min(100,n(one.信任))),心里话:'',身份:one.身份||'',当前位置:'',关系分类:'初识',关系描述:one.背景?one.背景.slice(0,40):'',关键事件:'',关系时间线:[],攻略:'相识',心账:{}};},nm+' 已记为相识')},['记为相识']));
+if(KIND==='人物面板'&&one.姓名&&isLast()){
+ const nm=one.姓名,msg=h('div',{class:'msg',role:'status'}),btns=h('div',{class:'btns'});let at='';try{at=sign();}catch(e){}
+ const act=(label,main,done,mut)=>{const b=h('button',{class:main?'main':null,type:'button',onclick:async()=>{all.forEach(x=>x.disabled=true);msg.className='msg';msg.textContent='';
+   try{msg.textContent=await commit(at,mut);}catch(e){msg.className='msg bad';msg.textContent='没有写成：'+(e&&e.message||e);}sync();}},[label]);b.sync=st=>{const d=done(st);b.disabled=!!d;b.textContent=d||label;};return b;};
+ const inTeam=st=>!!(st.同伴&&Object.hasOwn(st.同伴,nm)),known=st=>!!(st.主要NPC&&Object.hasOwn(st.主要NPC,nm));
+ const all=[];
+ if(/是/.test(one.可入队||''))all.push(act('载入入队',true,st=>inTeam(st)?'已在队中':'',st=>{if(inTeam(st))throw new Error(nm+'已经在队里了，再载入会冲掉这段时间的成长');const old=(st.主要NPC||{})[nm]||{};st.同伴=st.同伴||{};st.同伴[nm]={好感:Math.max(0,Math.min(100,n(one.好感)||old.好感||0)),信任:Math.max(0,Math.min(100,typeof old.信任==='number'?old.信任:n(one.信任)||30)),支线:{},心里话:old.心里话||'',身份:one.身份||old.身份||'',当前位置:old.当前位置||'',随行:true,外貌:one.外貌||'',性格:one.性格||'',背景:one.背景||'',所属势力:one.势力||'无',攻略:old.攻略||'相识',心账:old.心账||{},...actor()};if(st.主要NPC)delete st.主要NPC[nm];return nm+'已入队，往后的变化记在状态栏的人物页。';}));
+ all.push(act('记为相识',false,st=>inTeam(st)?'已是同伴':known(st)?'已经相识':'',st=>{if(inTeam(st)||known(st))throw new Error(nm+'已经记过了');st.主要NPC=st.主要NPC||{};st.主要NPC[nm]={好感:Math.max(-100,Math.min(100,n(one.好感))),信任:Math.max(0,Math.min(100,n(one.信任))),心里话:'',身份:one.身份||'',当前位置:'',关系分类:'初识',关系描述:one.背景?one.背景.slice(0,40):'',关键事件:'',关系时间线:[],攻略:'相识',心账:{}};return '已记下'+nm+'，可以在状态栏的人物页查看。';}));
+ const sync=()=>{let st=null;try{st=Mvu.getMvuData({type:'message',message_id:getCurrentMessageId()}).stat_data;}catch(e){}all.forEach(b=>st?b.sync(st):(b.disabled=false));if(!isLast())all.forEach(b=>b.disabled=true);};
+ all.forEach(b=>btns.appendChild(b));btns.appendChild(msg);put(btns);sync();
+ (async()=>{try{await waitGlobalInitialized('Mvu');eventOn(Mvu.events.VARIABLE_UPDATE_ENDED,()=>setTimeout(sync,80));}catch(e){}try{['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_DELETED'].forEach(k=>tavern_events[k]&&eventOn(tavern_events[k],sync));}catch(e){}sync();})();
 }
-if(btns.childNodes.length){card.appendChild(btns);card.appendChild(msg);}
 document.getElementById('root').appendChild(card);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
-</script></body></html>
+</script>
+<!-- 下面必须是全文最后一个元素，后面不能再有标签 -->
+<plaintext id="raw">
+$2
+⟦卷终⟧

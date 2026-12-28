@@ -75,7 +75,7 @@ fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive:
 let id = Math.max(...man.entries.map((e) => e.entry.id)) + 1;
 for (const o of out) {
   const esc = o.name.replace(/'/g, "\\'");
-  const body = `<%\nconst 主 = getvar('stat_data.主要NPC.${esc}', { defaults: null });\nconst 伴 = getvar('stat_data.同伴.${esc}', { defaults: null });\nconst 放 = (主 && (主.好感 || 0) >= ${o.th}) || (伴 && ['心动','告白','相许'].includes(伴.攻略));\n%>\n<% if (放) { %>\n<${o.name}·风月>\n${o.parts.join('\n')}\n</${o.name}·风月>\n<% } %>\n`;
+  const body = `<% {\nconst 主 = getvar('stat_data.主要NPC.${esc}', { defaults: null });\nconst 伴 = getvar('stat_data.同伴.${esc}', { defaults: null });\nconst 放 = (主 && (主.好感 || 0) >= ${o.th}) || (伴 && ['心动','告白','相许'].includes(伴.攻略));\n%>\n<% if (放) { %>\n<${o.name}·风月>\n${o.parts.join('\n')}\n</${o.name}·风月>\n<% } } %>\n`;   // 外层花括号隔开各条的变量，两人同时放出时才不会重名报错
   const safe = o.name.replace(/[\\/:*?"<>|]/g, '_');
   const rel = `16_风月/${String(id).padStart(3, '0')}-${safe}.md`;
   fs.writeFileSync(path.join(PROJ, 'worldbook', rel), body);

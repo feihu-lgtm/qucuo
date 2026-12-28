@@ -1,0 +1,26 @@
+// 成长托管离线测试：经营日结、足迹、暗流钟、历法。用法：node chengzhang.mjs    依赖 zod@4
+import fs from 'fs';import vm from 'vm';import * as z from 'zod';import assert from 'assert';import path from 'path';import {fileURLToPath} from 'url';
+const W=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');const hooks={};
+const ctx={console,Math,structuredClone,waitGlobalInitialized:async()=>{},eventOn:(k,f)=>hooks[k]=f,Mvu:{events:{VARIABLE_UPDATE_ENDED:'u',COMMAND_PARSED:'c'}}};
+vm.runInNewContext(fs.readFileSync(W+'/scripts/chengzhang.js','utf8'),ctx);await new Promise(r=>setTimeout(r,20));
+const {createSchema}=await import('data:text/javascript,'+encodeURIComponent(fs.readFileSync(W+'/scripts/schema.js','utf8')));const S=createSchema(z);
+const C=JSON.parse(fs.readFileSync(W+'/state-cases.json')).cases;const get=id=>structuredClone(C.find(c=>c.id===id).state);
+const parse=s=>{const r=S.safeParse(s);if(!r.success)throw new Error(z.prettifyError(r.error));return{...s,...r.data}};
+const turn=(b,mut)=>{let c=structuredClone(b);mut&&mut(c);c=parse(c);hooks.u({stat_data:c},{stat_data:structuredClone(b)});return c};
+let pass=0,fail=0;const t=(n,f)=>{try{f();pass++;console.log('✓',n)}catch(e){fail++;console.log('✗',n,'→',e.message.split('\n')[0])}};
+t('过一日，铺子按经营公式结账并记流水',()=>{const b=turn(get('shop'));const c=turn(b,s=>s.世界.天数+=1);assert(c.产业.总账.结算日,'没有结算');assert(Object.keys(c.世界.流水账).some(k=>k.endsWith('-营业')));assert(c.产业.铺面.周记饭铺.日利!==0)});
+t('没过日子不结账',()=>{const b=turn(get('shop'));const c=turn(b);assert.equal(c.产业.总账.结算日,b.产业.总账.结算日);assert.equal(c.主角.资产.银两,b.主角.资产.银两)});
+t('歇业不结账',()=>{const b=turn(get('shop'));b.产业.铺面.周记饭铺.经营&&(b.产业.铺面.周记饭铺.经营.歇业=true);const c=turn(b,s=>s.世界.天数+=2);assert.equal(c.产业.总账.结算日,'')});
+t('银两不会变负',()=>{const b=turn(get('shop'));b.主角.资产.银两=0;const c=turn(b,s=>s.世界.天数+=30);assert(c.主角.资产.银两>=0)});
+t('足迹幂等：原地多轮不重复计数',()=>{let b=turn(get('initial'));const n=b.主角.历练.踏足据点,k=Object.keys(b.世界.足迹).length;for(let i=0;i<5;i++)b=turn(b);assert.equal(b.主角.历练.踏足据点,n);assert.equal(Object.keys(b.世界.足迹).length,k)});
+t('足迹：同据点换屋只记地方，新据点历练加一',()=>{let b=turn(get('initial'));const n=b.主角.历练.踏足据点;b=turn(b,s=>s.世界.当前地点='鱼定村·老孙饭馆');assert.equal(b.主角.历练.踏足据点,n);b=turn(b,s=>{s.世界.当前地点='天都镇·白石花汤池';s.主角.历练.踏足据点+=1});assert.equal(b.主角.历练.踏足据点,n+1,'模型和后台不应重复加')});
+t('暗流：十三只都在，逐日递进与一次过多日结果相同',()=>{let a=turn(get('initial')),b=structuredClone(a);assert.equal(Object.keys(a.世界.暗流).length,13);for(let i=0;i<40;i++)a=turn(a,s=>s.世界.天数+=1);b=turn(b,s=>s.世界.天数+=40);for(const k in a.世界.暗流)assert.equal(a.世界.暗流[k].格,b.世界.暗流[k].格,k)});
+t('暗流：不过日子不走',()=>{let a=turn(get('initial'));const g=JSON.stringify(a.世界.暗流);for(let i=0;i<5;i++)a=turn(a);assert.equal(JSON.stringify(a.世界.暗流),g)});
+t('暗流：每轮最多拨一格，设定字段改不动',()=>{let a=turn(get('initial'));const g=a.世界.暗流.盐井孝敬.格;a=turn(a,s=>{s.世界.暗流.盐井孝敬.格=5;s.世界.暗流.盐井孝敬.每格天数=1});assert.equal(a.世界.暗流.盐井孝敬.格,g+1);assert.equal(a.世界.暗流.盐井孝敬.每格天数,8)});
+t('暗流：砸了就停，满格成了，紧张度在零到一百',()=>{let a=turn(get('initial'));a=turn(a,s=>s.世界.暗流.盐井孝敬.状态='砸了');const g=a.世界.暗流.盐井孝敬.格;for(let i=0;i<20;i++)a=turn(a,s=>s.世界.天数+=10);assert.equal(a.世界.暗流.盐井孝敬.格,g);assert.equal(a.世界.暗流.独眼狼王.状态,'成了');const v=a.$flags.紧张度.当前值;assert(v>=0&&v<=100)});
+t('暗流：满格不会被模型一句话提前判成',()=>{let a=turn(get('initial'));a=turn(a,s=>s.世界.暗流.雪山封山.状态='成了');assert.equal(a.世界.暗流.雪山封山.状态,'走着')});
+t('跨月跨年历法',()=>{let a=turn(get('initial'));a=turn(a,s=>s.世界.天数+=90);assert.equal(a.世界.纪年,'万麦二十五年正月');assert.equal(a.世界.日,16)});
+t('结果仍通过结构校验',()=>{let a=turn(get('shop'));for(let i=0;i<60;i++)a=turn(a,s=>s.世界.天数+=3);parse(a)});
+t('校验不会剥掉任何一栏',()=>{const lost=[];const walk=(a,b,p)=>{if(a&&typeof a==='object')for(const k in a)b==null||!(k in b)?lost.push(p+'/'+k):walk(a[k],b[k],p+'/'+k)};for(const c of C)if(c.valid)walk(c.state,S.safeParse(c.state).data,c.id);assert.deepEqual(lost,[])});
+const ok=C.filter(c=>S.safeParse(c.state).success===c.valid).length;t(`变量用例 ${ok}/${C.length}`,()=>assert.equal(ok,C.length));
+console.log(`${pass} 通过，${fail} 失败`);process.exitCode=fail?1:0;

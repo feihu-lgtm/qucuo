@@ -37,7 +37,8 @@
         "extensions": {
           "position": 4,
           "depth": 2,
-          "role": 0
+          "role": 0,
+          "ignore_budget": true
         }
       }
     },
@@ -55,7 +56,8 @@
         "extensions": {
           "position": 4,
           "depth": 1,
-          "role": 0
+          "role": 0,
+          "ignore_budget": true
         }
       }
     },
@@ -73,7 +75,8 @@
         "extensions": {
           "position": 4,
           "depth": 0,
-          "role": 0
+          "role": 0,
+          "ignore_budget": true
         }
       }
     },
@@ -97,8 +100,27 @@
       "entry": {
         "id": 5,
         "comment": "欧亚诸国速览",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "番邦",
+          "外国",
+          "海外",
+          "西洋",
+          "南洋",
+          "西域",
+          "日本",
+          "朝鲜",
+          "倭寇",
+          "女真",
+          "莫卧儿",
+          "奥斯曼",
+          "波斯",
+          "佛郎机",
+          "马尼拉",
+          "月港",
+          "耶稣会",
+          "传教士"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 105
       }
@@ -110,8 +132,26 @@
       "entry": {
         "id": 6,
         "comment": "编年",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "编年",
+          "前朝",
+          "太祖",
+          "成祖",
+          "洪笼",
+          "永馅",
+          "正酵",
+          "嘉碱",
+          "铁券",
+          "桑杰大侠",
+          "呼延大侠",
+          "老土司",
+          "霞岚",
+          "赤月魔教",
+          "宁夏兵变",
+          "土木堡",
+          "旧地契"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 106
       }
@@ -175,8 +215,25 @@
       "entry": {
         "id": 11,
         "comment": "厨艺通则",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "做菜",
+          "下厨",
+          "掌勺",
+          "开灶",
+          "驻灶",
+          "收灶",
+          "借灶",
+          "起锅",
+          "颠锅",
+          "灶台",
+          "灶房",
+          "菜谱",
+          "厨艺",
+          "学厨",
+          "帮厨",
+          "厨阶"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 111
       }
@@ -188,8 +245,28 @@
       "entry": {
         "id": 12,
         "comment": "产业通则",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "铺面",
+          "铺子",
+          "盘店",
+          "盘下",
+          "入股",
+          "合伙",
+          "开店",
+          "开铺",
+          "产业",
+          "营业",
+          "歇业",
+          "打烊结账",
+          "盐引",
+          "茶引",
+          "盐井",
+          "茶园",
+          "马场",
+          "孝敬",
+          "抽厘"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 112
       }
@@ -201,8 +278,25 @@
       "entry": {
         "id": 13,
         "comment": "商路通则",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "商队",
+          "马帮",
+          "驮队",
+          "骡队",
+          "走商",
+          "行商",
+          "跑商",
+          "贩货",
+          "进货",
+          "卖货",
+          "货舱",
+          "茶马道",
+          "商路",
+          "走镖",
+          "马引",
+          "买路钱"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 113
       }
@@ -242,10 +336,10 @@
     {
       "key": "entry.16",
       "role": "ordinary",
-      "file": "02_大馒头大区/016-所在地·北直隶.md",
+      "file": "02_大馒头大区/016-所在地·各大区.md",
       "entry": {
         "id": 16,
-        "comment": "所在地·北直隶",
+        "comment": "所在地·各大区",
         "keys": [],
         "constant": true,
         "enabled": true,
@@ -276,19 +370,6 @@
       }
     },
     {
-      "key": "entry.18",
-      "role": "ordinary",
-      "file": "02_大馒头大区/018-所在地·南直隶.md",
-      "entry": {
-        "id": 18,
-        "comment": "所在地·南直隶",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 118
-      }
-    },
-    {
       "key": "entry.19",
       "role": "ordinary",
       "file": "02_大馒头大区/019-大区·山东.md",
@@ -305,19 +386,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 119
-      }
-    },
-    {
-      "key": "entry.20",
-      "role": "ordinary",
-      "file": "02_大馒头大区/020-所在地·山东.md",
-      "entry": {
-        "id": 20,
-        "comment": "所在地·山东",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 120
       }
     },
     {
@@ -338,19 +406,6 @@
       }
     },
     {
-      "key": "entry.22",
-      "role": "ordinary",
-      "file": "02_大馒头大区/022-所在地·山西.md",
-      "entry": {
-        "id": 22,
-        "comment": "所在地·山西",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 122
-      }
-    },
-    {
       "key": "entry.23",
       "role": "ordinary",
       "file": "02_大馒头大区/023-大区·河南.md",
@@ -364,19 +419,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 123
-      }
-    },
-    {
-      "key": "entry.24",
-      "role": "ordinary",
-      "file": "02_大馒头大区/024-所在地·河南.md",
-      "entry": {
-        "id": 24,
-        "comment": "所在地·河南",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 124
       }
     },
     {
@@ -399,19 +441,6 @@
       }
     },
     {
-      "key": "entry.26",
-      "role": "ordinary",
-      "file": "02_大馒头大区/026-所在地·陕西.md",
-      "entry": {
-        "id": 26,
-        "comment": "所在地·陕西",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 126
-      }
-    },
-    {
       "key": "entry.27",
       "role": "ordinary",
       "file": "02_大馒头大区/027-大区·四川.md",
@@ -425,19 +454,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 127
-      }
-    },
-    {
-      "key": "entry.28",
-      "role": "ordinary",
-      "file": "02_大馒头大区/028-所在地·四川.md",
-      "entry": {
-        "id": 28,
-        "comment": "所在地·四川",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 128
       }
     },
     {
@@ -458,19 +474,6 @@
       }
     },
     {
-      "key": "entry.30",
-      "role": "ordinary",
-      "file": "02_大馒头大区/030-所在地·湖广.md",
-      "entry": {
-        "id": 30,
-        "comment": "所在地·湖广",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 130
-      }
-    },
-    {
       "key": "entry.31",
       "role": "ordinary",
       "file": "02_大馒头大区/031-大区·江西.md",
@@ -488,19 +491,6 @@
       }
     },
     {
-      "key": "entry.32",
-      "role": "ordinary",
-      "file": "02_大馒头大区/032-所在地·江西.md",
-      "entry": {
-        "id": 32,
-        "comment": "所在地·江西",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 132
-      }
-    },
-    {
       "key": "entry.33",
       "role": "ordinary",
       "file": "02_大馒头大区/033-大区·浙江.md",
@@ -515,19 +505,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 133
-      }
-    },
-    {
-      "key": "entry.34",
-      "role": "ordinary",
-      "file": "02_大馒头大区/034-所在地·浙江.md",
-      "entry": {
-        "id": 34,
-        "comment": "所在地·浙江",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 134
       }
     },
     {
@@ -551,19 +528,6 @@
       }
     },
     {
-      "key": "entry.36",
-      "role": "ordinary",
-      "file": "02_大馒头大区/036-所在地·福建.md",
-      "entry": {
-        "id": 36,
-        "comment": "所在地·福建",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 136
-      }
-    },
-    {
       "key": "entry.37",
       "role": "ordinary",
       "file": "02_大馒头大区/037-大区·广东.md",
@@ -579,19 +543,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 137
-      }
-    },
-    {
-      "key": "entry.38",
-      "role": "ordinary",
-      "file": "02_大馒头大区/038-所在地·广东.md",
-      "entry": {
-        "id": 38,
-        "comment": "所在地·广东",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 138
       }
     },
     {
@@ -611,19 +562,6 @@
       }
     },
     {
-      "key": "entry.40",
-      "role": "ordinary",
-      "file": "02_大馒头大区/040-所在地·广西.md",
-      "entry": {
-        "id": 40,
-        "comment": "所在地·广西",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 140
-      }
-    },
-    {
       "key": "entry.41",
       "role": "ordinary",
       "file": "02_大馒头大区/041-大区·云南.md",
@@ -640,19 +578,6 @@
       }
     },
     {
-      "key": "entry.42",
-      "role": "ordinary",
-      "file": "02_大馒头大区/042-所在地·云南.md",
-      "entry": {
-        "id": 42,
-        "comment": "所在地·云南",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 142
-      }
-    },
-    {
       "key": "entry.43",
       "role": "ordinary",
       "file": "02_大馒头大区/043-大区·贵州.md",
@@ -666,19 +591,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 143
-      }
-    },
-    {
-      "key": "entry.44",
-      "role": "ordinary",
-      "file": "02_大馒头大区/044-所在地·贵州.md",
-      "entry": {
-        "id": 44,
-        "comment": "所在地·贵州",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 144
       }
     },
     {
@@ -703,19 +615,6 @@
       }
     },
     {
-      "key": "entry.46",
-      "role": "ordinary",
-      "file": "04_天下大区/046-所在地·北疆诸部.md",
-      "entry": {
-        "id": 46,
-        "comment": "所在地·北疆诸部",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 146
-      }
-    },
-    {
       "key": "entry.47",
       "role": "ordinary",
       "file": "04_天下大区/047-大区·高原.md",
@@ -733,19 +632,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 147
-      }
-    },
-    {
-      "key": "entry.48",
-      "role": "ordinary",
-      "file": "04_天下大区/048-所在地·高原.md",
-      "entry": {
-        "id": 48,
-        "comment": "所在地·高原",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 148
       }
     },
     {
@@ -768,19 +654,6 @@
       }
     },
     {
-      "key": "entry.50",
-      "role": "ordinary",
-      "file": "04_天下大区/050-所在地·西南边地.md",
-      "entry": {
-        "id": 50,
-        "comment": "所在地·西南边地",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 150
-      }
-    },
-    {
       "key": "entry.51",
       "role": "ordinary",
       "file": "04_天下大区/051-大区·海东诸国.md",
@@ -798,19 +671,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 151
-      }
-    },
-    {
-      "key": "entry.52",
-      "role": "ordinary",
-      "file": "04_天下大区/052-所在地·海东诸国.md",
-      "entry": {
-        "id": 52,
-        "comment": "所在地·海东诸国",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 152
       }
     },
     {
@@ -836,19 +696,6 @@
       }
     },
     {
-      "key": "entry.54",
-      "role": "ordinary",
-      "file": "04_天下大区/054-所在地·西域与中亚.md",
-      "entry": {
-        "id": 54,
-        "comment": "所在地·西域与中亚",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 154
-      }
-    },
-    {
       "key": "entry.55",
       "role": "ordinary",
       "file": "04_天下大区/055-大区·南洋.md",
@@ -864,19 +711,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 155
-      }
-    },
-    {
-      "key": "entry.56",
-      "role": "ordinary",
-      "file": "04_天下大区/056-所在地·南洋.md",
-      "entry": {
-        "id": 56,
-        "comment": "所在地·南洋",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 156
       }
     },
     {
@@ -900,19 +734,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 157
-      }
-    },
-    {
-      "key": "entry.58",
-      "role": "ordinary",
-      "file": "04_天下大区/058-所在地·南亚与西亚.md",
-      "entry": {
-        "id": 58,
-        "comment": "所在地·南亚与西亚",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 158
       }
     },
     {
@@ -952,19 +773,6 @@
         "constant": false,
         "enabled": true,
         "insertion_order": 159
-      }
-    },
-    {
-      "key": "entry.60",
-      "role": "ordinary",
-      "file": "04_天下大区/060-所在地·欧罗巴.md",
-      "entry": {
-        "id": 60,
-        "comment": "所在地·欧罗巴",
-        "keys": [],
-        "constant": true,
-        "enabled": true,
-        "insertion_order": 160
       }
     },
     {
@@ -9764,8 +9572,19 @@
       "entry": {
         "id": 626,
         "comment": "练武场一览",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "练武场",
+          "学武",
+          "学功夫",
+          "习武",
+          "求学",
+          "拜入",
+          "拜师学艺",
+          "师门",
+          "门派",
+          "武学"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 726
       }
@@ -9777,8 +9596,25 @@
       "entry": {
         "id": 627,
         "comment": "武学习得",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "练武场",
+          "学武",
+          "学功夫",
+          "习武",
+          "求学",
+          "拜入",
+          "拜师学艺",
+          "功法",
+          "秘籍",
+          "偷学",
+          "参悟",
+          "练功",
+          "修炼",
+          "突破",
+          "修为点",
+          "心法"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 727
       }
@@ -9808,8 +9644,21 @@
       "entry": {
         "id": 629,
         "comment": "厨中十一艺与拜师灶",
-        "keys": [],
-        "constant": true,
+        "keys": [
+          "拜师灶",
+          "十一艺",
+          "厨艺",
+          "学厨",
+          "帮厨",
+          "厨阶",
+          "出师",
+          "老孙饭馆",
+          "大娘家灶房",
+          "青衣楼",
+          "天都行脚楼",
+          "醉仙楼"
+        ],
+        "constant": false,
         "enabled": true,
         "insertion_order": 729
       }
@@ -18747,8 +18596,6 @@
           "铺子",
           "营业",
           "结账",
-          "掌柜",
-          "伙计",
           "饭铺",
           "分号",
           "盘下",
@@ -22027,6 +21874,45 @@
         "constant": true,
         "enabled": true,
         "insertion_order": 1353
+      }
+    },
+    {
+      "key": "entry.1254",
+      "role": "ordinary",
+      "file": "29_条件/1254-数据·路上事件.md",
+      "entry": {
+        "id": 1254,
+        "comment": "数据·路上事件",
+        "keys": [],
+        "constant": false,
+        "enabled": false,
+        "insertion_order": 1354
+      }
+    },
+    {
+      "key": "entry.1255",
+      "role": "ordinary",
+      "file": "29_条件/1255-数据·常驻作息.md",
+      "entry": {
+        "id": 1255,
+        "comment": "数据·常驻作息",
+        "keys": [],
+        "constant": false,
+        "enabled": false,
+        "insertion_order": 1355
+      }
+    },
+    {
+      "key": "entry.1256",
+      "role": "ordinary",
+      "file": "29_条件/1256-数据·暗流设定.md",
+      "entry": {
+        "id": 1256,
+        "comment": "数据·暗流设定",
+        "keys": [],
+        "constant": false,
+        "enabled": false,
+        "insertion_order": 1356
       }
     }
   ]

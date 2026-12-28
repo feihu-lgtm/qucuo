@@ -20,6 +20,9 @@ export function createSchema(z) {
   const 身上 = z.object({ 伤势: 文本, 状态: (z.partialRecord ? z.partialRecord(z.enum(['气乱', '麻穴', '淬毒', '昏厥']), 文本) : z.record(z.enum(['气乱', '麻穴', '淬毒', '昏厥']), 文本)) });
   const 心账 = z.record(z.string(), z.object({ 类: z.enum(['恩', '怨', '欠', '诺', '见']), 内容: 文本, 时地: 文本, 已了: z.boolean() }));
   const 攻略 = z.enum(['陌生', '相识', '熟络', '心动', '告白', '相许']);
+  // 不写进结构的字段会在每次校验时被剥掉，后台日结就再也读不到
+  const 本事 = z.number().min(0).max(10);
+  const 经营 = z.object({ 门面: z.number().int().min(0).max(2), 厨子: 本事, 跑堂: 本事, 账房: 本事, 掌柜: 本事, 护院: 本事, 库存: z.object({ 酒水: z.number().min(0), 食材: z.number().min(0), 干粮: z.number().min(0) }).partial(), 定价: z.number().min(0.5).max(2), 歇业: z.boolean() }).partial();   // 缺哪项后台就按没雇、没货、原价算
   const 武人 = { 境界, 气血: 资源, 内力: 资源, 体力: 资源, 七维, 修为点: z.number().int().min(0), 十七功, 功法, 临阵招式: 招式, 绝学, 意境, 身上, 装备栏 };
 
   return z.object({
@@ -67,7 +70,7 @@ export function createSchema(z) {
       能力: z.array(z.object({ 名称: 文本, 描述: 文本 })), 能化形: z.boolean(), 状态: 文本,
     })),
     产业: z.object({
-      铺面: z.record(z.string(), z.object({ 所在: 文本, 行当: 文本, 掌柜: 文本, 伙计: 文本, 声望: 百分, 日利: z.number(), 状态: 文本 })),
+      铺面: z.record(z.string(), z.object({ 所在: 文本, 行当: 文本, 掌柜: 文本, 伙计: 文本, 声望: 百分, 日利: z.number(), 状态: 文本, 经营: 经营.optional() })),
       总账: z.object({ 结算日: 文本, 进账: z.number().min(0), 开支: z.record(z.string(), z.number().min(0)), 风声: z.record(z.string(), 文本) }),
     }),
     商队: z.object({

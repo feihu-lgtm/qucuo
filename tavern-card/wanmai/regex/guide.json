@@ -1,0 +1,17 @@
+{
+ "id": "b3b0c1de-6a52-4a0e-9d0f-2f6c1a7e4d11",
+ "scriptName": "开场引导",
+ "findRegex": "/<开场引导>\\s*本线\\|([^\\r\\n]*)\\r?\\n\\s*试试\\|([^\\r\\n]*)\\r?\\n\\s*试试\\|([^\\r\\n]*)\\r?\\n\\s*试试\\|([^\\r\\n]*)\\r?\\n\\s*<\\/开场引导>/g",
+ "replaceString": "\n<div style=\"margin:20px 0 8px;max-width:680px;background:#13120f;border:1px solid #40392d;border-top:2px solid #cfa95a;color:#ece6d6;font-size:14px;line-height:1.75;text-align:left\"><div style=\"padding:14px 18px 12px\"><div style=\"font-family:'Xingkai SC','STXingkai','LXGW WenKai','Kaiti SC','KaiTi',serif;font-size:25px;line-height:1.35;color:#cfa95a\">万麦二十四年</div><div style=\"font-family:'LXGW WenKai','Kaiti SC','KaiTi',serif;font-size:15px;color:#c4b295\">$1</div></div><details open style=\"border-top:1px solid #28251f;margin:0;padding:0 18px\"><summary style=\"cursor:pointer;padding:9px 0;min-height:42px;box-sizing:border-box;color:#cfa95a\">第一句可以这样写</summary><div style=\"padding:0 0 12px\"><div style=\"border-left:2px solid #c8323a;padding:1px 0 1px 12px;margin:0 0 8px\">$2</div><div style=\"border-left:2px solid #c8323a;padding:1px 0 1px 12px;margin:0 0 8px\">$3</div><div style=\"border-left:2px solid #c8323a;padding:1px 0 1px 12px;margin:0 0 8px\">$4</div><div style=\"color:#978f7c;font-size:13px\">在输入框里写你要做什么、说什么，一句就是一个回合，不必照抄。</div></div></details><details style=\"border-top:1px solid #28251f;margin:0;padding:0 18px\"><summary style=\"cursor:pointer;padding:9px 0;min-height:42px;box-sizing:border-box;color:#cfa95a\">换一条线开场</summary><div style=\"padding:0 0 12px;color:#bdb5a2\"><div style=\"margin:0 0 6px\">还没说第一句话之前，点这条消息两侧的箭头就能换：</div><div>一、武侠，鱼定村口的一碗豆花</div><div>二、做饭，老孙饭馆今晚的灶归你</div><div>三、情缘，行脚楼上落下一根竹签</div><div>四、产业，盘下浣花溪边的周记饭铺</div><div>五、商队，押六十驮川茶去鱼定村</div><div>六、自报家门，在垭口报上自己的来历</div><div>七、游戏原版，揣着赌石邀帖进村闲逛</div></div></details><details style=\"border-top:1px solid #28251f;margin:0;padding:0 18px\"><summary style=\"cursor:pointer;padding:9px 0;min-height:42px;box-sizing:border-box;color:#cfa95a\">第一次打开，先看这里</summary><div style=\"padding:0 0 14px;color:#bdb5a2\"><div style=\"margin:0 0 6px\"><span style=\"color:#ece6d6\">酒馆助手</span>（JS-Slash-Runner）要装好并启用，状态栏、人物卡片和铺子结账都靠它。</div><div style=\"margin:0 0 6px\"><span style=\"color:#ece6d6\">提示词模板</span>（ST-Prompt-Template）要装好并启用，它按你所在的地方和时辰挑出当下用得着的设定。没开的话，模型读到的会是一堆代码。</div><div style=\"margin:0 0 6px\">酒馆第一次会问要不要启用这张卡的世界书、正则和脚本，都选允许。变量框架 MVU 由卡里的脚本自己下载，不用另装。</div><div>都齐了，这张卡片下面会出现所在地、日期和「展卷」按钮。没有出现，就刷新页面，再看看上面两个扩展有没有启用。</div></div></details></div>\n",
+ "trimStrings": [],
+ "placement": [
+  2
+ ],
+ "disabled": false,
+ "markdownOnly": true,
+ "promptOnly": false,
+ "runOnEdit": true,
+ "substituteRegex": 0,
+ "minDepth": null,
+ "maxDepth": null
+}
