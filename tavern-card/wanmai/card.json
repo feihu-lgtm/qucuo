@@ -9,7 +9,7 @@
     "name": "万麦二十四年",
     "creator": "小狐",
     "character_version": "1.0",
-    "creator_notes": "万麦二十四年小雪，从川西曲措乡出发，谈情、习武、掌勺、开铺、走商。需要酒馆助手扩展；首次打开聊天时放行内嵌世界书、局部正则与角色脚本。",
+    "creator_notes": "万麦二十四年小雪，从川西曲措乡出发，谈情、习武、掌勺、开铺、走商。需要装好并启用酒馆助手（JS-Slash-Runner）与提示词模板（ST-Prompt-Template）两个扩展；首次打开聊天时放行内嵌世界书、局部正则与角色脚本。七条开场用首条消息两侧的箭头切换，每条末尾都有玩法引导。",
     "tags": [
       "武侠",
       "晚明",
@@ -119,6 +119,24 @@
       "file": "scripts/diaoyongqiu.json",
       "enabled": true,
       "required": true
+    },
+    {
+      "id": "b3b0c1de-6a52-4a0e-9d0f-2f6c1a7e4d11",
+      "kind": "regex",
+      "file": "regex/guide.json",
+      "enabled": true,
+      "required": true,
+      "order": 46,
+      "role": "display"
+    },
+    {
+      "id": "e5d7a9f2-38c4-4b61-8f7a-90c2b6d3e822",
+      "kind": "regex",
+      "file": "regex/guide-hide.json",
+      "enabled": true,
+      "required": true,
+      "order": 12,
+      "role": "hide"
     }
   ],
   "capabilities": {

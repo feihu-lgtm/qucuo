@@ -1,0 +1,17 @@
+{
+ "id": "e5d7a9f2-38c4-4b61-8f7a-90c2b6d3e822",
+ "scriptName": "开场引导不进提示词",
+ "findRegex": "/\\s*<开场引导>[\\s\\S]*?<\\/开场引导>/g",
+ "replaceString": "",
+ "trimStrings": [],
+ "placement": [
+  2
+ ],
+ "disabled": false,
+ "markdownOnly": false,
+ "promptOnly": true,
+ "runOnEdit": true,
+ "substituteRegex": 0,
+ "minDepth": null,
+ "maxDepth": null
+}
